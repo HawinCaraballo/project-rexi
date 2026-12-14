@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "description": "Rexi: administración de propiedad horizontal"
+  },
+  "nav": {
+    "surfaceAdmin": "Administradora",
+    "surfaceResident": "Residente",
+    "surfaceGuard": "Portería",
+    "groupFinance": "Finanzas",
+    "groupCommunity": "Comunidad",
+    "groupAccess": "Acceso",
+    "groupComplex": "Conjunto",
+    "home": "Inicio",
+    "fees": "Cuotas",
+    "receipts": "Comprobantes",
+    "accountStatement": "Estado de cuenta",
+    "residents": "Residentes",
+    "announcements": "Comunicados",
+    "requests": "PQRS",
+    "bookings": "Reservas",
+    "vehicles": "Vehículos",
+    "gate": "Portería",
+    "myComplexes": "Mis conjuntos",
+    "structure": "Estructura",
+    "rules": "Reglas",
+    "assemblyReport": "Informe de asamblea",
+    "myAccount": "Mi cuenta",
+    "visitors": "Visitantes",
+    "more": "Más",
+    "search": "Buscar",
+    "inside": "En el conjunto",
+    "packages": "Encomiendas",
+    "log": "Bitácora"
+  },
+  "shell": {
+    "changeProfile": "cambiar de perfil",
+    "back": "Volver",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar unidad, residente o placa",
+    "notifications": "Notificaciones"
+  },
+  "language": {
+    "label": "Idioma",
+    "es": "Español",
+    "en": "English"
+  }
+}

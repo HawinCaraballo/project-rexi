@@ -2,7 +2,7 @@
 
 import { Pagination, pagina } from "./Pagination";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { ArrowDown, ArrowUp, ArrowsDownUp, Info, Warning, WarningOctagon, type Icon } from "@phosphor-icons/react";
 import { iconoDeDato } from "./iconos";
 import { Estado, tonoDeEstado } from "./Estado";

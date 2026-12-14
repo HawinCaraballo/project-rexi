@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cx } from "@/lib/format";
 
 export type Estado = "normal" | "cargando" | "vacio" | "error";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import type { ComponentProps } from "react";
 import { buttonClasses, iconSize, type ButtonProps } from "./Button";
 import { accionDe } from "./iconos";

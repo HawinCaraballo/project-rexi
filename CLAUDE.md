@@ -20,6 +20,7 @@ Producto SaaS para administrar conjuntos residenciales (propiedad horizontal) en
 ## Frontend (`rexi-frontend/`)
 - Next.js 16 (App Router), React 19, TypeScript, Tailwind v4 **solo como motor** con los tokens de Rexi (`tokens/tokens.json` ↔ `src/app/globals.css`), Radix sin el estilo de shadcn, íconos Phosphor. TanStack Query, Zustand, React Hook Form + Zod, Axios.
 - Componentes de UI propios en `src/components/ui/`: úsalos antes de crear otro. Reglas globales en `docs/producto/04-test-launch/handoff/specs.md` (fechas con mayúscula, separador «|», una sola tarjeta destacada por pantalla, estados siempre en chip, listas que crecen con buscador, etc.).
+- **Idiomas (next-intl):** español (Colombia) sin prefijo (`/administradora`) e inglés con `/en` (`/en/administradora`). Todas las rutas viven en `src/app/[locale]/`. Para enlazar y navegar usa `Link`, `useRouter` y `redirect` de `@/i18n/navigation`, nunca los de `next/link` o `next/navigation`. Los textos van en `src/i18n/messages/es.json` (fuente, sale del prototipo) y `en.json`, por espacio de nombres (`nav`, `shell`, uno por pantalla o módulo); en componentes, `useTranslations`. Al pasar una pantalla, mueve todos sus textos a la vez y deja igual el español.
 - Mientras no exista backend, los servicios usan `src/lib/demo/store.ts` (`USE_DEMO_DATA`). Cada acción de ese almacén es un endpoint del backend.
 - Antes de abrir un PR: `npx next build` y `npm run check` (tokens, layout a 390/768/1280, foco, axe, texto al 200 %, alto contraste y consistencia) sin problemas.
 

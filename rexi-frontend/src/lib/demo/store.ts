@@ -24,9 +24,9 @@
 
 import { useSyncExternalStore } from "react";
 import { pagos, visitas, type Pago, type Visita } from "@/data";
-import { vehiculosAdmin, type VehiculoAdmin } from "@/app/administradora/vehiculos/datos";
-import { encomiendasIniciales, type Encomienda } from "@/app/porteria/encomiendas/datos";
-import { bitacora, type Evento } from "@/app/porteria/bitacora/datos";
+import { vehiculosAdmin, type VehiculoAdmin } from "@/app/[locale]/administradora/vehiculos/datos";
+import { encomiendasIniciales, type Encomienda } from "@/app/[locale]/porteria/encomiendas/datos";
+import { bitacora, type Evento } from "@/app/[locale]/porteria/bitacora/datos";
 
 export type EstadoDemo = {
   vehiculos: VehiculoAdmin[];
