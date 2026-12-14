@@ -25,7 +25,8 @@ docker run -p 3000:3000 rexi-frontend
 ## Estructura
 | Carpeta | Qué hay |
 |---|---|
-| `src/app/` | Rutas por superficie: `administradora/`, `residente/`, `porteria/`. `componentes/` es el catálogo del sistema de diseño |
+| `src/app/[locale]/` | Rutas por superficie: `administradora/`, `residente/`, `porteria/`. `componentes/` es el catálogo del sistema de diseño. Español sin prefijo, inglés en `/en` |
+| `src/i18n/` | Idiomas (next-intl): rutas, navegación que conserva el idioma y textos `messages/es.json` y `en.json` |
 | `src/components/ui/` | Componentes del sistema de diseño (fichas en `docs/producto/04-test-launch/handoff/specs.md`) |
 | `src/modules/` | Lógica por módulo del backend (servicios, hooks, esquemas Zod) |
 | `src/services/api.ts` | Cliente Axios con token y renovación ante 401 |

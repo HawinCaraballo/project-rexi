@@ -1,8 +1,10 @@
 import { createElement, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { Idioma } from "@/components/ui/Idioma";
 import { Estado, tonoDeEstado } from "@/components/ui/Estado";
 import { iconoDeSeccion } from "@/components/ui/iconos";
 import type { Icon as IconType } from "@phosphor-icons/react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import {
   ArrowLeft,
   Bell,
@@ -31,65 +33,66 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { conjunto } from "@/data";
 import { cx } from "@/lib/format";
-import { deTurno } from "../administradora/porteria/datos";
+import { deTurno } from "@/app/[locale]/administradora/porteria/datos";
 import { MenuMovil } from "./MenuMovil";
 
 export type Surface = "administradora" | "porteria" | "residente" | "acceso" | "porteria-acceso";
 
+/** `label` y `grupo` son claves de `nav` en src/i18n/messages. */
 type Item = { href: string; label: string; icon: typeof House };
 
 /** Barra lateral de la administradora, agrupada por tareas (dirección B, 2026-12-11). */
 const navAdministradora: { grupo?: string; items: Item[] }[] = [
-  { items: [{ href: "/administradora", label: "Inicio", icon: SquaresFour }] },
+  { items: [{ href: "/administradora", label: "home", icon: SquaresFour }] },
   {
-    grupo: "Finanzas",
+    grupo: "groupFinance",
     items: [
-      { href: "/administradora/cuotas/generar", label: "Cuotas", icon: CurrencyCircleDollar },
-      { href: "/administradora/cuotas/comprobantes", label: "Comprobantes", icon: Receipt },
-      { href: "/administradora/cuotas/estado-de-cuenta", label: "Estado de cuenta", icon: Wallet },
+      { href: "/administradora/cuotas/generar", label: "fees", icon: CurrencyCircleDollar },
+      { href: "/administradora/cuotas/comprobantes", label: "receipts", icon: Receipt },
+      { href: "/administradora/cuotas/estado-de-cuenta", label: "accountStatement", icon: Wallet },
     ],
   },
   {
-    grupo: "Comunidad",
+    grupo: "groupCommunity",
     items: [
-      { href: "/administradora/residentes", label: "Residentes", icon: UsersThree },
-      { href: "/administradora/comunicados", label: "Comunicados", icon: Megaphone },
-      { href: "/administradora/pqrs", label: "PQRS", icon: ChatCircleText },
-      { href: "/administradora/reservas", label: "Reservas", icon: CalendarBlank },
+      { href: "/administradora/residentes", label: "residents", icon: UsersThree },
+      { href: "/administradora/comunicados", label: "announcements", icon: Megaphone },
+      { href: "/administradora/pqrs", label: "requests", icon: ChatCircleText },
+      { href: "/administradora/reservas", label: "bookings", icon: CalendarBlank },
     ],
   },
   {
-    grupo: "Acceso",
+    grupo: "groupAccess",
     items: [
-      { href: "/administradora/vehiculos", label: "Vehículos", icon: Car },
-      { href: "/administradora/porteria", label: "Portería", icon: ShieldCheck },
+      { href: "/administradora/vehiculos", label: "vehicles", icon: Car },
+      { href: "/administradora/porteria", label: "gate", icon: ShieldCheck },
     ],
   },
   {
-    grupo: "Conjunto",
+    grupo: "groupComplex",
     items: [
-      { href: "/administradora/conjuntos", label: "Mis conjuntos", icon: Buildings },
-      { href: "/administradora/estructura", label: "Estructura", icon: SquareHalf },
-      { href: "/administradora/reglas", label: "Reglas", icon: Scales },
-      { href: "/administradora/informes/asamblea", label: "Informe de asamblea", icon: FileText },
+      { href: "/administradora/conjuntos", label: "myComplexes", icon: Buildings },
+      { href: "/administradora/estructura", label: "structure", icon: SquareHalf },
+      { href: "/administradora/reglas", label: "rules", icon: Scales },
+      { href: "/administradora/informes/asamblea", label: "assemblyReport", icon: FileText },
     ],
   },
 ];
 
 /** Menú inferior del residente: cuatro destinos y «Más» para lo de menos uso. */
 const navResidente: Item[] = [
-  { href: "/residente/inicio", label: "Inicio", icon: House },
-  { href: "/residente/mi-cuenta", label: "Mi cuenta", icon: Wallet },
-  { href: "/residente/visitantes", label: "Visitantes", icon: QrCode },
-  { href: "/residente/reservas", label: "Reservas", icon: CalendarBlank },
-  { href: "/residente/mas", label: "Más", icon: DotsThreeCircle },
+  { href: "/residente/inicio", label: "home", icon: House },
+  { href: "/residente/mi-cuenta", label: "myAccount", icon: Wallet },
+  { href: "/residente/visitantes", label: "visitors", icon: QrCode },
+  { href: "/residente/reservas", label: "bookings", icon: CalendarBlank },
+  { href: "/residente/mas", label: "more", icon: DotsThreeCircle },
 ];
 
 const navPorteria: Item[] = [
-  { href: "/porteria", label: "Buscar", icon: MagnifyingGlass },
-  { href: "/porteria/adentro", label: "En el conjunto", icon: UsersThree },
-  { href: "/porteria/encomiendas", label: "Encomiendas", icon: Package },
-  { href: "/porteria/bitacora", label: "Bitácora", icon: Clock },
+  { href: "/porteria", label: "search", icon: MagnifyingGlass },
+  { href: "/porteria/adentro", label: "inside", icon: UsersThree },
+  { href: "/porteria/encomiendas", label: "packages", icon: Package },
+  { href: "/porteria/bitacora", label: "log", icon: Clock },
 ];
 
 const NOMBRE_CONJUNTO = conjunto.nombre.replace("Conjunto Residencial ", "");
@@ -102,13 +105,14 @@ function activo(items: Item[], current: string) {
 
 /** Marcador de la marca. *Dato pendiente:* logo de Rexi. En la demo lleva al selector de perfil. */
 function Marca({ claro }: { claro?: boolean }) {
+  const t = useTranslations("shell");
   return (
     <Link href="/" className="-mx-2 flex min-h-target items-center gap-3 rounded-md px-2 hover:opacity-80">
       <span aria-hidden className={cx("flex size-8 items-center justify-center rounded-md font-display text-md font-bold", claro ? "bg-secondary-tint text-primary" : "bg-primary text-on-primary")}>
         R
       </span>
       <span className="font-display text-lg font-bold">
-        Rexi<span className="sr-only">: cambiar de perfil</span>
+        Rexi<span className="sr-only">: {t("changeProfile")}</span>
       </span>
     </Link>
   );
@@ -116,43 +120,48 @@ function Marca({ claro }: { claro?: boolean }) {
 
 /** Selección solo con relleno, peso e ícono lleno (13,32:1). Sin raya de color al lado (ui-craft-audit S1). */
 function Lateral({ current }: { current: string }) {
+  const tn = useTranslations("nav");
   const sel = activo(navAdministradora.flatMap((g) => g.items), current);
   return (
     <div data-surface="dark" className="flex flex-1 flex-col gap-6 px-4 py-6">
       <div className="px-2">
         <Marca claro />
       </div>
-      <nav aria-label="Administradora" className="flex flex-col gap-6">
+      <nav aria-label={tn("surfaceAdmin")} className="flex flex-col gap-6">
         {navAdministradora.map((g, i) => (
           <div key={g.grupo ?? i} className="flex flex-col gap-1">
-            {g.grupo && <p className="px-3 pb-1 type-caption font-medium text-on-primary/60">{g.grupo}</p>}
-            {g.items.map((n) => {
-              const on = n.href === sel;
-              const Icono = n.icon;
+            {g.grupo && <p className="px-3 pb-1 type-caption font-medium text-on-primary/60">{tn(g.grupo)}</p>}
+            {g.items.map((item) => {
+              const on = item.href === sel;
+              const Icono = item.icon;
               return (
                 <Link
-                  key={n.href}
-                  href={n.href}
+                  key={item.href}
+                  href={item.href}
                   aria-current={on ? "page" : undefined}
                   className={cx("flex min-h-10 items-center gap-3 rounded-md px-3 type-label", on ? "bg-primary-tint font-semibold text-primary" : "text-on-primary/80 hover:bg-white/10 hover:text-on-primary")}
                 >
                   <Icono size={20} weight={on ? "fill" : "regular"} aria-hidden />
-                  {n.label}
+                  {tn(item.label)}
                 </Link>
               );
             })}
           </div>
         ))}
       </nav>
+      <div className="mt-auto">
+        <Idioma oscuro />
+      </div>
     </div>
   );
 }
 
 function Volver({ href }: { href: string }) {
+  const t = useTranslations("shell");
   return (
     <Link href={href} className="-ml-2 inline-flex min-h-target items-center gap-2 self-start rounded-md px-2 type-label text-primary hover:bg-surface">
       <ArrowLeft size={20} aria-hidden />
-      Volver
+      {t("back")}
     </Link>
   );
 }
@@ -175,6 +184,8 @@ export function Shell({
   states?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useTranslations("shell");
+  const tn = useTranslations("nav");
   const volver = back !== "/" ? <Volver href={back} /> : null;
 
   if (surface === "administradora")
@@ -195,12 +206,12 @@ export function Shell({
             </button>
             <label className="ml-auto hidden min-h-10 w-80 items-center gap-2 rounded-md border-2 border-border-control bg-surface px-3 has-focus-visible:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus tablet:flex">
               <MagnifyingGlass size={20} aria-hidden className="text-text-tertiary" />
-              <span className="sr-only">Buscar</span>
-              <input type="search" placeholder="Buscar unidad, residente o placa" className="min-w-0 flex-1 bg-transparent type-body-sm outline-none placeholder:text-text-tertiary" />
+              <span className="sr-only">{t("search")}</span>
+              <input type="search" placeholder={t("searchPlaceholder")} className="min-w-0 flex-1 bg-transparent type-body-sm outline-none placeholder:text-text-tertiary" />
             </label>
             <button type="button" className="ml-auto inline-flex size-target items-center justify-center rounded-md hover:bg-surface-hover tablet:ml-0">
               <Bell size={24} aria-hidden />
-              <span className="sr-only">Notificaciones</span>
+              <span className="sr-only">{t("notifications")}</span>
             </button>
             <span role="img" aria-label="Carolina Ruiz" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-tint type-label font-semibold text-primary">
               CR
@@ -226,7 +237,7 @@ export function Shell({
             <span className="ml-auto truncate type-body-sm text-text-secondary">{NOMBRE_CONJUNTO}</span>
             <button type="button" className="inline-flex size-target items-center justify-center rounded-md hover:bg-surface-hover">
               <Bell size={24} aria-hidden />
-              <span className="sr-only">Notificaciones</span>
+              <span className="sr-only">{t("notifications")}</span>
             </button>
           </div>
         </header>
@@ -235,20 +246,20 @@ export function Shell({
           {volver}
           {children}
         </main>
-        <nav aria-label="Residente" className="fixed inset-x-0 bottom-0 z-(--z-sticky) bg-surface shadow-floating">
+        <nav aria-label={tn("surfaceResident")} className="fixed inset-x-0 bottom-0 z-(--z-sticky) bg-surface shadow-floating">
           <ul className="mx-auto grid max-w-residente grid-cols-5">
-            {navResidente.map((n) => {
-              const on = n.href === sel;
-              const Icono = n.icon;
+            {navResidente.map((item) => {
+              const on = item.href === sel;
+              const Icono = item.icon;
               return (
-                <li key={n.href}>
+                <li key={item.href}>
                   <Link
-                    href={n.href}
+                    href={item.href}
                     aria-current={on ? "page" : undefined}
                     className={cx("flex min-h-16 flex-col items-center justify-center gap-1 type-caption", on ? "font-semibold text-primary" : "text-text-secondary hover:text-text")}
                   >
                     <Icono size={24} weight={on ? "fill" : "regular"} aria-hidden />
-                    {n.label}
+                    {tn(item.label)}
                   </Link>
                 </li>
               );
@@ -268,7 +279,7 @@ export function Shell({
         <header data-surface="dark" className="bg-primary-strong text-on-primary">
           <div className="mx-auto flex max-w-content flex-wrap items-center gap-x-6 gap-y-2 px-page py-3">
             <Marca claro />
-            <nav aria-label="Portería" className="order-last -mx-2 flex w-full gap-1 overflow-x-auto tablet:order-none tablet:w-auto">
+            <nav aria-label={tn("surfaceGuard")} className="order-last -mx-2 flex w-full gap-1 overflow-x-auto tablet:order-none tablet:w-auto">
               {navPorteria.map((d) => {
                 const on = d.href === sel;
                 const Icono = d.icon;
@@ -280,7 +291,7 @@ export function Shell({
                     className={cx("inline-flex min-h-target shrink-0 items-center gap-2 rounded-md px-3 type-label", on ? "bg-primary-tint font-semibold text-primary" : "text-on-primary/80 hover:bg-white/10 hover:text-on-primary")}
                   >
                     <Icono size={20} weight={on ? "fill" : "regular"} aria-hidden />
-                    {d.label}
+                    {tn(d.label)}
                   </Link>
                 );
               })}

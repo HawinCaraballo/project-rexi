@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "description": "Rexi: residential property management"
+  },
+  "nav": {
+    "surfaceAdmin": "Property manager",
+    "surfaceResident": "Resident",
+    "surfaceGuard": "Gate",
+    "groupFinance": "Finance",
+    "groupCommunity": "Community",
+    "groupAccess": "Access",
+    "groupComplex": "Complex",
+    "home": "Home",
+    "fees": "Fees",
+    "receipts": "Receipts",
+    "accountStatement": "Account statement",
+    "residents": "Residents",
+    "announcements": "Announcements",
+    "requests": "Requests",
+    "bookings": "Bookings",
+    "vehicles": "Vehicles",
+    "gate": "Gate",
+    "myComplexes": "My complexes",
+    "structure": "Structure",
+    "rules": "Rules",
+    "assemblyReport": "Assembly report",
+    "myAccount": "My account",
+    "visitors": "Visitors",
+    "more": "More",
+    "search": "Search",
+    "inside": "Inside",
+    "packages": "Packages",
+    "log": "Log"
+  },
+  "shell": {
+    "changeProfile": "change profile",
+    "back": "Back",
+    "search": "Search",
+    "searchPlaceholder": "Search unit, resident or plate",
+    "notifications": "Notifications"
+  },
+  "language": {
+    "label": "Language",
+    "es": "Español",
+    "en": "English"
+  }
+}
