@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RexiApp Visitor Control</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "primary-fixed-dim": "#b0c8eb",
+                      "inverse-on-surface": "#eaf1ff",
+                      "error": "#ba1a1a",
+                      "secondary-fixed-dim": "#4edea3",
+                      "tertiary": "#1a0b00",
+                      "on-tertiary-fixed-variant": "#613f1c",
+                      "tertiary-container": "#381d00",
+                      "surface-container": "#e5eeff",
+                      "on-tertiary": "#ffffff",
+                      "on-primary-fixed": "#001c37",
+                      "on-error-container": "#93000a",
+                      "outline": "#74777e",
+                      "on-surface": "#0b1c30",
+                      "on-secondary-fixed-variant": "#005236",
+                      "on-surface-variant": "#43474d",
+                      "on-secondary-container": "#00714d",
+                      "tertiary-fixed-dim": "#eebd90",
+                      "surface-tint": "#49607e",
+                      "surface-container-low": "#eff4ff",
+                      "outline-variant": "#c4c6ce",
+                      "secondary": "#006c49",
+                      "primary": "#000f22",
+                      "secondary-container": "#6cf8bb",
+                      "on-tertiary-fixed": "#2d1600",
+                      "tertiary-fixed": "#ffdcbe",
+                      "on-background": "#0b1c30",
+                      "on-primary-fixed-variant": "#314865",
+                      "inverse-surface": "#213145",
+                      "on-primary-container": "#768dad",
+                      "secondary-fixed": "#6ffbbe",
+                      "surface-dim": "#cbdbf5",
+                      "on-tertiary-container": "#ae835a",
+                      "surface-bright": "#f8f9ff",
+                      "error-container": "#ffdad6",
+                      "on-secondary-fixed": "#002113",
+                      "surface-container-high": "#dce9ff",
+                      "surface-container-lowest": "#ffffff",
+                      "on-secondary": "#ffffff",
+                      "on-primary": "#ffffff",
+                      "primary-container": "#0a2540",
+                      "background": "#f8f9ff",
+                      "surface": "#f8f9ff",
+                      "primary-fixed": "#d2e4ff",
+                      "surface-variant": "#d3e4fe",
+                      "inverse-primary": "#b0c8eb",
+                      "surface-container-highest": "#d3e4fe",
+                      "on-error": "#ffffff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "fontFamily": {
+                      "headline": ["Manrope"],
+                      "body": ["Inter"],
+                      "label": ["Inter"]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f9ff; }
+        .font-manrope { font-family: 'Manrope', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    </style>
+</head>
+<body class="text-on-surface">
+<!-- SideNavBar Shell -->
+<nav class="hidden md:flex h-screen w-64 fixed left-0 top-0 bg-[#dce9ff] dark:bg-slate-900 flex-col p-4 space-y-2 z-50">
+<div class="mb-8 px-2">
+<h1 class="text-lg font-black tracking-tight text-[#000f22] dark:text-white font-manrope">RexiApp</h1>
+<p class="text-xs font-manrope text-[#000f22]/70 dark:text-slate-400">Residential Concierge</p>
+</div>
+<div class="space-y-1 flex-1">
+<a class="flex items-center gap-3 px-4 py-3 text-[#000f22]/70 dark:text-slate-400 hover:bg-[#f8f9ff]/50 dark:hover:bg-slate-800/50 transition-all duration-200 ease-in-out font-manrope text-sm font-semibold" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-[#000f22]/70 dark:text-slate-400 hover:bg-[#f8f9ff]/50 dark:hover:bg-slate-800/50 transition-all duration-200 ease-in-out font-manrope text-sm font-semibold" href="#">
+<span class="material-symbols-outlined" data-icon="domain">domain</span>
+<span>Properties</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-[#000f22]/70 dark:text-slate-400 hover:bg-[#f8f9ff]/50 dark:hover:bg-slate-800/50 transition-all duration-200 ease-in-out font-manrope text-sm font-semibold" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span>Residents</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 bg-[#ffffff] dark:bg-slate-800 text-[#000f22] dark:text-white rounded-lg shadow-sm font-bold transition-all duration-200 ease-in-out font-manrope text-sm" href="#">
+<span class="material-symbols-outlined" data-icon="badge">badge</span>
+<span>Visitors</span>
+</a>
+</div>
+<button class="w-full bg-primary text-on-primary py-3 px-4 rounded-xl flex items-center justify-center gap-2 mb-6 font-manrope font-bold hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+            New Entry
+        </button>
+<div class="pt-4 border-t border-outline-variant/20 space-y-1">
+<a class="flex items-center gap-3 px-4 py-2 text-[#000f22]/70 dark:text-slate-400 hover:bg-[#f8f9ff]/50 font-manrope text-sm font-semibold" href="#">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+<span>Support</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 text-[#000f22]/70 dark:text-slate-400 hover:bg-[#f8f9ff]/50 font-manrope text-sm font-semibold" href="#">
+<span class="material-symbols-outlined" data-icon="logout">logout</span>
+<span>Log Out</span>
+</a>
+</div>
+</nav>
+<!-- TopNavBar Shell -->
+<header class="md:ml-64 bg-[#f8f9ff] dark:bg-slate-950 flex justify-between items-center px-8 py-4 w-full sticky top-0 z-40">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" data-icon="search">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-full text-sm focus:ring-2 focus:ring-secondary/20 font-body" placeholder="Search visitors or units..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex gap-4">
+<button class="material-symbols-outlined text-slate-500 hover:bg-[#dce9ff] p-2 rounded-full transition-colors" data-icon="notifications">notifications</button>
+<button class="material-symbols-outlined text-slate-500 hover:bg-[#dce9ff] p-2 rounded-full transition-colors" data-icon="settings">settings</button>
+</div>
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-surface-container-high">
+<img alt="Property Manager Profile" data-alt="professional portrait of a security manager wearing a clean uniform in a modern office setting, bright natural lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDevmkHyjHCwTJGSPs-yAB8CyY1-fTpO00trjKQBrpSHJwJ7_S8-x0jPPQ3W6AOsqwfXagdWLfhJpgn9v4klea9Lxfl5KsfJNKuaauWQdzfvlk8fXHYtV_bjnSfQRYxXs5hxI_0USMr1537PkOKBDuSa4Yj1csP64Bg5-VCpP2h0Sp6JxLIL7B7cCDod3gkjkOHBAiUiiG7ySHsoS95VRaZe4ICP62xMGwmdKuOHCvI5xwftY-iXj_Lmru8zeWUpgQ-Ds_mVFLSFuo2"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="md:ml-64 p-8 min-h-screen">
+<div class="max-w-7xl mx-auto">
+<!-- Editorial Header -->
+<div class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<span class="text-secondary font-manrope font-bold tracking-widest text-xs uppercase">Security Protocol</span>
+<h2 class="text-4xl font-manrope font-extrabold text-primary mt-2">Visitor Control</h2>
+<p class="text-on-surface-variant font-body mt-1">Manage active entries and register new arrivals in real-time.</p>
+</div>
+<div class="flex gap-2">
+<div class="bg-surface-container-high px-4 py-2 rounded-lg flex flex-col">
+<span class="text-[10px] font-bold text-on-surface-variant uppercase">On-Site Now</span>
+<span class="text-xl font-bold text-primary">14 Visitors</span>
+</div>
+<div class="bg-secondary-container px-4 py-2 rounded-lg flex flex-col">
+<span class="text-[10px] font-bold text-on-secondary-container uppercase">Remaining Capacity</span>
+<span class="text-xl font-bold text-on-secondary-container">26 Units</span>
+</div>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+<!-- Registration Form Section (Asymmetric Large Block) -->
+<section class="lg:col-span-5 flex flex-col gap-6">
+<div class="bg-surface-container-lowest rounded-xl p-8 shadow-[8px_24px_rgba(11,28,48,0.06)]">
+<div class="flex items-center gap-3 mb-8">
+<div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined" data-icon="person_add">person_add</span>
+</div>
+<h3 class="text-xl font-manrope font-bold">New Entry Registration</h3>
+</div>
+<form class="space-y-6">
+<!-- Photo Capture Placeholder -->
+<div class="relative group">
+<div class="w-full h-48 bg-surface-container-low rounded-xl border-2 border-dashed border-outline-variant/30 flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-high transition-colors overflow-hidden">
+<span class="material-symbols-outlined text-4xl text-outline mb-2" data-icon="add_a_photo">add_a_photo</span>
+<span class="text-sm font-semibold text-outline">Capture Visitor Photo</span>
+<!-- Decorative visual for "Active Camera" look -->
+<div class="absolute inset-0 bg-gradient-to-t from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+</div>
+</div>
+<div class="grid grid-cols-1 gap-6">
+<div class="relative">
+<label class="text-[10px] font-bold uppercase text-on-surface-variant ml-2 mb-1 block">Full Name</label>
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:bg-surface-container-lowest focus:ring-0 transition-all font-body" placeholder="Johnathan Doe" type="text"/>
+<div class="absolute bottom-0 left-0 w-0 h-[2px] bg-secondary transition-all duration-300"></div>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="relative">
+<label class="text-[10px] font-bold uppercase text-on-surface-variant ml-2 mb-1 block">ID Number</label>
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:bg-surface-container-lowest focus:ring-0 transition-all font-body" placeholder="AB-123456" type="text"/>
+</div>
+<div class="relative">
+<label class="text-[10px] font-bold uppercase text-on-surface-variant ml-2 mb-1 block">Vehicle Plate</label>
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:bg-surface-container-lowest focus:ring-0 transition-all font-body text-center uppercase tracking-widest font-bold" placeholder="KY-882-P" type="text"/>
+</div>
+</div>
+<div class="relative">
+<label class="text-[10px] font-bold uppercase text-on-surface-variant ml-2 mb-1 block">Destination Unit</label>
+<div class="flex items-center bg-surface-container-low rounded-lg pr-4">
+<select class="w-full bg-transparent border-none py-3 px-4 focus:ring-0 font-body">
+<option>Select Apartment...</option>
+<option>Apt 402 - Henderson</option>
+<option>Apt 1105 - Chen</option>
+<option>Penthouse B - Miller</option>
+</select>
+<span class="material-symbols-outlined text-outline" data-icon="apartment">apartment</span>
+</div>
+</div>
+</div>
+<button class="w-full bg-gradient-to-r from-primary to-primary-container text-on-primary py-4 rounded-xl font-manrope font-bold text-lg shadow-lg hover:translate-y-[-2px] transition-all" type="submit">
+                                Authorize Entry
+                            </button>
+</form>
+</div>
+<!-- Quick Stats/Alert Card -->
+<div class="bg-tertiary-fixed rounded-xl p-6 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-on-tertiary-fixed rounded-full flex items-center justify-center text-tertiary-fixed">
+<span class="material-symbols-outlined" data-icon="warning">warning</span>
+</div>
+<div>
+<p class="text-on-tertiary-fixed font-bold leading-tight">Unauthorized Attempt</p>
+<p class="text-on-tertiary-fixed-variant text-xs font-body">Plate KY-221-X flagged at North Gate</p>
+</div>
+</div>
+<button class="text-on-tertiary-fixed font-bold text-sm underline">Dismiss</button>
+</div>
+</section>
+<!-- On-Site Visitors List (The "Curated" Feed) -->
+<section class="lg:col-span-7">
+<div class="bg-surface-container-lowest rounded-xl p-8 shadow-[8px_24px_rgba(11,28,48,0.06)] min-h-full">
+<div class="flex items-center justify-between mb-8">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center text-on-secondary">
+<span class="material-symbols-outlined" data-icon="sensor_occupied">sensor_occupied</span>
+</div>
+<h3 class="text-xl font-manrope font-bold">Currently On-Site</h3>
+</div>
+<button class="text-sm font-bold text-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="filter_list">filter_list</span>
+                                Filter
+                            </button>
+</div>
+<!-- Visitor Feed -->
+<div class="space-y-4">
+<!-- Visitor Card 1 -->
+<div class="group flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl hover:bg-surface-container-high transition-all duration-200">
+<div class="flex items-center gap-4">
+<div class="relative">
+<img alt="Visitor 1" class="w-14 h-14 rounded-full object-cover" data-alt="close-up photo of a male visitor with a friendly smile, natural afternoon light on his face" src="https://lh3.googleusercontent.com/aida-public/AB6AXuApdxLPvQ1e6Eht_rX7QGieFK0eC9BxqsgdKZaMMbJpVg2VwDhUHI2IV2GD-lvbRQCTM85sHjUTRuqqDKdF03hZqplzcu38bJCaryxuGSKZlV4QvhZEkFx2MwWBMXBFMLPDceDV7F-eA0UgI3ABw1I9z0xJAeyyFDq_ExMYtJojieX5n3QbyC1tmhbkuK2eemuTakqyZFyzPC1DtXFIQdQ_oGsJ6sTKJ9t9nHS6owVf5F794oR_kdGYGUtWayrnB0MMYDWOprrHowt1"/>
+<span class="absolute bottom-0 right-0 w-4 h-4 bg-secondary border-2 border-surface-container-lowest rounded-full"></span>
+</div>
+<div>
+<h4 class="font-manrope font-bold text-primary">Marcus Sterling</h4>
+<div class="flex items-center gap-3 mt-1">
+<span class="bg-tertiary-fixed px-2 py-0.5 rounded text-[10px] font-bold text-on-tertiary-fixed uppercase">Apt 402</span>
+<span class="text-on-surface-variant text-xs font-body">Plate: <strong>WXY-901</strong></span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end gap-6 mt-4 md:mt-0">
+<div class="text-right">
+<p class="text-[10px] font-bold uppercase text-outline">Entered</p>
+<p class="font-manrope font-bold text-primary">10:42 AM</p>
+</div>
+<button class="bg-error-container text-on-error-container px-5 py-2.5 rounded-full font-manrope font-bold text-sm hover:bg-error hover:text-on-error transition-all flex items-center gap-2">
+                                        Exit
+                                        <span class="material-symbols-outlined text-sm" data-icon="logout">logout</span>
+</button>
+</div>
+</div>
+<!-- Visitor Card 2 -->
+<div class="group flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl hover:bg-surface-container-high transition-all duration-200">
+<div class="flex items-center gap-4">
+<div class="relative">
+<img alt="Visitor 2" class="w-14 h-14 rounded-full object-cover" data-alt="professional portrait of a woman with a neutral expression, soft indoor lighting, modern tech office background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQuQMarMIHUTwrjW2ClkUeFfR35AdvhQTcLPr3zgMIccVFKjeCEdfs2bbVIpAM1je01fqXklRbEMAInLO5gGMwfQ8IIFAsS6OrfjRz1BiSasZb3ZFmtHhcUW-mkpsL1KVrQ7Ls78ziJ9LChWMzzl4efvAlCIguDHg6VSNK9V18Pg5FAZfgeWeMDh7hy9kNC11mnnjYZJ0icQkz-n8MoSLR5w8Tl0Ol5ySMTzjrd31IEtyYE-dKOESqYw-WP89342dnh8_sctVYbZg_"/>
+<span class="absolute bottom-0 right-0 w-4 h-4 bg-secondary border-2 border-surface-container-lowest rounded-full"></span>
+</div>
+<div>
+<h4 class="font-manrope font-bold text-primary">Sarah Jenkins</h4>
+<div class="flex items-center gap-3 mt-1">
+<span class="bg-tertiary-fixed px-2 py-0.5 rounded text-[10px] font-bold text-on-tertiary-fixed uppercase">Apt 1105</span>
+<span class="text-on-surface-variant text-xs font-body">Pedestrian Entry</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end gap-6 mt-4 md:mt-0">
+<div class="text-right">
+<p class="text-[10px] font-bold uppercase text-outline">Entered</p>
+<p class="font-manrope font-bold text-primary">11:15 AM</p>
+</div>
+<button class="bg-error-container text-on-error-container px-5 py-2.5 rounded-full font-manrope font-bold text-sm hover:bg-error hover:text-on-error transition-all flex items-center gap-2">
+                                        Exit
+                                        <span class="material-symbols-outlined text-sm" data-icon="logout">logout</span>
+</button>
+</div>
+</div>
+<!-- Visitor Card 3 -->
+<div class="group flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl hover:bg-surface-container-high transition-all duration-200">
+<div class="flex items-center gap-4">
+<div class="relative">
+<div class="w-14 h-14 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-3xl" data-icon="local_shipping">local_shipping</span>
+</div>
+<span class="absolute bottom-0 right-0 w-4 h-4 bg-secondary border-2 border-surface-container-lowest rounded-full"></span>
+</div>
+<div>
+<h4 class="font-manrope font-bold text-primary">Swift Logistic Delivery</h4>
+<div class="flex items-center gap-3 mt-1">
+<span class="bg-tertiary-fixed px-2 py-0.5 rounded text-[10px] font-bold text-on-tertiary-fixed uppercase">Loading Dock</span>
+<span class="text-on-surface-variant text-xs font-body">Plate: <strong>DEL-552</strong></span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end gap-6 mt-4 md:mt-0">
+<div class="text-right">
+<p class="text-[10px] font-bold uppercase text-outline">Entered</p>
+<p class="font-manrope font-bold text-primary">11:30 AM</p>
+</div>
+<button class="bg-error-container text-on-error-container px-5 py-2.5 rounded-full font-manrope font-bold text-sm hover:bg-error hover:text-on-error transition-all flex items-center gap-2">
+                                        Exit
+                                        <span class="material-symbols-outlined text-sm" data-icon="logout">logout</span>
+</button>
+</div>
+</div>
+<!-- Visitor Card 4 -->
+<div class="group flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl hover:bg-surface-container-high transition-all duration-200">
+<div class="flex items-center gap-4">
+<div class="relative">
+<img alt="Visitor 4" class="w-14 h-14 rounded-full object-cover" data-alt="close-up of a middle aged man with glasses, looking professional, soft morning lighting in an urban setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDy2avFxEkRNbHQupTPAGXXHPRrIRgc2FHmOG7JBC5S1ry8dq8TZb7jI5g6zp_OsEIJkvA2AnoBJtf7Xrt0m4t3lDElHgkQTaWuvyNJkjcRjeictrxu3ti5oEjuWfe5yN5xsMx49ZhBJGiMbR03CoovpFNiaXp1s0FfbHlQpYnCjsx10-wmqr9bAdUoPog9Psl803-LMyiLFpwUdYyyz75X1pSjVSOUe_V_DKr1SicRpLNnUktV-5_V9e5KbVx5viim1ughlewXPpSq"/>
+<span class="absolute bottom-0 right-0 w-4 h-4 bg-secondary border-2 border-surface-container-lowest rounded-full"></span>
+</div>
+<div>
+<h4 class="font-manrope font-bold text-primary">Dr. Robert Vance</h4>
+<div class="flex items-center gap-3 mt-1">
+<span class="bg-tertiary-fixed px-2 py-0.5 rounded text-[10px] font-bold text-on-tertiary-fixed uppercase">Penthouse B</span>
+<span class="text-on-surface-variant text-xs font-body">Plate: <strong>VNC-001</strong></span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end gap-6 mt-4 md:mt-0">
+<div class="text-right">
+<p class="text-[10px] font-bold uppercase text-outline">Entered</p>
+<p class="font-manrope font-bold text-primary">11:55 AM</p>
+</div>
+<button class="bg-error-container text-on-error-container px-5 py-2.5 rounded-full font-manrope font-bold text-sm hover:bg-error hover:text-on-error transition-all flex items-center gap-2">
+                                        Exit
+                                        <span class="material-symbols-outlined text-sm" data-icon="logout">logout</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Footer Action for List -->
+<div class="mt-8 pt-6 border-t border-outline-variant/10 flex justify-center">
+<button class="text-primary font-manrope font-bold flex items-center gap-2 hover:translate-y-[-1px] transition-transform">
+                                View History Log
+                                <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+<!-- BottomNavBar for Mobile -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-[#f8f9ff] flex justify-around items-center py-3 border-t border-outline-variant/10 z-50">
+<button class="flex flex-col items-center gap-1 text-slate-500">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="text-[10px] font-bold">Home</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-500">
+<span class="material-symbols-outlined" data-icon="domain">domain</span>
+<span class="text-[10px] font-bold">Units</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-[#000f22]">
+<span class="material-symbols-outlined" data-icon="badge" style="font-variation-settings: 'FILL' 1;">badge</span>
+<span class="text-[10px] font-bold">Visitors</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-500">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="text-[10px] font-bold">System</span>
+</button>
+</nav>
+</body></html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface": "#f8f9ff",
+                        "primary-fixed-dim": "#b0c8eb",
+                        "primary-fixed": "#d2e4ff",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#cbdbf5",
+                        "surface-container-highest": "#d3e4fe",
+                        "on-tertiary-fixed": "#2d1600",
+                        "on-surface-variant": "#43474d",
+                        "inverse-surface": "#213145",
+                        "primary-container": "#0a2540",
+                        "on-secondary-container": "#00714d",
+                        "secondary-container": "#6cf8bb",
+                        "on-secondary-fixed-variant": "#005236",
+                        "on-background": "#0b1c30",
+                        "secondary": "#006c49",
+                        "on-secondary-fixed": "#002113",
+                        "outline": "#74777e",
+                        "on-tertiary-fixed-variant": "#613f1c",
+                        "surface-variant": "#d3e4fe",
+                        "on-primary-fixed-variant": "#314865",
+                        "on-secondary": "#ffffff",
+                        "on-primary-container": "#768dad",
+                        "secondary-fixed": "#6ffbbe",
+                        "on-tertiary-container": "#ae835a",
+                        "inverse-primary": "#b0c8eb",
+                        "on-primary": "#ffffff",
+                        "surface-container-low": "#eff4ff",
+                        "surface-container-high": "#dce9ff",
+                        "secondary-fixed-dim": "#4edea3",
+                        "tertiary": "#1a0b00",
+                        "primary": "#000f22",
+                        "tertiary-container": "#381d00",
+                        "surface-container-lowest": "#ffffff",
+                        "outline-variant": "#c4c6ce",
+                        "on-error-container": "#93000a",
+                        "tertiary-fixed-dim": "#eebd90",
+                        "inverse-on-surface": "#eaf1ff",
+                        "tertiary-fixed": "#ffdcbe",
+                        "on-surface": "#0b1c30",
+                        "error": "#ba1a1a",
+                        "surface-tint": "#49607e",
+                        "on-error": "#ffffff",
+                        "surface-bright": "#f8f9ff",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-fixed": "#001c37",
+                        "background": "#f8f9ff",
+                        "surface-container": "#e5eeff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Manrope"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .font-headline { font-family: 'Manrope', sans-serif; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface">
+<!-- SideNavBar Component -->
+<aside class="h-screen w-64 fixed left-0 top-0 bg-[#dce9ff] dark:bg-[#0a2540] flex flex-col py-8 shadow-xl shadow-[#0b1c30]/5 z-50">
+<div class="px-8 mb-10">
+<h1 class="text-2xl font-extrabold text-[#000f22] dark:text-white font-headline">RexiApp</h1>
+<p class="text-xs text-[#000f22]/60 dark:text-[#dce9ff]/60 uppercase tracking-widest font-bold">Residential Concierge</p>
+</div>
+<nav class="flex-grow">
+<ul class="space-y-1">
+<li>
+<a class="flex items-center text-[#000f22]/70 dark:text-[#dce9ff]/70 px-8 py-3 hover:text-[#006c49] dark:hover:text-[#6cf8bb] transition-all translate-x-1 duration-300" href="#">
+<span class="material-symbols-outlined mr-3">dashboard</span>
+<span>Dashboard</span>
+</a>
+</li>
+<li>
+<a class="flex items-center text-[#000f22]/70 dark:text-[#dce9ff]/70 px-8 py-3 hover:text-[#006c49] dark:hover:text-[#6cf8bb] transition-all translate-x-1 duration-300" href="#">
+<span class="material-symbols-outlined mr-3">domain</span>
+<span>Inmuebles</span>
+</a>
+</li>
+<li>
+<a class="flex items-center text-[#000f22]/70 dark:text-[#dce9ff]/70 px-8 py-3 hover:text-[#006c49] dark:hover:text-[#6cf8bb] transition-all translate-x-1 duration-300" href="#">
+<span class="material-symbols-outlined mr-3">payments</span>
+<span>Finanzas</span>
+</a>
+</li>
+<li>
+<!-- Active State: Multas y Mora -->
+<a class="flex items-center bg-white dark:bg-[#ffffff10] text-[#006c49] dark:text-[#6cf8bb] rounded-l-full ml-4 pl-4 py-3 shadow-sm transition-all translate-x-1 duration-300 font-bold" href="#">
+<span class="material-symbols-outlined mr-3" style="font-variation-settings: 'FILL' 1;">gavel</span>
+<span>Multas y Mora</span>
+</a>
+</li>
+<li>
+<a class="flex items-center text-[#000f22]/70 dark:text-[#dce9ff]/70 px-8 py-3 hover:text-[#006c49] dark:hover:text-[#6cf8bb] transition-all translate-x-1 duration-300" href="#">
+<span class="material-symbols-outlined mr-3">settings_applications</span>
+<span>Configuración</span>
+</a>
+</li>
+</ul>
+</nav>
+<div class="px-8 mt-auto pt-8 border-t border-[#000f22]/10">
+<ul class="space-y-4">
+<li>
+<a class="flex items-center text-[#000f22]/70 dark:text-[#dce9ff]/70 hover:text-[#006c49] transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">help_outline</span>
+<span>Soporte</span>
+</a>
+</li>
+<li>
+<a class="flex items-center text-[#000f22]/70 dark:text-[#dce9ff]/70 hover:text-error transition-colors" href="#">
+<span class="material-symbols-outlined mr-3">logout</span>
+<span>Cerrar Sesión</span>
+</a>
+</li>
+</ul>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-64 min-h-screen">
+<!-- TopNavBar Component -->
+<header class="flex justify-between items-center w-full px-10 py-5 bg-slate-50 dark:bg-[#000f22] sticky top-0 z-40 tonal-shift">
+<div class="flex items-center">
+<h2 class="text-xl font-bold font-headline tracking-tight text-[#000f22] dark:text-[#ffffff]">Configuración de Mora Automática</h2>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center bg-surface-container-low px-4 py-2 rounded-full">
+<span class="material-symbols-outlined text-outline mr-2">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-48" placeholder="Buscar unidades..." type="text"/>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+<span class="material-symbols-outlined text-primary">notifications</span>
+</button>
+<button class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+<span class="material-symbols-outlined text-primary">settings</span>
+</button>
+<div class="h-10 w-10 rounded-full bg-primary-container flex items-center justify-center text-white font-bold">
+                        AD
+                    </div>
+</div>
+</div>
+</header>
+<!-- Page Canvas -->
+<div class="p-10 max-w-7xl mx-auto">
+<div class="grid grid-cols-12 gap-8 items-start">
+<!-- Left Column: Configuration Forms -->
+<div class="col-span-12 lg:col-span-8 space-y-8">
+<!-- Section 1: Reglas de Interés -->
+<section class="bg-surface-container-lowest rounded-xl p-8 shadow-sm">
+<div class="flex items-center mb-6">
+<span class="material-symbols-outlined text-secondary mr-3 text-3xl">percent</span>
+<h3 class="text-xl font-bold font-headline">Reglas de Interés</h3>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div>
+<label class="block text-sm font-semibold text-on-surface-variant mb-3">Método de Cálculo</label>
+<div class="grid grid-cols-2 gap-3">
+<button class="px-4 py-3 rounded-xl border-2 border-secondary bg-secondary-container/10 text-secondary font-bold text-center">Interés Simple</button>
+<button class="px-4 py-3 rounded-xl border-2 border-outline-variant hover:border-secondary/50 text-outline text-center transition-all">Interés Compuesto</button>
+</div>
+</div>
+<div>
+<label class="block text-sm font-semibold text-on-surface-variant mb-3">Porcentaje Mensual</label>
+<div class="relative group">
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:ring-0 focus:bg-surface-container-lowest transition-all" placeholder="2.5" step="0.1" type="number"/>
+<div class="absolute bottom-0 left-0 h-0.5 w-0 bg-secondary group-focus-within:w-full transition-all duration-300"></div>
+<span class="absolute right-4 top-3 text-outline">%</span>
+</div>
+</div>
+<div class="md:col-span-2">
+<label class="block text-sm font-semibold text-on-surface-variant mb-3">Días de Gracia</label>
+<div class="flex items-center gap-4">
+<input class="flex-grow accent-secondary h-2 rounded-lg bg-surface-container-high appearance-none cursor-pointer" max="30" min="0" type="range" value="5"/>
+<span class="bg-secondary-container text-on-secondary-container px-4 py-1 rounded-full font-bold">5 Días</span>
+</div>
+<p class="text-xs text-outline mt-2">Días calendario permitidos después de la fecha de vencimiento sin generar cargos.</p>
+</div>
+</div>
+</section>
+<!-- Section 2: Multas Fijas -->
+<section class="bg-surface-container-lowest rounded-xl p-8 shadow-sm border-l-4 border-secondary">
+<div class="flex justify-between items-center mb-6">
+<div class="flex items-center">
+<span class="material-symbols-outlined text-secondary mr-3 text-3xl">priority_high</span>
+<h3 class="text-xl font-bold font-headline">Multas Fijas por Incumplimiento</h3>
+</div>
+<div class="relative inline-block w-12 h-6 rounded-full bg-secondary-container cursor-pointer">
+<div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm"></div>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div>
+<label class="block text-sm font-semibold text-on-surface-variant mb-3">Cargo Fijo (USD/Local)</label>
+<div class="relative group">
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:ring-0 focus:bg-surface-container-lowest transition-all" placeholder="50.00" type="number"/>
+<div class="absolute bottom-0 left-0 h-0.5 w-0 bg-secondary group-focus-within:w-full transition-all duration-300"></div>
+</div>
+</div>
+<div>
+<label class="block text-sm font-semibold text-on-surface-variant mb-3">Aplicar tras X días de retraso</label>
+<select class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:ring-0 focus:bg-surface-container-lowest transition-all">
+<option>A los 10 días</option>
+<option>A los 15 días</option>
+<option>A los 30 días</option>
+</select>
+</div>
+</div>
+</section>
+<!-- Section 3: Automatización -->
+<section class="bg-surface-container-lowest rounded-xl p-8 shadow-sm">
+<div class="flex items-center mb-6">
+<span class="material-symbols-outlined text-secondary mr-3 text-3xl">auto_mode</span>
+<h3 class="text-xl font-bold font-headline">Programación de Automatización</h3>
+</div>
+<div class="flex flex-col md:flex-row items-center gap-6 p-6 bg-surface-container-low rounded-xl">
+<div class="flex-shrink-0 text-center">
+<p class="text-xs uppercase tracking-widest font-bold text-outline">Día de ejecución</p>
+<div class="text-5xl font-extrabold text-primary font-headline">10</div>
+<p class="text-sm font-bold text-secondary">Cada mes</p>
+</div>
+<div class="flex-grow">
+<p class="text-sm text-on-surface-variant">El sistema procesará automáticamente todas las unidades con saldo pendiente el día 10 de cada mes a las 00:00 AM.</p>
+<button class="mt-4 text-sm font-bold text-secondary flex items-center hover:underline">
+                                    Cambiar fecha de procesamiento <span class="material-symbols-outlined text-sm ml-1">calendar_month</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column: Summary & Actions -->
+<div class="col-span-12 lg:col-span-4 space-y-6 sticky top-28">
+<!-- Impact Summary Card -->
+<div class="bg-primary text-white rounded-xl overflow-hidden shadow-2xl">
+<div class="p-8 pb-4">
+<h3 class="text-lg font-bold font-headline mb-6 opacity-90">Resumen de Impacto</h3>
+<div class="space-y-6">
+<div class="flex justify-between items-end">
+<div>
+<p class="text-xs uppercase tracking-tighter opacity-60 mb-1">Unidades en Mora</p>
+<h4 class="text-3xl font-extrabold font-headline">24 <span class="text-sm font-normal opacity-60">/ 150</span></h4>
+</div>
+<div class="text-right">
+<span class="bg-white/10 px-3 py-1 rounded-full text-xs font-bold text-secondary-container">16% Total</span>
+</div>
+</div>
+<div class="flex justify-between items-end">
+<div>
+<p class="text-xs uppercase tracking-tighter opacity-60 mb-1">Impacto Proyectado</p>
+<h4 class="text-3xl font-extrabold font-headline text-secondary-container">$1,240<span class="text-sm font-normal opacity-60">.00</span></h4>
+</div>
+<div class="text-right">
+<span class="material-symbols-outlined text-secondary-container">trending_up</span>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-4 p-8 pt-0">
+<div class="h-2 w-full bg-white/10 rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container w-[70%]"></div>
+</div>
+<p class="text-[10px] mt-2 opacity-50 italic">Cálculo basado en la cartera vencida al día de hoy.</p>
+</div>
+<!-- Mini Chart Simulation Mockup -->
+<div class="bg-white/5 p-4 flex items-end gap-1 h-24">
+<div class="bg-white/20 w-full h-[30%] rounded-t-sm"></div>
+<div class="bg-white/20 w-full h-[45%] rounded-t-sm"></div>
+<div class="bg-white/20 w-full h-[35%] rounded-t-sm"></div>
+<div class="bg-secondary-container w-full h-[85%] rounded-t-sm"></div>
+<div class="bg-white/20 w-full h-[55%] rounded-t-sm"></div>
+<div class="bg-white/20 w-full h-[40%] rounded-t-sm"></div>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="space-y-4 pt-4">
+<button class="w-full bg-secondary text-on-secondary py-4 rounded-xl font-bold text-lg shadow-lg shadow-secondary/20 hover:scale-[1.02] transition-transform flex items-center justify-center">
+<span class="material-symbols-outlined mr-2">save</span>
+                            Guardar Configuración
+                        </button>
+<button class="w-full bg-surface-container-high text-primary py-4 rounded-xl font-bold text-lg hover:bg-surface-container-highest transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined mr-2">analytics</span>
+                            Simular Aplicación
+                        </button>
+</div>
+<!-- Property Insight Chip Replacement (Rule Reminder) -->
+<div class="bg-tertiary-fixed text-on-tertiary-fixed p-4 rounded-lg flex items-start gap-3">
+<span class="material-symbols-outlined mt-1">info</span>
+<div>
+<p class="text-sm font-bold">Nota Legal</p>
+<p class="text-xs opacity-80 leading-relaxed">Asegúrese de que estas tasas cumplan con la regulación local de propiedad horizontal para evitar impugnaciones.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Visual Decorative Detail: Editorial Asymmetry -->
+<div class="mt-20 border-t border-outline-variant/20 pt-10 flex justify-between items-center opacity-40 grayscale">
+<div class="max-w-xs">
+<h5 class="font-headline font-bold text-sm uppercase tracking-widest">Rexi Residence Pro</h5>
+<p class="text-xs">Sistema Avanzado de Gestión de Cobros V1.4.2</p>
+</div>
+<div class="flex gap-10">
+<div class="text-right">
+<p class="text-2xl font-headline font-bold">01</p>
+<p class="text-[10px] uppercase">Parametrización</p>
+</div>
+<div class="text-right">
+<p class="text-2xl font-headline font-bold">02</p>
+<p class="text-[10px] uppercase">Validación</p>
+</div>
+<div class="text-right text-secondary">
+<p class="text-2xl font-headline font-bold">03</p>
+<p class="text-[10px] uppercase">Automatización</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Contextual FAB (Hidden as per Rule for Settings Page) -->
+</body></html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html><html class="light" lang="es"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>RexiApp - Gestión de Torres</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary": "#000f22",
+                    "inverse-on-surface": "#eaf1ff",
+                    "surface-variant": "#d3e4fe",
+                    "tertiary": "#1a0b00",
+                    "inverse-primary": "#b0c8eb",
+                    "secondary": "#006c49",
+                    "on-tertiary-fixed": "#2d1600",
+                    "primary-container": "#0a2540",
+                    "surface-dim": "#cbdbf5",
+                    "surface-bright": "#f8f9ff",
+                    "secondary-fixed-dim": "#4edea3",
+                    "inverse-surface": "#213145",
+                    "surface-tint": "#49607e",
+                    "tertiary-container": "#381d00",
+                    "on-tertiary-container": "#ae835a",
+                    "on-background": "#0b1c30",
+                    "background": "#f8f9ff",
+                    "error-container": "#ffdad6",
+                    "surface": "#f8f9ff",
+                    "on-tertiary": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "on-secondary": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "surface-container": "#e5eeff",
+                    "secondary-fixed": "#6ffbbe",
+                    "on-secondary-fixed-variant": "#005236",
+                    "primary-fixed-dim": "#b0c8eb",
+                    "error": "#ba1a1a",
+                    "primary-fixed": "#d2e4ff",
+                    "on-tertiary-fixed-variant": "#613f1c",
+                    "tertiary-fixed-dim": "#eebd90",
+                    "surface-container-highest": "#d3e4fe",
+                    "surface-container-high": "#dce9ff",
+                    "on-surface-variant": "#43474d",
+                    "tertiary-fixed": "#ffdcbe",
+                    "on-secondary-fixed": "#002113",
+                    "surface-container-low": "#eff4ff",
+                    "outline-variant": "#c4c6ce",
+                    "secondary-container": "#6cf8bb",
+                    "outline": "#74777e",
+                    "on-secondary-container": "#00714d",
+                    "on-primary-fixed-variant": "#314865",
+                    "on-primary-fixed": "#001c37",
+                    "on-error": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "on-primary-container": "#768dad",
+                    "on-surface": "#0b1c30"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .font-headline { font-family: 'Manrope', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface">
+<!-- SideNavBar (Shared Component) -->
+<aside class="h-screen w-64 fixed left-0 top-0 flex flex-col bg-slate-100 dark:bg-slate-950 font-inter text-sm font-medium z-50 overflow-y-auto">
+<div class="text-xl font-bold text-slate-900 dark:text-white px-6 py-8" style="">
+            Rexi<div class="text-xs font-medium text-slate-500 font-body mt-1" style=""><br></div>
+</div>
+<nav class="flex-1 flex flex-col h-full border-r-0 py-4">
+<!-- Navigation Items -->
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 mx-4 my-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors" href="#" style="">
+<span class="material-symbols-outlined" data-icon="dashboard" style="">dashboard</span>
+                Dashboard
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 mx-4 my-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors" href="#" style="">
+<span class="material-symbols-outlined" data-icon="domain" style="">domain</span>
+                Complexes
+            </a>
+<!-- Active State: Towers -->
+<a class="flex items-center gap-3 px-4 py-3 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 rounded-lg shadow-sm mx-4 my-1 scale-95 transition-transform" href="#" style="">
+<span class="material-symbols-outlined" data-icon="apartment" style="">apartment</span>
+                Towers
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 mx-4 my-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors" href="#" style="">
+<span class="material-symbols-outlined" data-icon="group" style="">group</span>
+                Residents
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 mx-4 my-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors" href="#" style="">
+<span class="material-symbols-outlined" data-icon="payments" style="">payments</span>
+                Finances
+            </a>
+<!-- Sidebar CTA -->
+<div class="px-6 mt-8">
+<button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all" style="">
+<span class="material-symbols-outlined text-sm" data-icon="add" style="">add</span>
+                    New Property
+                </button>
+</div>
+<!-- Footer Tabs -->
+<div class="mt-auto pt-4 pb-4">
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 mx-4 my-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors" href="#" style="">
+<span class="material-symbols-outlined" data-icon="settings" style="">settings</span>
+                    Settings
+                </a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 mx-4 my-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors" href="#" style="">
+<span class="material-symbols-outlined" data-icon="logout" style="">logout</span>
+                    Logout
+                </a>
+</div>
+</nav>
+</aside>
+<!-- Main Content Canvas -->
+<main class="ml-64 min-h-screen">
+<!-- TopNavBar (Shared Component Integration) -->
+<header class="flex justify-between items-center w-full px-8 py-3 h-16 bg-slate-50 dark:bg-slate-900 sticky top-0 z-40">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 text-slate-500 text-sm">
+<span class="" style="">Complexes</span>
+<span class="material-symbols-outlined text-xs" style="">chevron_right</span>
+<span class="text-on-surface font-semibold" style="">The Emerald Heights</span>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2 bg-slate-200/50 dark:bg-slate-800/50 px-4 py-2 rounded-full">
+<span class="material-symbols-outlined text-slate-500 text-xl" style="">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-48" placeholder="Search towers..." type="text">
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-slate-500 hover:bg-slate-200/50 p-2 rounded-full transition-colors" data-icon="notifications" style="">notifications</button>
+<button class="material-symbols-outlined text-slate-500 hover:bg-slate-200/50 p-2 rounded-full transition-colors" data-icon="help" style="">help</button>
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-surface-container shadow-sm">
+<img alt="Property Manager" data-alt="close-up portrait of a professional property manager in a light-filled office setting wearing business casual attire" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBDn5ZGZQZSRgc_vBRuHqYOMsjzzDYhPwNxgueyN8Dlqbc8T8aRLpMxut-wfGVlqZkFKlKu3vtSTZ5daDoervgzcZjp2ISln6VVFUFp3lS-jGecZrRl00KGFbSN6OPTHiPLjeXBMGvUA6Kj_ck0ANTiaRCjnobar2MXCUCdK6pu4PQG4Y7_mDFSzCo8L94Q_y8vm-uxgbDZd802F3lzi4d7abU7zaYwgJ4KAzASVKf_ivrke65Kdihc-CLezYA4YeteSDx7CYqTrE0T" class="" style="">
+</div>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<div class="p-10 max-w-7xl mx-auto">
+<!-- Page Header -->
+<div class="flex justify-between items-end mb-12">
+<div>
+<h1 class="text-4xl font-extrabold text-primary tracking-tight mb-2" style="">Gestión de Torres</h1>
+<p class="text-on-surface-variant text-lg" style="">Administra las estructuras del conjunto residencial</p>
+</div>
+<button class="bg-primary hover:bg-primary-container text-on-primary px-8 py-4 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-primary/10 transition-all active:scale-95" style="">
+<span class="material-symbols-outlined" data-icon="add_business" style="">add_business</span>
+                    Add Tower
+                </button>
+</div>
+<!-- Towers Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+<!-- Tower Card A -->
+<div class="group bg-surface-container-lowest rounded-xl overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col relative">
+<div class="h-48 w-full overflow-hidden relative">
+<img alt="Tower A" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="A modern glass skyscraper under a clear blue sky reflecting the surrounding urban landscape at noon" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBnlYjFdhaPnLoFc9Ron7Qa2-FZUrzNaJ6w4NbolaHpGMiCOSynyKI0-uqSqDzOOpAHzFhreW-WXr3ZElcXaiHJuRJcovnXbG1Yj6kSMfwXaBMxh_0FROi78gp53LZutyZW3W4Q82clPo9E8nxvjjXms68bst_92EZzjYhluPEpRoDRPbfAZvp8hxh2dxr2A_Aviyf8ALs7c3O91oWEFXl5S91aahoq1JJq1ArRf86P9Uasdqwx_pqloV5Ckdjp8u88Kzpz9OpcNNJ3" style="">
+<div class="absolute top-4 right-4">
+<span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider" style="">Active</span>
+</div>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-6">
+<h3 class="text-2xl font-bold text-primary" style="">Torre A</h3>
+<button class="material-symbols-outlined text-slate-400 hover:text-primary transition-colors" style="">more_vert</button>
+</div>
+<!-- Stats Grid -->
+<div class="grid grid-cols-3 gap-4 mb-8">
+<div class="bg-surface-container-low p-3 rounded-lg text-center">
+<p class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter mb-1" style="">Floors</p>
+<p class="text-xl font-extrabold text-primary" style="">24</p>
+</div>
+<div class="bg-surface-container-low p-3 rounded-lg text-center">
+<p class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter mb-1" style="">Units</p>
+<p class="text-xl font-extrabold text-primary" style="">120</p>
+</div>
+<div class="bg-surface-container-low p-3 rounded-lg text-center">
+<p class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter mb-1" style="">Occupancy</p>
+<p class="text-xl font-extrabold text-secondary" style="">92%</p>
+</div>
+</div>
+<!-- Actions -->
+<div class="flex gap-2">
+<button class="flex-1 bg-surface-container-high hover:bg-surface-container-highest text-primary font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2" style="">
+<span class="material-symbols-outlined text-lg" style="">edit</span> Edit
+                            </button>
+<button class="flex-[2] bg-primary text-white font-bold py-3 rounded-lg transition-opacity hover:opacity-90 flex items-center justify-center gap-2" style="">
+<span class="material-symbols-outlined text-lg" data-icon="domain_verification" style="">domain_verification</span> Manage Units
+                            </button>
+</div>
+</div>
+</div>
+<!-- Tower Card B -->
+<div class="group bg-surface-container-lowest rounded-xl overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col relative">
+<div class="h-48 w-full overflow-hidden relative">
+<img alt="Tower B" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="Luxury residential high-rise building with balcony gardens and sunset light reflecting off gold-tinted windows" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTjV2-PuH8v6-VH9yMfhqyzcpInHAfzT_l_vkn9PrCfuasJk2ost4qF3ym53XCpSfQPA9gevEp4pix_siP_mpIokjhpYWOTqrm_x_jJ4ZvC5G6JiWqiXsUBskxCU2LRudeMAnRssNwgFkmHO7GHfTL0wD58OcStRYckBSOvhydm07_jo6zflHRWhIr5D1PAOZWOUxHrSA5hjQREawSXEt3Yd8ClBzvexK-uJxgyrY1CI4Ay_WYBx8lqAscyrZ8Xz5RMACRsnKVeIzR" style="">
+<div class="absolute top-4 right-4">
+<span class="bg-tertiary-fixed text-on-tertiary-fixed px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider" style="">Maintenance</span>
+</div>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-6">
+<h3 class="text-2xl font-bold text-primary" style="">Torre B</h3>
+<button class="material-symbols-outlined text-slate-400 hover:text-primary transition-colors" style="">more_vert</button>
+</div>
+<div class="grid grid-cols-3 gap-4 mb-8">
+<div class="bg-surface-container-low p-3 rounded-lg text-center">
+<p class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter mb-1" style="">Floors</p>
+<p class="text-xl font-extrabold text-primary" style="">18</p>
+</div>
+<div class="bg-surface-container-low p-3 rounded-lg text-center">
+<p class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter mb-1" style="">Units</p>
+<p class="text-xl font-extrabold text-primary" style="">84</p>
+</div>
+<div class="bg-surface-container-low p-3 rounded-lg text-center">
+<p class="text-xs text-on-surface-variant uppercase font-bold tracking-tighter mb-1" style="">Occupancy</p>
+<p class="text-xl font-extrabold text-secondary" style="">78%</p>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="flex-1 bg-surface-container-high hover:bg-surface-container-highest text-primary font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2" style="">
+<span class="material-symbols-outlined text-lg" style="">edit</span> Edit
+                            </button>
+<button class="flex-[2] bg-primary text-white font-bold py-3 rounded-lg transition-opacity hover:opacity-90 flex items-center justify-center gap-2" style="">
+<span class="material-symbols-outlined text-lg" data-icon="domain_verification" style="">domain_verification</span> Manage Units
+                            </button>
+</div>
+</div>
+</div>
+<!-- Empty State / Add New Card -->
+<div class="group border-2 border-dashed border-outline-variant hover:border-secondary/40 rounded-xl flex flex-col items-center justify-center p-8 transition-all cursor-pointer bg-surface-container-low/30 hover:bg-surface-container-low">
+<div class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-3xl text-secondary" data-icon="add_circle" style="">add_circle</span>
+</div>
+<h3 class="text-xl font-bold text-primary mb-2" style="">New Tower</h3>
+<p class="text-on-surface-variant text-center text-sm px-6" style="">Ready to expand? Define a new structure and start managing its units.</p>
+<div class="mt-8">
+<span class="text-secondary font-bold text-sm uppercase tracking-widest group-hover:underline" style="">Launch Wizard</span>
+</div>
+</div>
+</div>
+<!-- Secondary Insight: Recent Activity (Bento style) -->
+<div class="mt-16 bg-surface-container-high/50 p-8 rounded-2xl flex flex-col md:flex-row items-center gap-8">
+<div class="flex-1">
+<h2 class="text-2xl font-bold text-primary mb-2" style="">Residential Analytics</h2>
+<p class="text-on-surface-variant mb-6" style="">Real-time occupancy and tower status overview for The Emerald Heights.</p>
+<div class="flex gap-8">
+<div>
+<p class="text-sm font-medium text-slate-500 uppercase tracking-widest" style="">Total Units</p>
+<p class="text-4xl font-extrabold text-primary" style="">204</p>
+</div>
+<div class="w-px h-12 bg-outline-variant"></div>
+<div>
+<p class="text-sm font-medium text-slate-500 uppercase tracking-widest" style="">Available</p>
+<p class="text-4xl font-extrabold text-secondary" style="">32</p>
+</div>
+</div>
+</div>
+<div class="flex-shrink-0 w-full md:w-64 h-32 bg-surface-container-lowest rounded-xl shadow-sm flex items-center justify-center relative overflow-hidden p-6">
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-secondary w-4/5"></div>
+<div class="text-center">
+<p class="text-xs text-on-surface-variant font-bold uppercase mb-1" style="">Global Efficiency</p>
+<p class="text-3xl font-extrabold text-primary" style="">84.3%</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Floating Tooltip Context (Instruction following Glassmorphism) -->
+<div class="fixed bottom-8 right-8 bg-surface-container-lowest/80 backdrop-blur-xl border border-outline-variant/20 p-4 rounded-xl shadow-2xl z-50 flex items-center gap-4 max-w-xs">
+<div class="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center text-white shrink-0">
+<span class="material-symbols-outlined" style="">lightbulb</span>
+</div>
+<div>
+<p class="text-xs font-bold text-primary uppercase" style="">Quick Insight</p>
+<p class="text-xs text-on-surface-variant leading-relaxed" style="">Tower A occupancy has increased by 4% since last month.</p>
+</div>
+</div>
+</body></html>

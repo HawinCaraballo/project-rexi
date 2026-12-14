@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Rexi Residence Pro | The Emerald Heights</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "inverse-on-surface": "#eaf1ff",
+                    "surface-container-lowest": "#ffffff",
+                    "surface-container-highest": "#d3e4fe",
+                    "error": "#ba1a1a",
+                    "tertiary-container": "#381d00",
+                    "on-tertiary": "#ffffff",
+                    "on-primary": "#ffffff",
+                    "secondary-container": "#6cf8bb",
+                    "on-secondary-fixed": "#002113",
+                    "surface-dim": "#cbdbf5",
+                    "on-tertiary-fixed-variant": "#613f1c",
+                    "on-surface-variant": "#43474d",
+                    "on-secondary-container": "#00714d",
+                    "secondary": "#006c49",
+                    "on-surface": "#0b1c30",
+                    "tertiary": "#1a0b00",
+                    "tertiary-fixed-dim": "#eebd90",
+                    "surface-container-high": "#dce9ff",
+                    "secondary-fixed-dim": "#4edea3",
+                    "on-secondary": "#ffffff",
+                    "on-primary-fixed": "#001c37",
+                    "inverse-surface": "#213145",
+                    "surface": "#f8f9ff",
+                    "error-container": "#ffdad6",
+                    "primary-fixed-dim": "#b0c8eb",
+                    "on-tertiary-container": "#ae835a",
+                    "outline-variant": "#c4c6ce",
+                    "on-primary-container": "#768dad",
+                    "surface-container": "#e5eeff",
+                    "tertiary-fixed": "#ffdcbe",
+                    "surface-variant": "#d3e4fe",
+                    "on-background": "#0b1c30",
+                    "on-primary-fixed-variant": "#314865",
+                    "on-secondary-fixed-variant": "#005236",
+                    "background": "#f8f9ff",
+                    "on-tertiary-fixed": "#2d1600",
+                    "outline": "#74777e",
+                    "primary-fixed": "#d2e4ff",
+                    "primary": "#000f22",
+                    "primary-container": "#0a2540",
+                    "on-error": "#ffffff",
+                    "surface-container-low": "#eff4ff",
+                    "on-error-container": "#93000a",
+                    "surface-bright": "#f8f9ff",
+                    "secondary-fixed": "#6ffbbe",
+                    "surface-tint": "#49607e",
+                    "inverse-primary": "#b0c8eb"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f9ff; }
+        .font-manrope { font-family: 'Manrope', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="text-on-surface">
+<!-- SideNavBar Integration -->
+<aside class="flex flex-col h-screen fixed left-0 top-0 py-6 px-4 border-r border-slate-200 bg-slate-100 w-64 z-50">
+<div class="mb-10 px-2 flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">apartment</span>
+</div>
+<div>
+<h1 class="text-lg font-extrabold text-slate-900 font-manrope leading-tight">Rexi Admin</h1>
+<p class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Residential Concierge</p>
+</div>
+</div>
+<nav class="flex-1 space-y-1">
+<!-- Active Item -->
+<a class="flex items-center gap-3 px-4 py-3 bg-white text-emerald-700 font-bold rounded-lg shadow-sm transition-all scale-[0.99] duration-150" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-sm font-manrope">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="text-sm font-manrope">Financials</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">groups</span>
+<span class="text-sm font-manrope">Resident Directory</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">rebase_edit</span>
+<span class="text-sm font-manrope">Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">pool</span>
+<span class="text-sm font-manrope">Amenities</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">badge</span>
+<span class="text-sm font-manrope">Staff Management</span>
+</a>
+</nav>
+<div class="mt-auto space-y-1 border-t border-slate-200 pt-6">
+<button class="w-full bg-primary text-white font-manrope font-semibold py-3 rounded-xl mb-4 text-sm hover:opacity-90 transition-opacity">
+                Generate Report
+            </button>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="text-sm font-manrope">Settings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined">logout</span>
+<span class="text-sm font-manrope">Log Out</span>
+</a>
+</div>
+</aside>
+<!-- Main Canvas -->
+<main class="ml-64 min-h-screen">
+<!-- TopNavBar Integration -->
+<header class="flex justify-between items-center w-full px-8 py-4 bg-slate-50 sticky top-0 z-40">
+<div class="flex items-center gap-8">
+<h2 class="text-xl font-bold tracking-tight text-slate-900 font-manrope">Dashboard</h2>
+<nav class="hidden md:flex gap-6">
+<a class="text-emerald-700 border-b-2 border-emerald-600 pb-1 text-sm font-medium Inter" href="#">Dashboard</a>
+<a class="text-slate-500 hover:text-slate-900 text-sm font-medium Inter" href="#">Analytics</a>
+<a class="text-slate-500 hover:text-slate-900 text-sm font-medium Inter" href="#">Reports</a>
+<a class="text-slate-500 hover:text-slate-900 text-sm font-medium Inter" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-6">
+<div class="relative">
+<span class="material-symbols-outlined text-slate-500 cursor-pointer hover:text-primary transition-colors">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-secondary rounded-full"></span>
+</div>
+<span class="material-symbols-outlined text-slate-500 cursor-pointer hover:text-primary transition-colors">help_outline</span>
+<div class="flex items-center gap-3 pl-4 border-l border-slate-200">
+<div class="text-right">
+<p class="text-xs font-bold text-slate-900">Admin User</p>
+<p class="text-[10px] text-slate-500">Super Admin</p>
+</div>
+<img alt="Administrator Profile" class="w-8 h-8 rounded-full object-cover" data-alt="professional portrait of a property manager in a corporate office setting with soft natural lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWGjtqe5NmE31hZaVw_XzFi9q90CG8L7wDG4LOefjNlZZprVzC_YKFHGNriYSnHyVnY5woWvkRQrlHNhuAXa-kfVtkDnqx3chLaGDRHPN6cuT__3e7Q_Nhkf1D5uFvI4gweT7Cd12dBzImMx4Kksz3TXWJuaP2Cb5oFLfYGou_UNmmR6t9-1s4yYGFnMJLewLeH7BcZQZWQniqKxO0TuQ91CvN6n71KAg6Mo78yua9W-WhWS76a_MDSPrxgBbgUlQNpgToeKMNNFWH"/>
+</div>
+</div>
+</header>
+<!-- Content Body -->
+<div class="p-8 max-w-7xl mx-auto space-y-8">
+<!-- Global Hero Metrics -->
+<div class="bg-primary text-white rounded-xl p-8 relative overflow-hidden flex flex-col md:flex-row md:items-end justify-between gap-8">
+<div class="relative z-10">
+<p class="text-on-primary-container font-manrope font-semibold tracking-widest text-xs uppercase mb-2">Residential Management</p>
+<h3 class="text-4xl font-extrabold font-manrope mb-2">The Emerald Heights</h3>
+<div class="flex items-center gap-2 text-secondary-container">
+<span class="material-symbols-outlined text-sm">location_on</span>
+<span class="text-sm font-medium">Premium Skyline District, Block 42</span>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-12 relative z-10">
+<div>
+<p class="text-on-primary-container text-xs font-medium mb-1">Total Units</p>
+<p class="text-2xl font-bold font-manrope">248</p>
+</div>
+<div>
+<p class="text-on-primary-container text-xs font-medium mb-1">Total Revenue</p>
+<p class="text-2xl font-bold font-manrope">$412.5k</p>
+</div>
+<div>
+<p class="text-on-primary-container text-xs font-medium mb-1">Occupancy</p>
+<p class="text-2xl font-bold font-manrope text-secondary-fixed-dim">98%</p>
+</div>
+</div>
+<!-- Abstract decorative element -->
+<div class="absolute right-0 top-0 w-1/3 h-full opacity-10 pointer-events-none">
+<svg class="w-full h-full transform translate-x-1/4 -translate-y-1/4" viewbox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+<path d="M44.7,-76.4C58.1,-69.2,69.2,-58.1,76.4,-44.7C83.7,-31.3,87,-15.7,85.6,-0.8C84.3,14.1,78.2,28.2,69.8,40.4C61.4,52.6,50.7,62.8,38.2,70.5C25.7,78.2,12.8,83.4,-0.8,84.8C-14.4,86.2,-28.9,83.8,-42.1,77.1C-55.3,70.4,-67.2,59.3,-75.4,46.1C-83.6,32.9,-88.1,17.5,-87.3,2.4C-86.6,-12.7,-80.5,-27.4,-71.4,-39.9C-62.3,-52.4,-50.2,-62.7,-36.8,-69.9C-23.4,-77.1,-8.7,-81.2,5.2,-90.2C19.1,-99.2,31.3,-83.6,44.7,-76.4Z" fill="#6cf8bb" transform="translate(100 100)"></path>
+</svg>
+</div>
+</div>
+<!-- Financial Summary Cards (Bento Style) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border-b-4 border-secondary">
+<div class="flex justify-between items-start mb-4">
+<div class="w-10 h-10 bg-secondary-container/30 rounded-lg flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+</div>
+<span class="text-[10px] font-bold text-secondary bg-secondary-container px-2 py-1 rounded-full uppercase tracking-tighter">Budget vs Actual</span>
+</div>
+<h4 class="text-slate-500 text-xs font-medium mb-1">Current Month Collection</h4>
+<div class="flex items-baseline gap-2">
+<p class="text-2xl font-bold text-slate-900 font-manrope">$84,200</p>
+<p class="text-xs font-medium text-secondary">of $88k goal</p>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full mt-4 overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 95.6%"></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border-b-4 border-error">
+<div class="flex justify-between items-start mb-4">
+<div class="w-10 h-10 bg-error-container/30 rounded-lg flex items-center justify-center text-error">
+<span class="material-symbols-outlined">history_toggle_off</span>
+</div>
+<span class="text-[10px] font-bold text-error bg-error-container px-2 py-1 rounded-full uppercase tracking-tighter">Action Required</span>
+</div>
+<h4 class="text-slate-500 text-xs font-medium mb-1">Total Arrears (Past Due)</h4>
+<div class="flex items-baseline gap-2">
+<p class="text-2xl font-bold text-slate-900 font-manrope">$12,450</p>
+<p class="text-xs font-medium text-error">14 Units</p>
+</div>
+<p class="text-[10px] text-slate-400 mt-4 italic">3% decrease from last month</p>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border-b-4 border-primary">
+<div class="flex justify-between items-start mb-4">
+<div class="w-10 h-10 bg-surface-container-high rounded-lg flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">trending_up</span>
+</div>
+<span class="text-[10px] font-bold text-primary bg-surface-container-high px-2 py-1 rounded-full uppercase tracking-tighter">Performance</span>
+</div>
+<h4 class="text-slate-500 text-xs font-medium mb-1">Collection Efficiency</h4>
+<div class="flex items-baseline gap-2">
+<p class="text-2xl font-bold text-slate-900 font-manrope">96.8%</p>
+<p class="text-xs font-medium text-emerald-600">+1.2%</p>
+</div>
+<div class="flex gap-1 mt-4">
+<div class="h-2 flex-1 bg-primary rounded-full"></div>
+<div class="h-2 flex-1 bg-primary rounded-full"></div>
+<div class="h-2 flex-1 bg-primary rounded-full"></div>
+<div class="h-2 flex-1 bg-primary rounded-full"></div>
+<div class="h-2 flex-1 bg-slate-200 rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Charts and Tower Status Asymmetry -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+<!-- Revenue Progress Chart Area -->
+<div class="lg:col-span-2 bg-surface-container-low rounded-2xl p-8">
+<div class="flex justify-between items-center mb-10">
+<div>
+<h4 class="text-xl font-bold font-manrope text-primary">Revenue Collection Progress</h4>
+<p class="text-sm text-slate-500">6-Month financial trajectory</p>
+</div>
+<div class="flex gap-2">
+<button class="bg-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm border border-slate-100">Monthly</button>
+<button class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500">Quarterly</button>
+</div>
+</div>
+<div class="h-64 flex items-end justify-between gap-4 px-4">
+<!-- Simulated Bar Chart -->
+<div class="flex flex-col items-center flex-1 group">
+<div class="w-full bg-slate-200 rounded-t-lg h-[60%] relative group-hover:bg-primary-container transition-colors">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">$58k</div>
+</div>
+<span class="text-[10px] font-bold text-slate-400 mt-3">JAN</span>
+</div>
+<div class="flex flex-col items-center flex-1 group">
+<div class="w-full bg-slate-200 rounded-t-lg h-[75%] relative group-hover:bg-primary-container transition-colors">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">$65k</div>
+</div>
+<span class="text-[10px] font-bold text-slate-400 mt-3">FEB</span>
+</div>
+<div class="flex flex-col items-center flex-1 group">
+<div class="w-full bg-slate-200 rounded-t-lg h-[68%] relative group-hover:bg-primary-container transition-colors">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">$62k</div>
+</div>
+<span class="text-[10px] font-bold text-slate-400 mt-3">MAR</span>
+</div>
+<div class="flex flex-col items-center flex-1 group">
+<div class="w-full bg-slate-200 rounded-t-lg h-[82%] relative group-hover:bg-primary-container transition-colors">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">$74k</div>
+</div>
+<span class="text-[10px] font-bold text-slate-400 mt-3">APR</span>
+</div>
+<div class="flex flex-col items-center flex-1 group">
+<div class="w-full bg-slate-200 rounded-t-lg h-[90%] relative group-hover:bg-primary-container transition-colors">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">$81k</div>
+</div>
+<span class="text-[10px] font-bold text-slate-400 mt-3">MAY</span>
+</div>
+<div class="flex flex-col items-center flex-1 group">
+<div class="w-full bg-secondary rounded-t-lg h-[95%] relative">
+<div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-secondary text-white text-[10px] px-2 py-1 rounded">$84k</div>
+</div>
+<span class="text-[10px] font-bold text-primary mt-3">JUN</span>
+</div>
+</div>
+</div>
+<!-- Tower Status Area -->
+<div class="bg-surface-container-lowest rounded-2xl shadow-sm p-6 overflow-hidden relative">
+<h4 class="text-lg font-bold font-manrope text-primary mb-6">Tower Status</h4>
+<div class="space-y-6">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-surface-container-high rounded-full flex items-center justify-center font-bold text-primary">A</div>
+<div class="flex-1">
+<div class="flex justify-between text-xs font-bold mb-1">
+<span>Tower Alpha</span>
+<span class="text-secondary">95% Paid</span>
+</div>
+<div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full" style="width: 95%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-surface-container-high rounded-full flex items-center justify-center font-bold text-primary">B</div>
+<div class="flex-1">
+<div class="flex justify-between text-xs font-bold mb-1">
+<span>Tower Beta</span>
+<span class="text-on-tertiary-container">88% Paid</span>
+</div>
+<div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full opacity-60" style="width: 88%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-surface-container-high rounded-full flex items-center justify-center font-bold text-primary">C</div>
+<div class="flex-1">
+<div class="flex justify-between text-xs font-bold mb-1">
+<span>Tower Gamma</span>
+<span class="text-secondary">92% Paid</span>
+</div>
+<div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full" style="width: 92%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-surface-container-high rounded-full flex items-center justify-center font-bold text-primary">PH</div>
+<div class="flex-1">
+<div class="flex justify-between text-xs font-bold mb-1">
+<span>Penthouses</span>
+<span class="text-secondary">100% Paid</span>
+</div>
+<div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full" style="width: 100%"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Recent Payments - Editorial Table -->
+<div class="bg-surface-container-lowest rounded-2xl shadow-sm p-8">
+<div class="flex justify-between items-end mb-8">
+<div>
+<h4 class="text-2xl font-bold font-manrope text-primary">Recent Fee Payments</h4>
+<p class="text-slate-500 text-sm">Last 24 hours of administration fee transactions</p>
+</div>
+<a class="text-secondary font-bold text-xs flex items-center gap-1 hover:gap-2 transition-all" href="#">
+                        VIEW ALL TRANSACTIONS <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="border-b border-slate-100">
+<th class="pb-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Resident</th>
+<th class="pb-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Unit ID</th>
+<th class="pb-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Amount</th>
+<th class="pb-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Date &amp; Time</th>
+<th class="pb-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
+<th class="pb-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-50">
+<tr class="group hover:bg-slate-50 transition-colors">
+<td class="py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold text-[10px]">JD</div>
+<span class="text-sm font-semibold text-slate-900">Julianne Devis</span>
+</div>
+</td>
+<td class="py-4 text-sm font-medium text-slate-600">A-1402</td>
+<td class="py-4 text-sm font-bold text-slate-900">$1,450.00</td>
+<td class="py-4 text-xs text-slate-500">Oct 24, 09:15 AM</td>
+<td class="py-4">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
+<span class="w-1 h-1 bg-secondary rounded-full"></span> COMPLETE
+                                    </span>
+</td>
+<td class="py-4 text-right">
+<button class="text-slate-400 hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</td>
+</tr>
+<tr class="group hover:bg-slate-50 transition-colors">
+<td class="py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed font-bold text-[10px]">MA</div>
+<span class="text-sm font-semibold text-slate-900">Marcus Aurelius</span>
+</div>
+</td>
+<td class="py-4 text-sm font-medium text-slate-600">B-0205</td>
+<td class="py-4 text-sm font-bold text-slate-900">$1,220.00</td>
+<td class="py-4 text-xs text-slate-500">Oct 24, 08:42 AM</td>
+<td class="py-4">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
+<span class="w-1 h-1 bg-secondary rounded-full"></span> COMPLETE
+                                    </span>
+</td>
+<td class="py-4 text-right">
+<button class="text-slate-400 hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</td>
+</tr>
+<tr class="group hover:bg-slate-50 transition-colors">
+<td class="py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed font-bold text-[10px]">SL</div>
+<span class="text-sm font-semibold text-slate-900">Sarah Lundberg</span>
+</div>
+</td>
+<td class="py-4 text-sm font-medium text-slate-600">PH-01</td>
+<td class="py-4 text-sm font-bold text-slate-900">$4,800.00</td>
+<td class="py-4 text-xs text-slate-500">Oct 23, 05:30 PM</td>
+<td class="py-4">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold">
+<span class="w-1 h-1 bg-secondary rounded-full"></span> COMPLETE
+                                    </span>
+</td>
+<td class="py-4 text-right">
+<button class="text-slate-400 hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</td>
+</tr>
+<tr class="group hover:bg-slate-50 transition-colors">
+<td class="py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-[10px]">RK</div>
+<span class="text-sm font-semibold text-slate-900">Robert K.</span>
+</div>
+</td>
+<td class="py-4 text-sm font-medium text-slate-600">C-0912</td>
+<td class="py-4 text-sm font-bold text-slate-900">$1,150.00</td>
+<td class="py-4 text-xs text-slate-500">Oct 23, 02:15 PM</td>
+<td class="py-4">
+<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-surface-container-high text-primary text-[10px] font-bold">
+<span class="w-1 h-1 bg-primary rounded-full"></span> PROCESSING
+                                    </span>
+</td>
+<td class="py-4 text-right">
+<button class="text-slate-400 hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Utility FAB -->
+<div class="fixed bottom-8 right-8 flex flex-col gap-3">
+<button class="w-14 h-14 bg-secondary text-white rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition-transform">
+<span class="material-symbols-outlined">add</span>
+</button>
+</div>
+</main>
+</body></html>

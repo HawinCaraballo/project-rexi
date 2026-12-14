@@ -1,0 +1,32 @@
+# Reglas del repositorio · Rexi
+
+Producto SaaS para administrar conjuntos residenciales (propiedad horizontal) en Colombia: administradora, residente (propietario y arrendatario) y portería.
+
+## Antes de programar
+1. Lee [`docs/producto/README.md`](docs/producto/README.md) y [`docs/producto/STATUS.md`](docs/producto/STATUS.md): decisiones aprobadas y preguntas abiertas. No vuelvas a preguntar lo que ya está ahí.
+2. Para una pantalla o un endpoint, abre su épica en [`docs/producto/04-test-launch/handoff/tickets/`](docs/producto/04-test-launch/handoff/tickets/) (historia de usuario y `.feature` con los criterios de aceptación) y sus estados en `states-edge-cases.md`.
+3. Arquitectura y stack: [`docs/architecture/`](docs/architecture/). No modifiques ni borres [`agent.md`](agent.md).
+
+## Qué manda
+- **Producto y diseño** (pantallas, textos, estados, reglas de negocio): `docs/producto/` y el código de `rexi-frontend`. Los textos de la interfaz salen tal cual del prototipo; no se inventan.
+- **Arquitectura:** `docs/architecture/`.
+- Datos sin fuente se marcan como *Supuesto* o *Dato pendiente*; nunca se inventan. Lo bloqueado por una pregunta abierta no se implementa hasta que el CEO la responda.
+- El CEO decide producto y diseño. Ingeniería (Hawin) decide stack y arquitectura.
+
+## Idioma
+- Conversación, documentación, commits y pull requests en **español**.
+- Interfaz en español (Colombia) por defecto; inglés como segundo idioma.
+
+## Frontend (`rexi-frontend/`)
+- Next.js 16 (App Router), React 19, TypeScript, Tailwind v4 **solo como motor** con los tokens de Rexi (`tokens/tokens.json` ↔ `src/app/globals.css`), Radix sin el estilo de shadcn, íconos Phosphor. TanStack Query, Zustand, React Hook Form + Zod, Axios.
+- Componentes de UI propios en `src/components/ui/`: úsalos antes de crear otro. Reglas globales en `docs/producto/04-test-launch/handoff/specs.md` (fechas con mayúscula, separador «|», una sola tarjeta destacada por pantalla, estados siempre en chip, listas que crecen con buscador, etc.).
+- Mientras no exista backend, los servicios usan `src/lib/demo/store.ts` (`USE_DEMO_DATA`). Cada acción de ese almacén es un endpoint del backend.
+- Antes de abrir un PR: `npx next build` y `npm run check` (tokens, layout a 390/768/1280, foco, axe, texto al 200 %, alto contraste y consistencia) sin problemas.
+
+## Backend (`rexi-backend/`, por crear)
+- .NET 10, ASP.NET Core, arquitectura limpia, monolito modular, EF Core + PostgreSQL con un esquema por módulo, MediatR/CQRS. Ver `docs/architecture/backend.md` y `database.md`.
+
+## Git
+- Nunca trabajes directo en `main`: crea una rama (`feat/…`, `fix/…`, `docs/…`) y abre un **pull request**.
+- Commits pequeños y con mensaje en español.
+- Nunca subas `.env*` (salvo `.env.example`), `.vercel/`, credenciales, tokens ni datos personales de residentes. Los datos de ejemplo son inventados.

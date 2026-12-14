@@ -1,0 +1,450 @@
+@import "tailwindcss";
+
+/*
+  Rexi · tokens (fuente: 03-design-build/tokens/tokens.json).
+  Tailwind solo como motor: se apagan la paleta, las fuentes, los tamaños,
+  los radios, las sombras, las curvas y los puntos de quiebre por defecto.
+  Regla de la casa: todo valor es par (bordes de 2 px incluidos).
+*/
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --font-weight-*: initial;
+  --ease-*: initial;
+  --breakpoint-*: initial;
+  --animate-*: initial;
+  --tracking-*: initial;
+  --container-*: initial;
+
+  /* Principal: azul noche */
+  --color-primary: #0a2540;
+  --color-primary-strong: #000f22;
+  --color-primary-tint: #e5eeff;
+  --color-on-primary: #ffffff;
+
+  /* Secundario: esmeralda (pagado, autorizado) */
+  --color-secondary: #006c49;
+  --color-secondary-tint: #dff5ea;
+  --color-on-secondary-tint: #005236;
+
+  /* Terciario: ámbar (solo advertencias) */
+  --color-tertiary: #8a5a2b;
+  --color-tertiary-tint: #ffe9d6;
+  --color-on-tertiary-tint: #613f1c;
+
+  /* Error: solo como señal */
+  --color-danger: #ba1a1a;
+  --color-danger-tint: #ffe5e2;
+  --color-on-danger-tint: #93000a;
+
+  /* Neutros teñidos */
+  --color-canvas: #f8f9ff;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1f4fa;
+  --color-surface-hover: #e6ebf3;
+  --color-divider: #e1e6ef;
+  --color-border-control: #7d8594;
+  --color-text: #0b1c30;
+  --color-text-secondary: #43474d;
+  --color-text-tertiary: #5f6670;
+  --color-scrim: #0b1c3066;
+  --color-focus: #0a2540;
+  --color-focus-inverse: #ffffff;
+  /* Gráficas (punto 16): categórica en orden fijo, secuencial de un solo tono, ejes y grilla recesivos. */
+  --color-chart-1: #2f6fd0;
+  --color-chart-2: #e2702a;
+  --color-chart-3: #0e9f8e;
+  --color-chart-4: #6b4fd8;
+  --color-chart-5: #d6538f;
+  --color-chart-seq-1: #e5eeff;
+  --color-chart-seq-2: #a9c1ea;
+  --color-chart-seq-3: #6e93d3;
+  --color-chart-seq-4: #3a67b4;
+  --color-chart-seq-5: #0a2540;
+  --color-chart-grid: #e1e6ef;
+  --color-chart-axis: #7d8594;
+  --color-chart-label: #5f6670;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Tipografía (alturas de línea pares, cuadrícula de 4) */
+  --font-display: var(--font-manrope), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 3rem;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Puntos de quiebre: celular < 768, tablet 768–1279, escritorio ≥ 1280 */
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1280px;
+
+  /* Radios */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 1000px;
+
+  /* Elevación: lo que flota y, muy suave, las cajas blancas sobre el lienzo */
+  --shadow-floating: 0 2px 4px #0b1c300f, 0 12px 24px #0b1c3014;
+  --shadow-card: 0 1px 2px #0b1c300a, 0 8px 24px -8px #0b1c3012;
+
+  /* Movimiento */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --animate-spin: spin 1s linear infinite;
+  --animate-skeleton: skeleton 1.6s ease-in-out infinite;
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes skeleton {
+    50% { opacity: 0.5; }
+  }
+
+  /* Espaciado base de 4 px y tamaños de control */
+  --spacing: 4px;
+  --spacing-control-sm: 36px;
+  --spacing-control-md: 44px;
+  --spacing-control-lg: 56px;
+  --spacing-target: 44px;
+}
+
+/* Valores que cambian con el tamaño de pantalla */
+:root {
+  --page-margin: 16px;
+  --card-inset: 16px;
+  --grid-gutter: 16px;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  /* Solo momentos clave (motion-spec K1–K3). */
+  --duration-emphasis: 400ms;
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-overlay: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+  --opacity-disabled: 0.5;
+  --target-gap: 8px;
+  --content-max-width: 1280px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 20px;
+  --size-icon-lg: 24px;
+  --size-icon-xl: 32px;
+  --size-icon-2xl: 40px;
+}
+@media (width >= 768px) {
+  :root {
+    --page-margin: 24px;
+    --card-inset: 24px;
+    --grid-gutter: 24px;
+  }
+}
+@media (width >= 1280px) {
+  :root {
+    --page-margin: 32px;
+  }
+}
+
+@theme inline {
+  /* Anchos máximos por superficie y contenido (max-w-*). Van en @theme para que Tailwind genere las clases. */
+  --container-content: 1280px;
+  --container-index: 960px;
+  --container-porteria: 720px;
+  --container-residente: 640px;
+  --container-reading: 640px;
+  --container-filter: 240px;
+  --container-dialog: 480px;
+  --container-sheet: 560px;
+  --container-empty: 360px;
+  /* Espaciado de letras: solo para códigos que se dictan */
+  --tracking-code: 4px;
+  --spacing-page: var(--page-margin);
+  --spacing-card: var(--card-inset);
+  --spacing-gutter: var(--grid-gutter);
+}
+
+/* Roles tipográficos: un mismo elemento, un mismo estilo. Los títulos bajan un paso en celular.
+   En rem (16 px = 1 rem) para que crezcan si la persona agranda la letra del navegador (punto 15). */
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 2rem;
+  line-height: 2.5rem;
+  letter-spacing: -0.02em;
+  @media (width >= 768px) {
+    font-size: 2.5rem;
+    line-height: 3rem;
+  }
+}
+@utility type-title-1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  letter-spacing: -0.01em;
+  @media (width >= 768px) {
+    font-size: 2rem;
+    line-height: 2.5rem;
+  }
+}
+@utility type-title-2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  @media (width >= 768px) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+@utility type-title-3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  @media (width >= 768px) {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+}
+@utility type-body {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+@utility type-body-sm {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+@utility type-label {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+/* Texto de 18 en campos grandes (búsqueda de portería). */
+@utility type-body-lg {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+/* Botón grande de 56 px (portería). */
+@utility type-button-lg {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+/* Etiqueta de estado con color (En mora, En validación). */
+@utility type-status {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+@utility type-caption {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* Grilla: 4 columnas en celular, 8 en tablet, 12 en escritorio */
+@utility page-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+  @media (width >= 768px) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  @media (width >= 1280px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* Entrada y salida de diálogos, hojas y avisos (Radix data-state) */
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+}
+@keyframes sheet-out {
+  to { transform: translateY(100%); }
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes dialog-out {
+  to { opacity: 0; transform: translateY(8px); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes side-in {
+  from { transform: translateX(100%); }
+}
+@keyframes side-out {
+  to { transform: translateX(100%); }
+}
+
+/* Movimiento (motion/motion-spec.md). Sin rebotes: curvas de entrada y salida de los tokens. */
+/* K1: el ícono del resultado de portería crece de 88 % a 100 %. */
+@keyframes result-in {
+  from { transform: scale(0.88); }
+}
+/* K2: la tarjeta sube 8 px y aparece. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+/* K3: el chulo se dibuja (stroke-dashoffset de 1 a 0 con pathLength=1). */
+@keyframes check-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+/* K4: la cifra nueva entra con 4 px de desplazamiento. */
+@keyframes value-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+/* K5: la fila se apaga y su alto se cierra (grid-template-rows de 1fr a 0fr). */
+@keyframes row-out {
+  to { opacity: 0; grid-template-rows: 0fr; }
+}
+@keyframes row-in {
+  from { opacity: 0; grid-template-rows: 0fr; }
+}
+/* W5: barra fina mientras sube un archivo (avance desconocido). */
+@keyframes indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+/* W1: el giro de «Buscar» aparece solo si tarda más de 300 ms. */
+@keyframes appear-late {
+  0%, 99% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 24px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+  /* Safari en iPhone le da a los campos de fecha y hora un ancho propio que
+     ignora el 100 % y los saca de su caja; sin la apariencia nativa respetan
+     el ancho y el alto de los demás campos. El valor se dibuja arriba de la
+     caja, así que el relleno vertical del campo (py-2 / py-3 en Field) es lo
+     que lo deja centrado. */
+  input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    display: block;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 24px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* Sobre superficies oscuras o de color, el anillo de foco es blanco (≥ 3:1). */
+  [data-surface="dark"] :focus-visible,
+  [data-surface="dark"]:focus-visible {
+    outline-color: var(--color-focus-inverse);
+  }
+  /* Alto contraste de Windows (forced-colors): el sistema quita fondos y sombras. Los enlaces y botones con fondo
+     propio (tarjetas de acceso, botones rellenos) y la página actual del menú se dibujan con un contorno del sistema.
+     :where() deja la especificidad en cero para que el anillo de foco siga ganando. */
+  @media (forced-colors: active) {
+    :where(a, button):where([class^="bg-"], [class*=" bg-"]):not([class*="bg-transparent"]) {
+      outline: 1px solid ButtonText;
+      outline-offset: -1px;
+    }
+    :where([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+  /* Reducir movimiento: sin desplazamientos, escalas ni animaciones continuas; solo cambios de opacidad de 120 ms. */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-name: fade-in !important;
+      animation-duration: var(--duration-fast) !important;
+      animation-iteration-count: 1 !important;
+      transition-property: opacity, color, background-color, border-color !important;
+      transition-duration: var(--duration-fast) !important;
+      scroll-behavior: auto !important;
+    }
+    /* Lo que sale (filas, diálogos) se apaga sin cerrar el alto ni desplazarse. */
+    .motion-out, [data-state="closed"] {
+      animation-name: fade-out !important;
+    }
+    /* El chulo se ve completo y las barras de avance no se deslizan. */
+    .motion-check path { stroke-dashoffset: 0 !important; }
+  }
+}
+
+/* Modo presentación: oculta las barras de estados y el índice de pantallas (ver components/demo/ModoPresentacion.tsx). */
+html[data-presentacion] [data-wireframe] {
+  display: none;
+}
+
+/*
+ * Lienzo con grano (CEO, 2026-12-14): el gris de fondo lleva un grano muy tenue y una luz azul apenas
+ * visible arriba a la derecha, para que las cajas blancas se despeguen con su sombra suave. No cambia el
+ * contraste del texto (en el peor píxel, el texto terciario sigue en 4,75:1). Desaparece en alto contraste, con «reducir
+ * transparencia» y al imprimir.
+ */
+@utility fondo-lienzo {
+  background-color: var(--color-surface-subtle);
+  background-image:
+    radial-gradient(60rem 30rem at 100% 0%, rgb(64 120 230 / 0.04), transparent 70%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.04  0 0 0 0 0.11  0 0 0 0 0.19  0 0 0 0.03 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  background-size: auto, 160px 160px;
+
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce), print {
+    background-image: none;
+  }
+}

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RexiApp | La Excelencia en Administración Residencial</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&amp;family=Inter:wght@400;500;600&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-primary-fixed-variant": "#314865",
+                    "inverse-primary": "#b0c8eb",
+                    "secondary": "#006c49",
+                    "surface-bright": "#f8f9ff",
+                    "on-primary-fixed": "#001c37",
+                    "tertiary-fixed": "#ffdcbe",
+                    "tertiary-container": "#381d00",
+                    "on-secondary-fixed-variant": "#005236",
+                    "on-tertiary-fixed-variant": "#613f1c",
+                    "primary-fixed-dim": "#b0c8eb",
+                    "surface-container": "#e5eeff",
+                    "primary-container": "#0a2540",
+                    "on-secondary-container": "#00714d",
+                    "surface-container-low": "#eff4ff",
+                    "inverse-on-surface": "#eaf1ff",
+                    "surface-tint": "#49607e",
+                    "on-tertiary": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "on-secondary-fixed": "#002113",
+                    "surface-container-high": "#dce9ff",
+                    "on-primary-container": "#768dad",
+                    "primary-fixed": "#d2e4ff",
+                    "on-surface": "#0b1c30",
+                    "secondary-fixed": "#6ffbbe",
+                    "tertiary-fixed-dim": "#eebd90",
+                    "primary": "#000f22",
+                    "surface-dim": "#cbdbf5",
+                    "secondary-container": "#6cf8bb",
+                    "on-primary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "outline": "#74777e",
+                    "on-background": "#0b1c30",
+                    "on-tertiary-container": "#ae835a",
+                    "surface-container-highest": "#d3e4fe",
+                    "surface-variant": "#d3e4fe",
+                    "on-secondary": "#ffffff",
+                    "error": "#ba1a1a",
+                    "surface": "#f8f9ff",
+                    "tertiary": "#1a0b00",
+                    "surface-container-lowest": "#ffffff",
+                    "background": "#f8f9ff",
+                    "on-tertiary-fixed": "#2d1600",
+                    "error-container": "#ffdad6",
+                    "secondary-fixed-dim": "#4edea3",
+                    "inverse-surface": "#213145",
+                    "outline-variant": "#c4c6ce",
+                    "on-surface-variant": "#43474d"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        }
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .brand-font { font-family: 'Manrope', sans-serif; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface selection:bg-secondary-container selection:text-on-secondary-container">
+<!-- TopNavBar -->
+<nav class="fixed top-0 w-full z-50 bg-[#f8f9ff]/80 dark:bg-[#000f22]/80 backdrop-blur-xl shadow-[0_8px_24px_rgba(11,28,48,0.06)]">
+<div class="flex justify-between items-center px-8 py-4 max-w-7xl mx-auto w-full">
+<div class="text-2xl font-extrabold text-[#000f22] dark:text-white tracking-tighter">RexiApp</div>
+<div class="hidden md:flex items-center space-x-8">
+<a class="text-[#006c49] dark:text-[#6cf8bb] font-bold border-b-2 border-[#006c49] font-['Manrope'] tracking-tight" href="#">Features</a>
+<a class="text-[#000f22]/70 dark:text-[#f8f9ff]/70 font-medium font-['Manrope'] tracking-tight hover:text-[#006c49] transition-colors duration-300" href="#">Finances</a>
+<a class="text-[#000f22]/70 dark:text-[#f8f9ff]/70 font-medium font-['Manrope'] tracking-tight hover:text-[#006c49] transition-colors duration-300" href="#">Amenities</a>
+<a class="text-[#000f22]/70 dark:text-[#f8f9ff]/70 font-medium font-['Manrope'] tracking-tight hover:text-[#006c49] transition-colors duration-300" href="#">Communication</a>
+</div>
+<div class="flex items-center space-x-4">
+<button class="text-[#000f22]/70 dark:text-[#f8f9ff]/70 font-medium hover:text-[#006c49] transition-colors duration-300 scale-95 active:scale-90 transition-transform px-4 py-2">Login</button>
+<button class="bg-primary text-on-primary px-6 py-2.5 rounded-xl font-bold scale-95 active:scale-90 transition-transform">Get Started</button>
+</div>
+</div>
+</nav>
+<main class="pt-24">
+<!-- Hero Section -->
+<section class="relative px-8 py-20 lg:py-32 overflow-hidden">
+<div class="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+<div class="z-10">
+<span class="inline-block px-4 py-1.5 mb-6 text-xs font-bold tracking-widest text-on-secondary-container bg-secondary-container rounded-full">TRANSFORMACIÓN DIGITAL</span>
+<h1 class="text-5xl lg:text-7xl font-extrabold text-primary tracking-tighter leading-[1.1] mb-6">
+                        La Excelencia en Administración Residencial
+                    </h1>
+<p class="text-xl text-on-surface-variant leading-relaxed mb-10 max-w-lg">
+                        RexiApp transforma la gestión de conjuntos, torres y apartamentos en una experiencia fluida y digital.
+                    </p>
+<div class="flex flex-col sm:flex-row gap-4">
+<button class="bg-primary text-on-primary px-8 py-4 rounded-xl font-bold text-lg shadow-xl hover:shadow-2xl transition-all scale-95 active:scale-90">
+                            Solicitar Demo
+                        </button>
+<button class="flex items-center justify-center gap-2 px-8 py-4 rounded-xl font-bold text-lg text-primary bg-surface-container-low hover:bg-surface-container-high transition-all">
+<span class="material-symbols-outlined">play_circle</span>
+                            Ver cómo funciona
+                        </button>
+</div>
+</div>
+<div class="relative group">
+<div class="absolute -inset-4 bg-secondary-container/30 rounded-3xl blur-3xl group-hover:bg-secondary-container/40 transition-all duration-700"></div>
+<img alt="Modern architecture interface" class="relative rounded-2xl shadow-2xl w-full h-[500px] object-cover object-center transform group-hover:scale-[1.02] transition-transform duration-500" data-alt="Modern minimalist architectural interior with clean glass lines and a digital interface overlay showcasing residential management data" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwbMAoQPWkyCzA9J8Kz-9MXG6VsjS-GO2PW1fGz1vLPzD7ZZnRKeU77q60GwVn6h8irw66bjrPtG0etMq5d0Erx94eDW-9qaekI36WwxWJPIgi8IarMUhlUlvGWStlv15eU2paULHdzteueWVLHS_cizPFlb-nLO4_nmzZIzry-HpLXgDm9h4d5VieUADYybCAog2SFm79UBEg6sNDwtdFh-1zpKhMEaiQt41YjUA7PiXGl_9CXsFz9-J5JP2Btt9JfgXkJhnkzo1A"/>
+<div class="absolute -bottom-6 -left-6 p-6 bg-surface-container-lowest rounded-xl shadow-2xl max-w-[240px]">
+<div class="flex items-center gap-3 mb-2">
+<div class="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary">trending_up</span>
+</div>
+<span class="font-bold text-primary">+85% Eficiencia</span>
+</div>
+<p class="text-sm text-on-surface-variant">Reducción en tiempos de respuesta administrativa este trimestre.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Features Bento Grid -->
+<section class="py-24 bg-surface-container-low">
+<div class="max-w-7xl mx-auto px-8">
+<div class="text-center mb-16">
+<h2 class="text-4xl lg:text-5xl font-extrabold text-primary tracking-tight mb-4">Todo lo que su propiedad necesita</h2>
+<p class="text-on-surface-variant max-w-2xl mx-auto">Nuestra suite de herramientas está diseñada específicamente para los retos de la propiedad horizontal moderna.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+<!-- Feature 1 -->
+<div class="md:col-span-2 lg:col-span-2 p-8 rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col justify-between h-80">
+<div>
+<div class="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-secondary-fixed">account_tree</span>
+</div>
+<h3 class="text-2xl font-bold text-primary mb-3">Gestión de Estructura</h3>
+<p class="text-on-surface-variant">Parametriza conjuntos, torres y unidades con una facilidad sin precedentes. Control total de la arquitectura de su propiedad.</p>
+</div>
+<div class="mt-4 flex items-center text-secondary font-bold gap-2 cursor-pointer group">
+                            Explorar módulo <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</div>
+<!-- Feature 2 -->
+<div class="p-8 rounded-2xl bg-primary text-on-primary shadow-xl flex flex-col justify-between h-80">
+<div>
+<div class="w-12 h-12 rounded-xl bg-secondary-container flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-on-secondary-container">payments</span>
+</div>
+<h3 class="text-2xl font-bold mb-3">Control Financiero</h3>
+<p class="text-on-primary/70">Presupuestos anuales, cuotas y recaudo automatizado en una sola pantalla.</p>
+</div>
+</div>
+<!-- Feature 3 -->
+<div class="p-8 rounded-2xl bg-surface-container-highest shadow-sm flex flex-col justify-between h-80">
+<div>
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-on-tertiary-fixed">chat_bubble</span>
+</div>
+<h3 class="text-2xl font-bold text-primary mb-3">Comunicación Directa</h3>
+<p class="text-on-surface-variant text-sm">Mensajería interna y notificaciones instantáneas para residentes.</p>
+</div>
+</div>
+<!-- Feature 4 -->
+<div class="md:col-span-3 lg:col-span-4 p-8 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col md:flex-row gap-8 items-center overflow-hidden">
+<div class="flex-1">
+<span class="inline-block px-3 py-1 mb-4 text-[10px] font-bold tracking-widest text-on-tertiary-fixed bg-tertiary-fixed rounded-full">NUEVO</span>
+<h3 class="text-3xl font-bold text-primary mb-4">Reservas Digitales</h3>
+<p class="text-on-surface-variant mb-6">Gestión de zonas comunes y horarios de apertura. Los residentes pueden reservar desde su móvil sin complicaciones ni intermediarios.</p>
+<button class="bg-secondary text-on-secondary px-6 py-2 rounded-xl font-bold">Configurar Zonas</button>
+</div>
+<div class="flex-1 w-full h-48 md:h-full bg-surface-container-high rounded-xl overflow-hidden relative">
+<img alt="Luxury pool area" class="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-700" data-alt="High-end rooftop swimming pool area with modern lounge chairs and sunset view for property amenities feature" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDMGoXgwMuqc12WaFe9ir-SGnRIkqXynCJkvbOovoGFcE-BiNUjqioHj7NSfxQ3Appw4ckFKwq7l5rS3L8p32KXTQ5191sNkInUZyI9XyGRAFXZsKQr4L-nic7B416yM6vceJWtvaGh_0aejbgQzxSHonNZPMdQCdxzcY1n0mbEsp8IEK_dF_mVNCEIjzgCacfJAXNm-tfJOF6XSJ9bOPxZUDFZhcfzaDtDJDz-IYIAzoAFEbRcU86pj935T2s_5pE9yaPR4oAByhZC"/>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Testimonials -->
+<section class="py-24 bg-surface">
+<div class="max-w-7xl mx-auto px-8">
+<h2 class="text-3xl font-extrabold text-primary mb-12 text-center">Lo que dicen los administradores</h2>
+<div class="grid md:grid-cols-3 gap-8">
+<div class="p-8 rounded-2xl bg-surface-container-lowest border-l-4 border-secondary shadow-sm">
+<div class="flex gap-1 text-secondary mb-4">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="text-on-surface mb-6 italic">"RexiApp ha reducido la morosidad en un 30% gracias a los recordatorios automáticos y la pasarela de pagos integrada."</p>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-dim"></div>
+<div>
+<h4 class="font-bold text-primary">Claudia Martínez</h4>
+<p class="text-xs text-on-surface-variant">Edificio Platinum</p>
+</div>
+</div>
+</div>
+<div class="p-8 rounded-2xl bg-surface-container-lowest border-l-4 border-primary shadow-sm">
+<div class="flex gap-1 text-secondary mb-4">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="text-on-surface mb-6 italic">"La mejor inversión que hemos hecho para la torre. La comunicación con los propietarios es ahora transparente y fluida."</p>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-dim"></div>
+<div>
+<h4 class="font-bold text-primary">Ricardo Soler</h4>
+<p class="text-xs text-on-surface-variant">Conjunto Mirador</p>
+</div>
+</div>
+</div>
+<div class="p-8 rounded-2xl bg-surface-container-lowest border-l-4 border-secondary shadow-sm">
+<div class="flex gap-1 text-secondary mb-4">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="text-on-surface mb-6 italic">"Es intuitivo y profesional. Mis residentes están encantados con el módulo de reserva de zonas comunes."</p>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-dim"></div>
+<div>
+<h4 class="font-bold text-primary">Angela Ruíz</h4>
+<p class="text-xs text-on-surface-variant">Administradora Senior</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Final CTA -->
+<section class="py-24">
+<div class="max-w-5xl mx-auto px-8">
+<div class="relative bg-primary-container rounded-[2rem] overflow-hidden p-12 lg:p-20 text-center">
+<div class="absolute top-0 right-0 w-64 h-64 bg-secondary/10 rounded-full blur-3xl -mr-32 -mt-32"></div>
+<div class="absolute bottom-0 left-0 w-64 h-64 bg-secondary/5 rounded-full blur-3xl -ml-32 -mb-32"></div>
+<h2 class="text-4xl lg:text-5xl font-extrabold text-white mb-8 relative z-10 leading-tight">Únete a la nueva era de la propiedad horizontal.</h2>
+<p class="text-on-primary-container text-lg mb-12 relative z-10 max-w-xl mx-auto">Deje atrás el papel y las hojas de cálculo. Eleve el nivel de su administración hoy mismo.</p>
+<div class="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
+<button class="bg-secondary-container text-on-secondary-container px-10 py-5 rounded-2xl font-bold text-xl hover:bg-secondary-fixed transition-colors scale-95 active:scale-90">
+                            Comenzar ahora
+                        </button>
+<button class="bg-white/10 text-white border border-white/20 backdrop-blur-md px-10 py-5 rounded-2xl font-bold text-xl hover:bg-white/20 transition-colors scale-95 active:scale-90">
+                            Hablar con un asesor
+                        </button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full py-12 mt-auto bg-[#dce9ff] dark:bg-[#0a2540] tonal-shift-bg flat no-shadows">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:flex lg:justify-between items-center px-12 max-w-7xl mx-auto w-full">
+<div class="mb-8 lg:mb-0">
+<div class="text-xl font-bold text-[#000f22] dark:text-white mb-2">RexiApp</div>
+<p class="text-[#000f22]/60 dark:text-[#f8f9ff]/60 font-['Inter'] text-sm">© 2024 RexiApp Residential. All rights reserved.</p>
+</div>
+<div class="flex flex-wrap gap-6 lg:gap-12">
+<a class="text-[#000f22]/60 dark:text-[#f8f9ff]/60 font-['Inter'] text-sm hover:text-[#006c49] dark:hover:text-[#6cf8bb] transition-opacity opacity-80 hover:opacity-100" href="#">Privacy Policy</a>
+<a class="text-[#000f22]/60 dark:text-[#f8f9ff]/60 font-['Inter'] text-sm hover:text-[#006c49] dark:hover:text-[#6cf8bb] transition-opacity opacity-80 hover:opacity-100" href="#">Terms of Service</a>
+<a class="text-[#000f22]/60 dark:text-[#f8f9ff]/60 font-['Inter'] text-sm hover:text-[#006c49] dark:hover:text-[#6cf8bb] transition-opacity opacity-80 hover:opacity-100" href="#">Contact Support</a>
+<a class="text-[#000f22]/60 dark:text-[#f8f9ff]/60 font-['Inter'] text-sm hover:text-[#006c49] dark:hover:text-[#6cf8bb] transition-opacity opacity-80 hover:opacity-100 underline decoration-secondary" href="#">Property Portal</a>
+</div>
+</div>
+</footer>
+</body></html>

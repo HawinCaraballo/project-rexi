@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary-fixed-variant": "#314865",
+                        "tertiary-container": "#381d00",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-fixed": "#6ffbbe",
+                        "surface": "#f8f9ff",
+                        "surface-container": "#e5eeff",
+                        "surface-dim": "#cbdbf5",
+                        "error": "#ba1a1a",
+                        "primary": "#000f22",
+                        "tertiary-fixed-dim": "#eebd90",
+                        "on-tertiary-fixed": "#2d1600",
+                        "outline": "#74777e",
+                        "on-background": "#0b1c30",
+                        "on-secondary-container": "#00714d",
+                        "on-primary-fixed": "#001c37",
+                        "inverse-on-surface": "#eaf1ff",
+                        "on-secondary-fixed-variant": "#005236",
+                        "error-container": "#ffdad6",
+                        "tertiary-fixed": "#ffdcbe",
+                        "on-secondary-fixed": "#002113",
+                        "inverse-primary": "#b0c8eb",
+                        "on-tertiary": "#ffffff",
+                        "outline-variant": "#c4c6ce",
+                        "primary-container": "#0a2540",
+                        "surface-variant": "#d3e4fe",
+                        "primary-fixed-dim": "#b0c8eb",
+                        "on-error-container": "#93000a",
+                        "tertiary": "#1a0b00",
+                        "surface-tint": "#49607e",
+                        "surface-container-low": "#eff4ff",
+                        "on-surface": "#0b1c30",
+                        "on-secondary": "#ffffff",
+                        "secondary": "#006c49",
+                        "on-tertiary-fixed-variant": "#613f1c",
+                        "surface-container-high": "#dce9ff",
+                        "secondary-fixed-dim": "#4edea3",
+                        "on-tertiary-container": "#ae835a",
+                        "background": "#f8f9ff",
+                        "on-surface-variant": "#43474d",
+                        "secondary-container": "#6cf8bb",
+                        "on-error": "#ffffff",
+                        "primary-fixed": "#d2e4ff",
+                        "surface-container-highest": "#d3e4fe",
+                        "on-primary-container": "#768dad",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#213145",
+                        "surface-bright": "#f8f9ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Manrope"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .font-manrope { font-family: 'Manrope', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface">
+<!-- SideNavBar (Authority: JSON & Design System) -->
+<aside class="hidden md:flex h-screen w-64 fixed left-0 top-0 bg-slate-100 flex-col p-4 space-y-6 z-50">
+<div class="flex items-center gap-3 px-2">
+<div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">apartment</span>
+</div>
+<div>
+<h1 class="text-lg font-black text-slate-900">RexiApp</h1>
+<p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Residential Concierge</p>
+</div>
+</div>
+<nav class="flex-1 space-y-2">
+<!-- Active Tab: Properties (Mapping from context) -->
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-medium">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-900 font-bold bg-white rounded-lg shadow-sm translate-x-1 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="domain" style="font-variation-settings: 'FILL' 1;">domain</span>
+<span class="font-medium">Properties</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span class="font-medium">Residents</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-medium">Finances</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="leaderboard">leaderboard</span>
+<span class="font-medium">Analytics</span>
+</a>
+</nav>
+<button class="w-full py-3 bg-secondary text-on-secondary rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined">add_circle</span>
+            New Property
+        </button>
+<div class="pt-6 border-t border-slate-200 space-y-1">
+<a class="flex items-center gap-3 px-4 py-2 text-slate-500 hover:text-slate-700 transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+<span class="text-sm">Support</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 text-slate-500 hover:text-slate-700 transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="logout">logout</span>
+<span class="text-sm">Logout</span>
+</a>
+</div>
+</aside>
+<!-- Main Canvas -->
+<main class="md:ml-64 min-h-screen">
+<!-- TopNavBar (Authority: JSON & Design System) -->
+<header class="bg-slate-50/80 backdrop-blur-xl sticky top-0 z-40 flex justify-between items-center w-full px-6 py-3">
+<div class="flex items-center gap-4">
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+<input class="bg-slate-200/50 border-none rounded-full pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-emerald-500 w-64 transition-all" placeholder="Search portfolio..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 text-slate-500 hover:bg-slate-200/50 rounded-full transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 text-slate-500 hover:bg-slate-200/50 rounded-full transition-colors">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="h-8 w-px bg-slate-200 mx-1"></div>
+<div class="flex items-center gap-3">
+<span class="text-sm font-semibold text-slate-900">Julian Casablancas</span>
+<img alt="User profile" class="w-8 h-8 rounded-full border border-slate-200" data-alt="close-up portrait of a professional male manager in a clean white studio setting with soft lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCcSXwk20ePFRKV0zEcxqlB4ocoNxeveIsS3CLjXJkK1Ry-ah5b9aKioGkUJ_mxdmvh4BjwL7PgymaumuPcHvuIAzW_BQJGExIILwec8kLkeyIt_rUEko-aXyfwjiuA4zg7jjV0aKccFnYgr-KO7ZAe6pACbHSek7k1_VjgjIuctRAkRAOriwdBy4wh1D7LeeoGASxsUytZ_vIoe__u6xRH06RSzgYuWVgKImvmLaMHK6PWhtv7InCGY2bcwiqWTxG0U27Uzf41TNS"/>
+</div>
+</div>
+</header>
+<!-- Page Content -->
+<div class="p-8 space-y-8">
+<!-- Hero Section -->
+<section class="relative h-[400px] rounded-3xl overflow-hidden group">
+<img alt="The Emerald Heights" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="luxury residential glass apartment building with modern architecture, sunset lighting, and lush manicured gardens at the base" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEmcCLPsMAkGTIyRbVB6wkd-JlCMZGrD_bVwYPBa4GuI8EjsHM-1ukot2Qf4539uSJrQsVbo4ioyOEELTkUZ41IBAC-MwBYyEOmDrF_E5nGzt3lBrtVNVrEkcLEfX4d87Z-wqqGVoAc1gW0_XNj0cj0QfWmZNV7jj8HXYC9QkKIMkzhss2Ukjqz94srG7EqCNMIe9zlJrMzUIEE1fuu-Vfjl8VF2EXly2271vlG6JWKkybnuZEfACulqAhQwrga_sVsfyomip5gUs0"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/20 to-transparent"></div>
+<div class="absolute bottom-0 left-0 p-10 w-full flex justify-between items-end">
+<div>
+<div class="inline-flex items-center gap-2 px-3 py-1 bg-secondary text-white rounded-full text-xs font-bold mb-4">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">verified</span>
+                            PREMIUM LISTING
+                        </div>
+<h2 class="text-5xl font-extrabold text-white mb-2 font-manrope">The Emerald Heights</h2>
+<p class="text-surface-variant text-lg max-w-xl font-body">Experience an elevated lifestyle in the heart of the metropolitan district, where modern design meets sustainable living.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-6 py-3 bg-white text-primary rounded-xl font-bold flex items-center gap-2 shadow-xl hover:bg-slate-50 transition-colors">
+<span class="material-symbols-outlined">edit_square</span>
+                            Edit Details
+                        </button>
+</div>
+</div>
+</section>
+<!-- Stats Row: Bento Style -->
+<section class="grid grid-cols-1 md:grid-cols-4 gap-6">
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-[8px_24px_rgba(11,28,48,0.06)] flex flex-col justify-between h-32">
+<div class="flex justify-between items-start">
+<span class="text-on-surface-variant text-sm font-semibold uppercase tracking-wider">Total Units</span>
+<span class="material-symbols-outlined text-primary-container">apartment</span>
+</div>
+<div class="text-3xl font-extrabold text-primary">248</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-[8px_24px_rgba(11,28,48,0.06)] flex flex-col justify-between h-32 border-b-2 border-secondary">
+<div class="flex justify-between items-start">
+<span class="text-on-surface-variant text-sm font-semibold uppercase tracking-wider">Occupancy Rate</span>
+<span class="material-symbols-outlined text-secondary">trending_up</span>
+</div>
+<div class="text-3xl font-extrabold text-secondary">98%</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-[8px_24px_rgba(11,28,48,0.06)] flex flex-col justify-between h-32">
+<div class="flex justify-between items-start">
+<span class="text-on-surface-variant text-sm font-semibold uppercase tracking-wider">Staff Count</span>
+<span class="material-symbols-outlined text-primary-container">badge</span>
+</div>
+<div class="text-3xl font-extrabold text-primary">32</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-2xl shadow-[8px_24px_rgba(11,28,48,0.06)] flex flex-col justify-between h-32">
+<div class="flex justify-between items-start">
+<span class="text-on-surface-variant text-sm font-semibold uppercase tracking-wider">Monthly Revenue</span>
+<span class="material-symbols-outlined text-primary-container">account_balance_wallet</span>
+</div>
+<div class="text-3xl font-extrabold text-primary">$412.5k</div>
+</div>
+</section>
+<!-- Main Content Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+<!-- Left Column: Details & Amenities -->
+<div class="lg:col-span-2 space-y-8">
+<!-- Address Card -->
+<div class="bg-surface-container-lowest p-8 rounded-3xl shadow-[8px_24px_rgba(11,28,48,0.06)] relative overflow-hidden">
+<div class="absolute top-0 right-0 p-8">
+<button class="p-4 bg-surface-container-low text-primary rounded-2xl hover:bg-surface-container-high transition-colors group">
+<span class="material-symbols-outlined group-active:scale-90 transition-transform">content_copy</span>
+</button>
+</div>
+<div class="flex items-center gap-4 mb-6">
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">location_on</span>
+</div>
+<h3 class="text-2xl font-bold font-manrope">Location Details</h3>
+</div>
+<p class="text-on-surface-variant text-xl leading-relaxed max-w-md">
+                            742 Emerald Boulevard, Suite 100<br/>
+                            North District, Metropolis 10104<br/>
+                            United States
+                        </p>
+</div>
+<!-- Amenities Section -->
+<div class="bg-surface-container-low p-8 rounded-3xl">
+<div class="flex justify-between items-center mb-8">
+<h3 class="text-2xl font-bold font-manrope">Premium Amenities</h3>
+<button class="text-secondary font-bold text-sm hover:underline">Manage All</button>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+<div class="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 transition-transform hover:-translate-y-1">
+<div class="w-14 h-14 rounded-2xl bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl">fitness_center</span>
+</div>
+<span class="font-bold text-slate-700">Fitness Center</span>
+</div>
+<div class="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 transition-transform hover:-translate-y-1">
+<div class="w-14 h-14 rounded-2xl bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">pool</span>
+</div>
+<span class="font-bold text-slate-700">Infinity Pool</span>
+</div>
+<div class="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 transition-transform hover:-translate-y-1">
+<div class="w-14 h-14 rounded-2xl bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl">spa</span>
+</div>
+<span class="font-bold text-slate-700">Zen Spa</span>
+</div>
+<div class="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 transition-transform hover:-translate-y-1">
+<div class="w-14 h-14 rounded-2xl bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl">theater_comedy</span>
+</div>
+<span class="font-bold text-slate-700">Cinema Room</span>
+</div>
+<div class="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 transition-transform hover:-translate-y-1">
+<div class="w-14 h-14 rounded-2xl bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl">local_cafe</span>
+</div>
+<span class="font-bold text-slate-700">Executive Lounge</span>
+</div>
+<div class="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 transition-transform hover:-translate-y-1">
+<div class="w-14 h-14 rounded-2xl bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl">electric_car</span>
+</div>
+<span class="font-bold text-slate-700">EV Charging</span>
+</div>
+<div class="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 transition-transform hover:-translate-y-1">
+<div class="w-14 h-14 rounded-2xl bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl">pets</span>
+</div>
+<span class="font-bold text-slate-700">Pet Grooming</span>
+</div>
+<div class="bg-white p-6 rounded-2xl flex flex-col items-center gap-4 transition-transform hover:-translate-y-1">
+<div class="w-14 h-14 rounded-2xl bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl">concierge</span>
+</div>
+<span class="font-bold text-slate-700">24/7 Service</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Map Integration -->
+<div class="space-y-8">
+<div class="bg-surface-container-lowest p-4 rounded-3xl shadow-[8px_24px_rgba(11,28,48,0.06)] h-full min-h-[500px] flex flex-col">
+<div class="p-4 flex items-center justify-between">
+<h3 class="font-bold font-manrope">Neighborhood</h3>
+<div class="flex gap-2">
+<span class="px-3 py-1 bg-tertiary-fixed text-on-tertiary-fixed rounded-full text-[10px] font-bold">WALK SCORE: 94</span>
+</div>
+</div>
+<div class="flex-1 relative rounded-2xl overflow-hidden mt-2">
+<img alt="Map location" class="w-full h-full object-cover" data-alt="stylized architectural map showing a dense urban city grid with a specific green highlight on one residential block and blue rivers nearby" data-location="Metropolis North District" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC85vEZhoLNptgxNRsZYTIt7dmQMkp0Ndl5F5PFUOCK9QSmDo2bonJbMfiubfV6-ayJvSBkbRLJOCmmCwVBBXQQpKjgt8OdHspWPpmUwQQsHZ8z-TLPI3JndGPB5Uy1ezIzQWHm1SbSIN-J-hs7_qmPWzxIjue0fACudNuHs5aq8-clVZEJaN1TBpkotBEX5LqGC5WyxvG16J4h_wu8sgRmtYOKYSG1jXxv6964KYqMPxC3i4fomUjH9uFeNmCjKKcazdBFJBJgILEK"/>
+<div class="absolute inset-0 bg-primary/10"></div>
+<!-- Marker -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+<div class="bg-primary text-white p-3 rounded-2xl shadow-2xl animate-bounce">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">domain</span>
+</div>
+<div class="bg-white px-3 py-1 rounded-full shadow-lg mt-2 text-xs font-bold text-primary whitespace-nowrap">
+                                    Emerald Heights
+                                </div>
+</div>
+</div>
+<div class="p-6 space-y-4">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">train</span>
+</div>
+<div>
+<p class="text-sm font-bold">Central Station</p>
+<p class="text-xs text-on-surface-variant">0.4 miles away • 8 min walk</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">shopping_basket</span>
+</div>
+<div>
+<p class="text-sm font-bold">Whole Foods Market</p>
+<p class="text-xs text-on-surface-variant">0.2 miles away • 4 min walk</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Section -->
+<footer class="pt-12 pb-8 border-t border-slate-200 mt-12">
+<div class="flex flex-col md:flex-row justify-between items-start gap-8 mb-12">
+<div class="space-y-4">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">apartment</span>
+</div>
+<span class="text-xl font-extrabold text-primary font-manrope">RexiApp</span>
+</div>
+<p class="text-on-surface-variant max-w-xs text-sm leading-relaxed">
+                            The definitive platform for premium residential management and elite concierge services.
+                        </p>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-12">
+<div class="space-y-4">
+<h4 class="font-bold text-primary">Management</h4>
+<ul class="space-y-2 text-sm text-on-surface-variant">
+<li><a class="hover:text-secondary transition-colors" href="#">Property Ledger</a></li>
+<li><a class="hover:text-secondary transition-colors" href="#">Resident Portal</a></li>
+<li><a class="hover:text-secondary transition-colors" href="#">Staffing</a></li>
+</ul>
+</div>
+<div class="space-y-4">
+<h4 class="font-bold text-primary">Compliance</h4>
+<ul class="space-y-2 text-sm text-on-surface-variant">
+<li><a class="hover:text-secondary transition-colors" href="#">Documentation</a></li>
+<li><a class="hover:text-secondary transition-colors" href="#">Safety Audits</a></li>
+<li><a class="hover:text-secondary transition-colors" href="#">Certifications</a></li>
+</ul>
+</div>
+<div class="space-y-4">
+<h4 class="font-bold text-primary">Support</h4>
+<ul class="space-y-2 text-sm text-on-surface-variant">
+<li><a class="hover:text-secondary transition-colors" href="#">24/7 Help Desk</a></li>
+<li><a class="hover:text-secondary transition-colors" href="#">Knowledge Base</a></li>
+<li><a class="hover:text-secondary transition-colors" href="#">Contact Us</a></li>
+</ul>
+</div>
+</div>
+</div>
+<div class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-slate-100 gap-4">
+<p class="text-xs text-on-surface-variant font-medium">© 2024 RexiApp Residential Management. All rights reserved.</p>
+<div class="flex gap-6 text-xs font-bold text-primary uppercase tracking-widest">
+<a class="hover:text-secondary transition-colors" href="#">Privacy</a>
+<a class="hover:text-secondary transition-colors" href="#">Terms</a>
+<a class="hover:text-secondary transition-colors" href="#">Security</a>
+</div>
+</div>
+</footer>
+</div>
+</main>
+<!-- Mobile Navigation Shell (BottomNavBar Rule) -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 glass-panel border-t border-slate-200 px-6 py-4 flex justify-between items-center z-50">
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-[10px] font-bold">DASH</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-emerald-600">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">domain</span>
+<span class="text-[10px] font-bold">PROPS</span>
+</button>
+<div class="-mt-12 bg-secondary text-white p-4 rounded-full shadow-2xl border-4 border-surface">
+<span class="material-symbols-outlined">add</span>
+</div>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">group</span>
+<span class="text-[10px] font-bold">RESID</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">payments</span>
+<span class="text-[10px] font-bold">CASH</span>
+</button>
+</nav>
+</body></html>
