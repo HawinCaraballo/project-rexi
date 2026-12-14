@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="es"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>RexiApp - Configuración de Torre</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error": "#ffffff",
+                        "on-primary-fixed-variant": "#314865",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#cbdbf5",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-bright": "#f8f9ff",
+                        "on-tertiary-fixed": "#2d1600",
+                        "tertiary-fixed-dim": "#eebd90",
+                        "on-secondary-fixed": "#002113",
+                        "error": "#ba1a1a",
+                        "on-primary-fixed": "#001c37",
+                        "inverse-primary": "#b0c8eb",
+                        "secondary-fixed-dim": "#4edea3",
+                        "secondary": "#006c49",
+                        "inverse-surface": "#213145",
+                        "outline-variant": "#c4c6ce",
+                        "primary": "#000f22",
+                        "tertiary-container": "#381d00",
+                        "on-surface-variant": "#43474d",
+                        "primary-fixed-dim": "#b0c8eb",
+                        "surface-variant": "#d3e4fe",
+                        "secondary-container": "#6cf8bb",
+                        "on-tertiary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#613f1c",
+                        "on-secondary": "#ffffff",
+                        "surface-tint": "#49607e",
+                        "on-background": "#0b1c30",
+                        "primary-container": "#0a2540",
+                        "inverse-on-surface": "#eaf1ff",
+                        "primary-fixed": "#d2e4ff",
+                        "on-secondary-fixed-variant": "#005236",
+                        "tertiary-fixed": "#ffdcbe",
+                        "tertiary": "#1a0b00",
+                        "surface-container": "#e5eeff",
+                        "on-tertiary-container": "#ae835a",
+                        "surface-container-high": "#dce9ff",
+                        "on-error-container": "#93000a",
+                        "on-secondary-container": "#00714d",
+                        "surface": "#f8f9ff",
+                        "background": "#f8f9ff",
+                        "secondary-fixed": "#6ffbbe",
+                        "on-primary-container": "#768dad",
+                        "on-primary": "#ffffff",
+                        "on-surface": "#0b1c30",
+                        "surface-container-low": "#eff4ff",
+                        "surface-container-highest": "#d3e4fe",
+                        "outline": "#74777e"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Manrope"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .font-manrope { font-family: 'Manrope', sans-serif; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen">
+<!-- SideNavBar Shell -->
+<aside class="h-screen w-64 fixed left-0 top-0 bg-[#f8f9ff] dark:bg-[#000f22] flex flex-col py-6 z-50">
+<div class="px-6 mb-8">
+<h1 class="text-xl font-extrabold text-[#000f22] dark:text-white font-manrope" style="">Rexi</h1>
+<p class="text-xs text-on-primary-container font-manrope" style=""><br></p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center px-6 py-3 text-slate-600 dark:text-slate-400 hover:text-[#000f22] transition-all duration-200 ease-in-out hover:bg-[#dce9ff]/50" href="#" style="">
+<span class="material-symbols-outlined mr-3" style="">dashboard</span>
+<span class="font-manrope text-sm" style="">Dashboard</span>
+</a>
+<!-- Active State: Propiedades -->
+<a class="flex items-center px-6 py-3 bg-white dark:bg-[#0a2540] text-[#006c49] dark:text-[#6cf8bb] rounded-l-full ml-4 shadow-sm transition-all duration-200 ease-in-out" href="#" style="">
+<span class="material-symbols-outlined mr-3" style="">domain</span>
+<span class="font-manrope text-sm font-semibold" style="">Propiedades</span>
+</a>
+<a class="flex items-center px-6 py-3 text-slate-600 dark:text-slate-400 hover:text-[#000f22] transition-all duration-200 ease-in-out hover:bg-[#dce9ff]/50" href="#" style="">
+<span class="material-symbols-outlined mr-3" style="">groups</span>
+<span class="font-manrope text-sm" style="">Residentes</span>
+</a>
+<a class="flex items-center px-6 py-3 text-slate-600 dark:text-slate-400 hover:text-[#000f22] transition-all duration-200 ease-in-out hover:bg-[#dce9ff]/50" href="#" style="">
+<span class="material-symbols-outlined mr-3" style="">payments</span>
+<span class="font-manrope text-sm" style="">Finanzas</span>
+</a>
+<a class="flex items-center px-6 py-3 text-slate-600 dark:text-slate-400 hover:text-[#000f22] transition-all duration-200 ease-in-out hover:bg-[#dce9ff]/50" href="#" style="">
+<span class="material-symbols-outlined mr-3" style="">settings</span>
+<span class="font-manrope text-sm" style="">Configuración</span>
+</a>
+</nav>
+<div class="px-6 mt-auto">
+<button class="w-full py-3 px-4 bg-primary text-white rounded-xl flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all" style="">
+<span class="material-symbols-outlined text-sm" style="">add</span>
+<span class="font-manrope text-sm font-semibold" style="">Nueva Torre</span>
+</button>
+<div class="mt-6 pt-6 border-t border-surface-container">
+<a class="flex items-center text-slate-600 dark:text-slate-400 hover:text-[#000f22]" href="#" style="">
+<span class="material-symbols-outlined mr-3" style="">help_outline</span>
+<span class="font-manrope text-sm" style="">Soporte</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<main class="ml-64 min-h-screen flex flex-col">
+<!-- TopNavBar Shell -->
+<header class="w-full top-0 sticky bg-slate-50 dark:bg-[#000f22] flex justify-between items-center px-8 h-16 z-40">
+<div class="flex items-center gap-4">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" style="">search</span>
+<input class="pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-full text-sm w-64 focus:ring-2 focus:ring-secondary/20 transition-all" placeholder="Buscar..." type="text">
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 rounded-full hover:bg-[#dce9ff] transition-colors relative" style="">
+<span class="material-symbols-outlined text-on-surface-variant" style="">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<div class="flex items-center gap-3 pl-4 border-l border-surface-container">
+<div class="text-right">
+<p class="text-sm font-semibold text-primary" style="">Admin User</p>
+<p class="text-xs text-on-primary-container" style="">Concierge Lead</p>
+</div>
+<span class="material-symbols-outlined text-3xl text-primary" style="">account_circle</span>
+</div>
+</div>
+</header>
+<!-- Canvas Area -->
+<div class="flex-1 p-10 flex flex-col items-center">
+<!-- Hero Title (Editorial Style) -->
+<div class="w-full max-w-3xl mb-12">
+<nav class="flex items-center gap-2 text-on-primary-container text-xs mb-4">
+<span class="" style="">Propiedades</span>
+<span class="material-symbols-outlined text-xs" style="">chevron_right</span>
+<span class="text-secondary font-medium" style="">Configuración de Torre</span>
+</nav>
+<h2 class="text-4xl font-extrabold tracking-tight text-primary font-manrope" style="">Configuración de Torre</h2>
+<p class="text-on-surface-variant mt-2 max-w-xl" style="">Gestiona los detalles arquitectónicos y el estado operativo de los bloques residenciales.</p>
+</div>
+<!-- Form Card (Surface Container Lowest) -->
+<div class="w-full max-w-3xl bg-surface-container-lowest rounded-xl p-8 shadow-[8px_24px_rgba(11,28,48,0.04)]">
+<form class="space-y-8">
+<!-- Section: Basic Info -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div class="space-y-2">
+<label class="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1" style="">Nombre de la Torre</label>
+<input class="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl focus:bg-white transition-all ring-0 focus:ring-0 focus:shadow-[0_4px_0_0_#006c49]" placeholder="ej. Torre A, Bloque Norte" type="text">
+</div>
+<div class="space-y-2">
+<label class="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1" style="">Estado de la Torre</label>
+<div class="relative">
+<select class="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl appearance-none focus:bg-white transition-all ring-0 focus:ring-0 focus:shadow-[0_4px_0_0_#006c49]">
+<option>Activa</option>
+<option>En Mantenimiento</option>
+<option>Fuera de Servicio</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant" style="">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Section: Capacity Details -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div class="space-y-2">
+<label class="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1" style="">Número de Niveles / Pisos</label>
+<div class="flex items-center bg-surface-container-low rounded-xl px-4 py-1">
+<span class="material-symbols-outlined text-on-primary-container text-sm mr-2" style="">layers</span>
+<input class="w-full bg-transparent border-none py-2 focus:ring-0" placeholder="0" type="number">
+</div>
+</div>
+<div class="space-y-2">
+<label class="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1" style="">Apartamentos por Nivel</label>
+<div class="flex items-center bg-surface-container-low rounded-xl px-4 py-1">
+<span class="material-symbols-outlined text-on-primary-container text-sm mr-2" style="">meeting_room</span>
+<input class="w-full bg-transparent border-none py-2 focus:ring-0" placeholder="0" type="number">
+</div>
+</div>
+</div>
+<!-- Section: Image Upload (Bento/Card Style) -->
+<div class="space-y-3">
+<label class="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1" style="">Imagen de la Torre</label>
+<div class="group relative w-full h-48 bg-surface-container rounded-xl border-2 border-dashed border-outline-variant/30 flex flex-col items-center justify-center overflow-hidden hover:border-secondary transition-all">
+<div class="z-10 text-center">
+<span class="material-symbols-outlined text-4xl text-on-primary-container group-hover:scale-110 transition-transform" style="">cloud_upload</span>
+<p class="text-sm font-medium mt-2 text-primary" style="">Arrastra o haz clic para subir</p>
+<p class="text-xs text-on-surface-variant" style="">PNG, JPG hasta 5MB</p>
+</div>
+<!-- Background Image Placeholder (Subtle Overlay) -->
+<div class="absolute inset-0 opacity-10 group-hover:opacity-20 transition-opacity bg-cover bg-center" data-alt="Modern architectural rendering of a high-rise residential glass building with sleek design and lush greenery at the base" style="background-image: url(&quot;https://lh3.googleusercontent.com/aida-public/AB6AXuB5eMi4vKrkTP2jOWFp4qQ1jwEDVkfoZidsfQjybtTM9FC41MXOZaE-mv9BZ1ApEFV-egq35ahb3O8BrWKp-WF5yu5yLujpxtskE5-B1bcjf6iXm1a5zWGeWaU6qrcs28yyNN9ah6uyo190icLNik03GBOD2RVxmLz1xiHlMADpioU3QxK25xDSl5BQKA9qejYKmnuCIMpM3zoMattFsYxKVUTQDvKB2W7_w7mwAGRe4746f48ZzWQ1jFPCXkBqd-XNgX5KmeYoeX--&quot;);"></div>
+</div>
+</div>
+<!-- Footer Actions -->
+<div class="flex items-center justify-end gap-4 pt-6 mt-4 border-t border-surface-container">
+<button class="px-8 py-3 rounded-xl font-semibold text-primary border border-outline-variant hover:bg-surface-container transition-all active:scale-95 font-manrope" type="button" style="">
+                            Cancelar
+                        </button>
+<button class="px-10 py-3 rounded-xl font-semibold bg-gradient-to-r from-primary to-primary-container text-white shadow-lg hover:shadow-primary/20 transition-all active:scale-95 font-manrope" type="submit" style="">
+                            Guardar Cambios
+                        </button>
+</div>
+</form>
+</div>
+<!-- Property Insight Chip (Example of system detail) -->
+<div class="mt-8 flex gap-3">
+<div class="flex items-center gap-2 px-4 py-2 bg-tertiary-fixed text-on-tertiary-fixed rounded-full text-xs font-bold tracking-wide shadow-sm" style="">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: &quot;FILL&quot; 1;">info</span>
+                    REGISTRO AUDITABLE
+                </div>
+<div class="flex items-center gap-2 px-4 py-2 bg-secondary-container text-on-secondary-container rounded-full text-xs font-bold tracking-wide shadow-sm" style="">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: &quot;FILL&quot; 1;">check_circle</span>
+                    VERIFICADO
+                </div>
+</div>
+</div>
+</main>
+</body></html>

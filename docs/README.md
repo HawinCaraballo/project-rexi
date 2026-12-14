@@ -4,6 +4,8 @@
 
 ---
 
+> **Producto y diseño:** la documentación aprobada por el CEO (flujos, sistema de diseño, specs, estados e historias de usuario con criterios de aceptación) está en [`producto/`](producto/README.md). Para pantallas, textos y reglas de negocio manda esa carpeta; para arquitectura, esta.
+
 ## 📁 Documentation Structure
 
 ```

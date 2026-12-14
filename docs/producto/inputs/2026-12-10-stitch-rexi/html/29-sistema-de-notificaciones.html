@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-error": "#ffffff",
+                        "inverse-surface": "#213145",
+                        "on-secondary-fixed": "#002113",
+                        "surface-container": "#e5eeff",
+                        "secondary-container": "#6cf8bb",
+                        "surface-container-highest": "#d3e4fe",
+                        "on-tertiary-fixed-variant": "#613f1c",
+                        "surface-variant": "#d3e4fe",
+                        "surface-tint": "#49607e",
+                        "outline-variant": "#c4c6ce",
+                        "on-primary-fixed": "#001c37",
+                        "on-primary-container": "#768dad",
+                        "primary-fixed": "#d2e4ff",
+                        "on-secondary-fixed-variant": "#005236",
+                        "on-surface": "#0b1c30",
+                        "secondary": "#006c49",
+                        "on-tertiary": "#ffffff",
+                        "surface": "#f8f9ff",
+                        "surface-container-high": "#dce9ff",
+                        "error-container": "#ffdad6",
+                        "secondary-fixed": "#6ffbbe",
+                        "on-primary": "#ffffff",
+                        "inverse-primary": "#b0c8eb",
+                        "surface-container-low": "#eff4ff",
+                        "on-surface-variant": "#43474d",
+                        "tertiary-fixed-dim": "#eebd90",
+                        "on-error-container": "#93000a",
+                        "on-secondary": "#ffffff",
+                        "background": "#f8f9ff",
+                        "outline": "#74777e",
+                        "secondary-fixed-dim": "#4edea3",
+                        "primary-fixed-dim": "#b0c8eb",
+                        "on-background": "#0b1c30",
+                        "on-tertiary-container": "#ae835a",
+                        "surface-container-lowest": "#ffffff",
+                        "primary": "#000f22",
+                        "tertiary-fixed": "#ffdcbe",
+                        "primary-container": "#0a2540",
+                        "inverse-on-surface": "#eaf1ff",
+                        "error": "#ba1a1a",
+                        "tertiary-container": "#381d00",
+                        "surface-dim": "#cbdbf5",
+                        "tertiary": "#1a0b00",
+                        "on-tertiary-fixed": "#2d1600",
+                        "on-primary-fixed-variant": "#314865",
+                        "surface-bright": "#f8f9ff",
+                        "on-secondary-container": "#00714d"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Manrope"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen">
+<!-- TopNavBar -->
+<header class="fixed top-0 left-0 right-0 z-50 bg-[#f8f9ff] shadow-[0_8px_24px_rgba(11,28,48,0.06)] flex justify-between items-center w-full px-8 py-4">
+<div class="flex items-center gap-8">
+<span class="text-xl font-black text-[#000f22] uppercase tracking-widest">The Concierge</span>
+<div class="hidden md:flex items-center bg-surface-container-low px-4 py-2 rounded-xl w-64">
+<span class="material-symbols-outlined text-outline text-sm mr-2">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-full" placeholder="Search notifications..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex gap-4">
+<button class="material-symbols-outlined text-[#000f22]/60 hover:bg-[#dce9ff] p-2 rounded-full transition-colors">notifications</button>
+<button class="material-symbols-outlined text-[#000f22]/60 hover:bg-[#dce9ff] p-2 rounded-full transition-colors">settings</button>
+</div>
+<div class="h-10 w-10 rounded-full overflow-hidden border-2 border-secondary">
+<img class="h-full w-full object-cover" data-alt="Close-up portrait of a professional property manager in a well-lit modern office environment" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCWS84Y5zLGH50CxodQngqnHUa4La1b25rVvb_o-FGqcaxD28uXaFvkIurJLWvMPqEDeQIqOTwnLh4S0UG88VM5Ed6M0A2_1xP8KC8kQAoow62u4RT-DuJuFhBOeMb5rddSk24KkX6Ux71N8irwNkTgG3pW2JAl8QA3LHN3iZ_wXJlOweITOCcXVUgo-7AHQHOjR15-fW4oE6lr3C_ZVRo1B3dmGidH0WyVVOb6TdyBEzI7EK6UlovCVI3eV7FCmSBu4HPXg7BYRQc-"/>
+</div>
+</div>
+</header>
+<!-- SideNavBar -->
+<aside class="h-screen w-64 fixed left-0 top-0 bg-[#dce9ff] flex flex-col py-8 z-40">
+<div class="px-8 mb-10">
+<div class="flex items-center gap-3 mb-1">
+<div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-lg">apartment</span>
+</div>
+<span class="font-['Manrope'] font-extrabold text-[#000f22] text-lg">The Curator</span>
+</div>
+<p class="text-[10px] uppercase tracking-widest text-primary/40 font-bold ml-11">Residential Elite</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center text-[#000f22]/70 hover:text-[#000f22] px-8 py-3 font-['Inter'] text-sm font-medium transition-all hover:bg-white/50" href="#">
+<span class="material-symbols-outlined mr-4">dashboard</span> Dashboard
+            </a>
+<a class="flex items-center text-[#000f22]/70 hover:text-[#000f22] px-8 py-3 font-['Inter'] text-sm font-medium transition-all hover:bg-white/50" href="#">
+<span class="material-symbols-outlined mr-4">apartment</span> Properties
+            </a>
+<a class="flex items-center text-[#000f22]/70 hover:text-[#000f22] px-8 py-3 font-['Inter'] text-sm font-medium transition-all hover:bg-white/50" href="#">
+<span class="material-symbols-outlined mr-4">groups</span> Residents
+            </a>
+<a class="flex items-center text-[#000f22]/70 hover:text-[#000f22] px-8 py-3 font-['Inter'] text-sm font-medium transition-all hover:bg-white/50" href="#">
+<span class="material-symbols-outlined mr-4">construction</span> Maintenance
+            </a>
+<a class="flex items-center text-[#000f22]/70 hover:text-[#000f22] px-8 py-3 font-['Inter'] text-sm font-medium transition-all hover:bg-white/50" href="#">
+<span class="material-symbols-outlined mr-4">account_balance_wallet</span> Financials
+            </a>
+<a class="flex items-center bg-[#ffffff] text-[#006c49] rounded-l-full ml-4 pl-4 py-3 shadow-sm font-['Inter'] text-sm font-medium" href="#">
+<span class="material-symbols-outlined mr-4">notifications</span> Notifications
+            </a>
+</nav>
+<div class="px-6 mt-auto">
+<button class="w-full bg-primary text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg scale-95 active:scale-90 transition-transform duration-200">
+<span class="material-symbols-outlined">add</span> New Request
+            </button>
+</div>
+</aside>
+<!-- Main Canvas -->
+<main class="pl-64 pt-24 pb-12 pr-8 min-h-screen">
+<div class="max-w-6xl mx-auto">
+<!-- In-App Alert Banner -->
+<div class="mb-8 bg-tertiary-fixed rounded-xl p-4 flex items-center justify-between border-l-4 border-on-tertiary-fixed-variant shadow-sm">
+<div class="flex items-center gap-4">
+<div class="bg-white/40 p-2 rounded-lg">
+<span class="material-symbols-outlined text-on-tertiary-fixed">water_drop</span>
+</div>
+<div>
+<h4 class="font-bold text-on-tertiary-fixed">Water maintenance scheduled</h4>
+<p class="text-sm text-on-tertiary-fixed-variant">Building B will have no water supply on Tuesday from 10:00 AM to 02:00 PM.</p>
+</div>
+</div>
+<button class="text-on-tertiary-fixed hover:bg-white/20 p-2 rounded-full transition-colors">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="flex items-end justify-between mb-8">
+<div>
+<h1 class="text-4xl font-black text-primary tracking-tight mb-2">Notifications</h1>
+<p class="text-on-surface-variant font-medium">Manage your residential alerts and system updates.</p>
+</div>
+<div class="flex gap-2 bg-surface-container-low p-1 rounded-xl">
+<button class="px-6 py-2 rounded-lg bg-surface-container-lowest shadow-sm text-primary font-bold text-sm">All</button>
+<button class="px-6 py-2 rounded-lg hover:bg-surface-container-high transition-colors text-on-surface-variant font-medium text-sm">Unread</button>
+<button class="px-6 py-2 rounded-lg hover:bg-surface-container-high transition-colors text-on-surface-variant font-medium text-sm">System</button>
+<button class="px-6 py-2 rounded-lg hover:bg-surface-container-high transition-colors text-on-surface-variant font-medium text-sm">Payments</button>
+</div>
+</div>
+<!-- Bento Layout for Notifications -->
+<div class="grid grid-cols-12 gap-6">
+<!-- Main List -->
+<div class="col-span-8 space-y-4">
+<!-- Notification Item -->
+<div class="bg-surface-container-lowest p-5 rounded-xl flex gap-5 hover:bg-surface-container-low transition-all cursor-pointer group relative overflow-hidden">
+<div class="flex-shrink-0 w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">payments</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-1">
+<h3 class="font-bold text-primary">Monthly Rent Received</h3>
+<span class="text-[10px] font-bold text-outline uppercase tracking-wider">2 HOURS AGO</span>
+</div>
+<p class="text-sm text-on-surface-variant leading-relaxed">Payment for Unit 402 has been successfully processed and reconciled in the financials tab.</p>
+</div>
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-secondary opacity-0 group-hover:opacity-100 transition-opacity"></div>
+</div>
+<!-- Notification Item -->
+<div class="bg-surface-container-lowest p-5 rounded-xl flex gap-5 hover:bg-surface-container-low transition-all cursor-pointer group relative overflow-hidden">
+<div class="flex-shrink-0 w-12 h-12 rounded-full bg-primary-container flex items-center justify-center text-primary-fixed">
+<span class="material-symbols-outlined">engineering</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-1">
+<h3 class="font-bold text-primary">Maintenance Request Resolved</h3>
+<span class="text-[10px] font-bold text-outline uppercase tracking-wider">5 HOURS AGO</span>
+</div>
+<p class="text-sm text-on-surface-variant leading-relaxed">The HVAC repair for Unit 105 has been marked as complete by the technician. Verification required.</p>
+</div>
+</div>
+<!-- Notification Item (Unread) -->
+<div class="bg-surface-container-lowest p-5 rounded-xl flex gap-5 border border-secondary/10 hover:bg-surface-container-low transition-all cursor-pointer group relative overflow-hidden shadow-sm">
+<div class="flex-shrink-0 w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">person_add</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-1">
+<div class="flex items-center gap-2">
+<h3 class="font-bold text-primary">New Resident Onboarding</h3>
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+</div>
+<span class="text-[10px] font-bold text-secondary uppercase tracking-wider">YESTERDAY</span>
+</div>
+<p class="text-sm text-on-surface-variant leading-relaxed">Sarah Jenkins has completed the digital lease agreement for Unit 208. Welcome package ready for delivery.</p>
+</div>
+</div>
+<!-- Empty State Segment (Visual Filler) -->
+<div class="pt-8 text-center opacity-50">
+<div class="inline-flex items-center gap-2 text-outline text-xs font-bold uppercase tracking-widest">
+<span class="h-[1px] w-12 bg-outline-variant"></span>
+                            End of Recent Notifications
+                            <span class="h-[1px] w-12 bg-outline-variant"></span>
+</div>
+</div>
+</div>
+<!-- Secondary Column -->
+<div class="col-span-4 space-y-6">
+<!-- Stats Card -->
+<div class="bg-primary-container p-6 rounded-xl text-white relative overflow-hidden">
+<div class="relative z-10">
+<h4 class="text-primary-fixed font-bold text-sm mb-4">Weekly Engagement</h4>
+<div class="flex items-end gap-3 mb-2">
+<span class="text-4xl font-black">124</span>
+<span class="text-secondary-fixed text-sm font-bold flex items-center gap-1 mb-1">
+<span class="material-symbols-outlined text-sm">trending_up</span> +12%
+                                </span>
+</div>
+<p class="text-primary-fixed/60 text-xs">Resident interactions have increased compared to last week.</p>
+</div>
+<div class="absolute -right-4 -bottom-4 opacity-10">
+<span class="material-symbols-outlined text-9xl">notifications_active</span>
+</div>
+</div>
+<!-- Unread Empty State Preview -->
+<div class="bg-surface-container-low p-8 rounded-xl border border-dashed border-outline-variant flex flex-col items-center text-center">
+<div class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center mb-4 text-outline">
+<span class="material-symbols-outlined text-3xl">mark_chat_read</span>
+</div>
+<h4 class="font-bold text-primary mb-1">Clean Slate</h4>
+<p class="text-xs text-on-surface-variant">No unread critical system alerts at the moment.</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Toast Notifications (Bottom Corner) -->
+<div class="fixed bottom-8 right-8 z-[100] flex flex-col gap-3 pointer-events-none">
+<!-- Success Toast -->
+<div class="pointer-events-auto bg-white shadow-[0_8px_24px_rgba(11,28,48,0.1)] rounded-xl p-4 flex items-center gap-4 w-80 border-l-4 border-secondary translate-y-0 opacity-100">
+<div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-secondary flex-shrink-0">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+<div class="flex-1">
+<p class="text-sm font-bold text-primary leading-none mb-1">Unit updated</p>
+<p class="text-xs text-on-surface-variant">Residential data synced.</p>
+</div>
+<button class="text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm">close</span>
+</button>
+</div>
+<!-- Error Toast -->
+<div class="pointer-events-auto bg-white shadow-[0_8px_24px_rgba(11,28,48,0.1)] rounded-xl p-4 flex items-center gap-4 w-80 border-l-4 border-error translate-y-0 opacity-100">
+<div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center text-error flex-shrink-0">
+<span class="material-symbols-outlined">error</span>
+</div>
+<div class="flex-1">
+<p class="text-sm font-bold text-primary leading-none mb-1">Payment failed</p>
+<p class="text-xs text-on-surface-variant">Transaction was declined.</p>
+</div>
+<button class="text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-sm">close</span>
+</button>
+</div>
+</div>
+</body></html>

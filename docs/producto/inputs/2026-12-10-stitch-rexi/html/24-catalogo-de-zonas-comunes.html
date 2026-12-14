@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RexiApp - Common Areas Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary": "#ffffff",
+                        "error": "#ba1a1a",
+                        "surface-container": "#e5eeff",
+                        "on-error-container": "#93000a",
+                        "on-surface": "#0b1c30",
+                        "tertiary": "#1a0b00",
+                        "surface-container-high": "#dce9ff",
+                        "primary": "#000f22",
+                        "surface-bright": "#f8f9ff",
+                        "on-primary-fixed": "#001c37",
+                        "surface-container-highest": "#d3e4fe",
+                        "secondary-container": "#6cf8bb",
+                        "on-secondary": "#ffffff",
+                        "on-primary": "#ffffff",
+                        "on-primary-fixed-variant": "#314865",
+                        "inverse-on-surface": "#eaf1ff",
+                        "error-container": "#ffdad6",
+                        "inverse-surface": "#213145",
+                        "secondary": "#006c49",
+                        "tertiary-fixed-dim": "#eebd90",
+                        "surface": "#f8f9ff",
+                        "secondary-fixed": "#6ffbbe",
+                        "on-tertiary-fixed-variant": "#613f1c",
+                        "outline": "#74777e",
+                        "on-error": "#ffffff",
+                        "on-secondary-fixed-variant": "#005236",
+                        "on-secondary-container": "#00714d",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-fixed-dim": "#4edea3",
+                        "surface-tint": "#49607e",
+                        "primary-container": "#0a2540",
+                        "on-tertiary-fixed": "#2d1600",
+                        "primary-fixed-dim": "#b0c8eb",
+                        "on-surface-variant": "#43474d",
+                        "background": "#f8f9ff",
+                        "inverse-primary": "#b0c8eb",
+                        "on-secondary-fixed": "#002113",
+                        "primary-fixed": "#d2e4ff",
+                        "on-primary-container": "#768dad",
+                        "on-tertiary-container": "#ae835a",
+                        "surface-container-low": "#eff4ff",
+                        "surface-variant": "#d3e4fe",
+                        "tertiary-fixed": "#ffdcbe",
+                        "outline-variant": "#c4c6ce",
+                        "on-background": "#0b1c30",
+                        "tertiary-container": "#381d00",
+                        "surface-dim": "#cbdbf5"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Manrope"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-headline { font-family: 'Manrope', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface">
+<div class="flex min-h-screen">
+<!-- Sidebar Navigation (Desktop) -->
+<aside class="hidden md:flex flex-col h-screen w-64 bg-[#f8f9ff] p-4 space-y-2 sticky top-0 z-50">
+<div class="mb-8 px-2">
+<h1 class="text-xl font-black text-[#000f22] tracking-tight">RexiApp</h1>
+<p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Residential Concierge</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-[#dce9ff] rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-manrope text-sm font-semibold">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 bg-white text-[#006c49] rounded-xl shadow-sm transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="domain">domain</span>
+<span class="font-manrope text-sm font-semibold">Spaces</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-[#dce9ff] rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
+<span class="font-manrope text-sm font-semibold">My Bookings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-[#dce9ff] rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="pool">pool</span>
+<span class="font-manrope text-sm font-semibold">Amenities</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-[#dce9ff] rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="support_agent">support_agent</span>
+<span class="font-manrope text-sm font-semibold">Concierge</span>
+</a>
+</nav>
+<button class="w-full bg-primary text-on-primary py-4 px-6 rounded-xl font-headline font-bold text-sm mb-6 shadow-lg shadow-primary/10">
+                New Reservation
+            </button>
+<div class="pt-4 border-t border-outline-variant/20 space-y-1">
+<a class="flex items-center gap-3 px-4 py-2 text-slate-600 hover:bg-[#dce9ff] rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-manrope text-sm font-semibold">Settings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 text-slate-600 hover:bg-[#dce9ff] rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+<span class="font-manrope text-sm font-semibold">Support</span>
+</a>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 min-w-0">
+<!-- Top App Bar -->
+<header class="flex justify-between items-center px-6 py-4 w-full sticky top-0 z-50 bg-slate-50 shadow-none">
+<div class="flex items-center gap-4">
+<h2 class="text-2xl font-bold text-[#000f22] tracking-tight md:hidden">RexiApp</h2>
+<div class="hidden md:block">
+<h2 class="font-headline text-2xl font-extrabold text-primary tracking-tighter">Common Areas</h2>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="p-2 rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Page Content Canvas -->
+<div class="p-6 md:p-10 space-y-10">
+<!-- Hero/Header Section -->
+<section class="max-w-6xl">
+<p class="text-secondary font-headline font-bold tracking-widest uppercase text-xs mb-2">Space Management</p>
+<h3 class="text-4xl md:text-5xl font-headline font-extrabold text-primary max-w-2xl leading-tight">
+                        Curate the <span class="text-secondary">Resident Experience</span> through shared spaces.
+                    </h3>
+</section>
+<!-- Filters & Stats (Asymmetric Layout) -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
+<div class="md:col-span-8 flex flex-wrap gap-4">
+<button class="px-6 py-2 bg-primary text-white rounded-full font-headline font-bold text-sm">All Spaces</button>
+<button class="px-6 py-2 bg-surface-container-low text-primary hover:bg-surface-container-high rounded-full font-headline font-bold text-sm transition-colors">Active</button>
+<button class="px-6 py-2 bg-surface-container-low text-primary hover:bg-surface-container-high rounded-full font-headline font-bold text-sm transition-colors">Maintenance</button>
+</div>
+<div class="md:col-span-4 flex justify-end">
+<div class="bg-surface-container-low p-4 rounded-xl flex items-center gap-4 w-full md:w-auto">
+<div class="h-10 w-10 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined" data-icon="analytics">analytics</span>
+</div>
+<div>
+<p class="text-[10px] font-bold uppercase text-slate-500">Utilization Rate</p>
+<p class="text-xl font-headline font-black text-primary">84%</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Bento Grid of Space Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+<!-- Swimming Pool Card -->
+<article class="group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+<div class="relative h-64 overflow-hidden">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="luxury rooftop infinity pool with turquoise water and designer lounge chairs under a clear blue summer sky" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJY3EaCpA076FFpBAeO_QdELQKeUzDX5DNeZhGzVpVUC00KwQaM_UKuzUDTBg-i_ux94qHnxGxBY-KEvytPPVxJ4D7lCx5X5owHI1Dek_um3ueEGXB2c-_co6yAFbYefBvmNC4laBfvvLbYQgPhVShTbbmYB7SCwKvtpAEzWPkJs5i_Yujs0XfXpyIWGqWsKgkgmCE73LhceX6VLpvC0V_6LjfkhrPtgaOowxFQVVZgNi3eFWxQFZGlPHJOGpoPOpyEvLq1XGMZk8c"/>
+<div class="absolute top-4 right-4">
+<span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">Available</span>
+</div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<div class="flex justify-between items-start mb-4">
+<div>
+<h4 class="text-xl font-headline font-extrabold text-primary">Swimming Pool</h4>
+<p class="text-sm text-slate-500 font-medium">Main Level, North Wing</p>
+</div>
+<div class="text-right">
+<p class="text-xs text-slate-400 font-bold uppercase">Rate</p>
+<p class="text-lg font-headline font-bold text-secondary">Free</p>
+</div>
+</div>
+<div class="flex gap-4 mb-8">
+<div class="flex items-center gap-1.5 text-slate-600">
+<span class="material-symbols-outlined text-sm" data-icon="groups">groups</span>
+<span class="text-xs font-bold">Cap. 45</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-600">
+<span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span>
+<span class="text-xs font-bold">06:00 - 22:00</span>
+</div>
+</div>
+<div class="mt-auto grid grid-cols-2 gap-3">
+<button class="py-2.5 bg-surface-container-high text-primary rounded-lg font-headline font-bold text-xs hover:bg-surface-container-highest transition-colors">Edit Rules</button>
+<button class="py-2.5 bg-primary text-white rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="calendar_today">calendar_today</span>
+                                    Calendar
+                                </button>
+</div>
+</div>
+</article>
+<!-- Gym Card -->
+<article class="group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+<div class="relative h-64 overflow-hidden">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="ultra modern fitness center with high-end weight equipment and panoramic city views through floor to ceiling windows" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAeub2MXIxc138gsmG6wGvwdIp3rIlMV4OSsNeDd-uiiCRUULM94pwKNGg0_Paoz4TZMVPVb96wpAWsk0stZ6aos3KWk-x8uXPhZF__LhcHTif7XX4ewJGUYxsLw-XSMgTHZXtGHFZOh4KrrhpE2zoIeomJ-nD7KpdYsSPr0PAxQFdz5Hrw0xGqnuhzFhHS5t2WKr0BGjvz73irG42A68bYgUzRcZHz0Og3Ozl8SJwova3WOy8OyVmLwERifyhPF891W8oRUpyz4Kzm"/>
+<div class="absolute top-4 right-4">
+<span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">Available</span>
+</div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<div class="flex justify-between items-start mb-4">
+<div>
+<h4 class="text-xl font-headline font-extrabold text-primary">Wellness Center</h4>
+<p class="text-sm text-slate-500 font-medium">Level 2, Gym Complex</p>
+</div>
+<div class="text-right">
+<p class="text-xs text-slate-400 font-bold uppercase">Rate</p>
+<p class="text-lg font-headline font-bold text-secondary">Free</p>
+</div>
+</div>
+<div class="flex gap-4 mb-8">
+<div class="flex items-center gap-1.5 text-slate-600">
+<span class="material-symbols-outlined text-sm" data-icon="groups">groups</span>
+<span class="text-xs font-bold">Cap. 20</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-600">
+<span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span>
+<span class="text-xs font-bold">24 Hours</span>
+</div>
+</div>
+<div class="mt-auto grid grid-cols-2 gap-3">
+<button class="py-2.5 bg-surface-container-high text-primary rounded-lg font-headline font-bold text-xs hover:bg-surface-container-highest transition-colors">Edit Rules</button>
+<button class="py-2.5 bg-primary text-white rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="calendar_today">calendar_today</span>
+                                    Calendar
+                                </button>
+</div>
+</div>
+</article>
+<!-- BBQ Area Card -->
+<article class="group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+<div class="relative h-64 overflow-hidden">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="contemporary outdoor barbecue station with stainless steel grill and wooden dining deck at dusk with ambient string lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD4314TbYrbqSHA89cvk1tuIJJhmVl2wIx2VNINMF5xum9ARMfEePTZDeOWTao2UdkcurRLwSqZH4ONSWKj-o841_XsTdlKwO61KwHj2RE206DxxYFPOajnwkJZprizDEn-SmcH6gjjTDglD8_ok2A6DPY-0dPvTmj5kcPPSY7NBVtgZHx8_JqiOAJia6hMVXdg6dwjUpuWVhvoaY5XlGHmgIJEN-b-fyOe_hKadSuzk89wjnhewE9z-UfSRlXsXgPLklEIg7Vxj7mJ"/>
+<div class="absolute top-4 right-4">
+<span class="bg-tertiary-fixed text-on-tertiary-fixed px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">Maintenance</span>
+</div>
+</div>
+<div class="p-6 flex-1 flex flex-col">
+<div class="flex justify-between items-start mb-4">
+<div>
+<h4 class="text-xl font-headline font-extrabold text-primary">BBQ Terrace</h4>
+<p class="text-sm text-slate-500 font-medium">Rooftop, Section B</p>
+</div>
+<div class="text-right">
+<p class="text-xs text-slate-400 font-bold uppercase">Rate</p>
+<p class="text-lg font-headline font-bold text-secondary">$25/hr</p>
+</div>
+</div>
+<div class="flex gap-4 mb-8">
+<div class="flex items-center gap-1.5 text-slate-600">
+<span class="material-symbols-outlined text-sm" data-icon="groups">groups</span>
+<span class="text-xs font-bold">Cap. 12</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-600">
+<span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span>
+<span class="text-xs font-bold">11:00 - 23:00</span>
+</div>
+</div>
+<div class="mt-auto grid grid-cols-2 gap-3 opacity-60">
+<button class="py-2.5 bg-surface-container-high text-primary rounded-lg font-headline font-bold text-xs">Edit Rules</button>
+<button class="py-2.5 bg-primary text-white rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="calendar_today">calendar_today</span>
+                                    Calendar
+                                </button>
+</div>
+</div>
+</article>
+<!-- Social Room Card -->
+<article class="group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col lg:col-span-2">
+<div class="flex flex-col md:flex-row h-full">
+<div class="relative w-full md:w-2/5 h-64 md:h-auto overflow-hidden">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="elegant lounge area with velvet sofas, marble coffee tables, and a modern fireplace in a dimly lit sophisticated setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5v8oqatAo6-tokKjWUWGQpWRKbx3aVhpAQuEpKj8m38V9pqcaCLuQY5aJqbEkhv6CGoGoPGTKJu1VfBnmqRYRldTGUXFCmu8h0r8b9NmV9Fs6bkgTekrRh79DqlzM-bb_YWZoLDs9l67i_-PkG343K082RuOqBYGW63jBhd3caefVBTMPkXDib9M5bvyOCNEp3kNZoVQ5AWSWCyTxGajfqZbkZ4mGxpKy7aHee5ktdLke5u70zKxt7IZ4UtMHY3kwoILAaTLubXj6"/>
+<div class="absolute top-4 left-4">
+<span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">Available</span>
+</div>
+</div>
+<div class="p-8 md:w-3/5 flex flex-col">
+<div class="flex justify-between items-start mb-6">
+<div>
+<p class="text-secondary font-bold text-[10px] uppercase tracking-widest mb-1">Premium Space</p>
+<h4 class="text-2xl font-headline font-black text-primary">The Obsidian Lounge</h4>
+<p class="text-sm text-slate-500 font-medium">Penthouse Level, Private Wing</p>
+</div>
+<div class="text-right">
+<p class="text-xs text-slate-400 font-bold uppercase">Rate</p>
+<p class="text-2xl font-headline font-black text-secondary">$120/hr</p>
+</div>
+</div>
+<p class="text-sm text-slate-600 mb-8 max-w-md leading-relaxed">
+                                    Our premier social room features a full designer kitchen, media center, and fireplace. Perfect for private events and networking gatherings.
+                                </p>
+<div class="flex gap-6 mb-8">
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-400 font-bold uppercase">Capacity</span>
+<span class="text-sm font-bold text-primary">80 Guests</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-400 font-bold uppercase">Booking</span>
+<span class="text-sm font-bold text-primary">48hr Advance</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-400 font-bold uppercase">Cleaning</span>
+<span class="text-sm font-bold text-primary">Included</span>
+</div>
+</div>
+<div class="mt-auto flex gap-4">
+<button class="flex-1 py-3 bg-surface-container-high text-primary rounded-xl font-headline font-bold text-sm hover:bg-surface-container-highest transition-colors">Manage Rules &amp; Policies</button>
+<button class="px-8 py-3 bg-primary text-white rounded-xl font-headline font-bold text-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" data-icon="event_available">event_available</span>
+                                        View Calendar
+                                    </button>
+</div>
+</div>
+</div>
+</article>
+<!-- Add New Space Card -->
+<article class="group bg-surface-container border-2 border-dashed border-outline-variant/30 rounded-xl flex flex-col items-center justify-center p-8 text-center hover:border-secondary/40 transition-colors">
+<div class="h-16 w-16 rounded-full bg-white flex items-center justify-center text-secondary mb-4 shadow-sm group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-3xl" data-icon="add">add</span>
+</div>
+<h4 class="text-lg font-headline font-bold text-primary">Add New Space</h4>
+<p class="text-sm text-slate-500 mt-2 max-w-[200px]">Define a new area and set booking parameters for residents.</p>
+<button class="mt-6 px-6 py-2 bg-white text-primary rounded-lg font-headline font-bold text-xs shadow-sm hover:shadow-md transition-all">Configure Space</button>
+</article>
+</div>
+</div>
+<!-- Spacing for Bottom Bar -->
+<div class="h-32 md:hidden"></div>
+</main>
+</div>
+<!-- Bottom Navigation (Mobile) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-6 pb-8 pt-4 bg-white/80 dark:bg-[#000f22]/80 backdrop-blur-xl shadow-[0_-8px_24px_rgba(11,28,48,0.06)] rounded-t-3xl">
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-manrope text-[10px] font-bold uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#006c49] bg-[#6cf8bb]/10 rounded-2xl px-4 py-1" href="#">
+<span class="material-symbols-outlined" data-icon="apps">apps</span>
+<span class="font-manrope text-[10px] font-bold uppercase tracking-widest mt-1">Spaces</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="event_available">event_available</span>
+<span class="font-manrope text-[10px] font-bold uppercase tracking-widest mt-1">Bookings</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-manrope text-[10px] font-bold uppercase tracking-widest mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

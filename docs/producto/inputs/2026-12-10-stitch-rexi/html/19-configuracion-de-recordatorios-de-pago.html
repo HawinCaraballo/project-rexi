@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Configuración de Recordatorios de Pago - RexiApp</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-tint": "#49607e",
+                    "surface-container": "#e5eeff",
+                    "surface-dim": "#cbdbf5",
+                    "surface-container-high": "#dce9ff",
+                    "background": "#f8f9ff",
+                    "tertiary-container": "#381d00",
+                    "on-error": "#ffffff",
+                    "primary-container": "#0a2540",
+                    "tertiary-fixed-dim": "#eebd90",
+                    "on-error-container": "#93000a",
+                    "secondary-fixed-dim": "#4edea3",
+                    "on-tertiary-fixed-variant": "#613f1c",
+                    "surface-container-highest": "#d3e4fe",
+                    "on-tertiary-container": "#ae835a",
+                    "primary-fixed": "#d2e4ff",
+                    "inverse-surface": "#213145",
+                    "primary": "#000f22",
+                    "on-secondary-container": "#00714d",
+                    "error-container": "#ffdad6",
+                    "surface-container-lowest": "#ffffff",
+                    "error": "#ba1a1a",
+                    "tertiary-fixed": "#ffdcbe",
+                    "on-secondary-fixed": "#002113",
+                    "surface": "#f8f9ff",
+                    "outline": "#74777e",
+                    "secondary": "#006c49",
+                    "on-primary-container": "#768dad",
+                    "on-secondary-fixed-variant": "#005236",
+                    "surface-bright": "#f8f9ff",
+                    "on-secondary": "#ffffff",
+                    "surface-container-low": "#eff4ff",
+                    "outline-variant": "#c4c6ce",
+                    "on-background": "#0b1c30",
+                    "inverse-on-surface": "#eaf1ff",
+                    "on-surface-variant": "#43474d",
+                    "on-primary-fixed": "#001c37",
+                    "on-tertiary": "#ffffff",
+                    "inverse-primary": "#b0c8eb",
+                    "tertiary": "#1a0b00",
+                    "on-tertiary-fixed": "#2d1600",
+                    "on-surface": "#0b1c30",
+                    "on-primary-fixed-variant": "#314865",
+                    "surface-variant": "#d3e4fe",
+                    "secondary-fixed": "#6ffbbe",
+                    "secondary-container": "#6cf8bb",
+                    "primary-fixed-dim": "#b0c8eb",
+                    "on-primary": "#ffffff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+    </style>
+</head>
+<body class="bg-surface text-on-background min-h-screen flex">
+<!-- Sidebar (Shared Component JSON Mapping) -->
+<aside class="flex flex-col h-full sticky top-0 bg-[#f8f9ff] dark:bg-[#000f22] h-screen w-64 border-r-0 font-['Inter'] font-medium text-sm text-[#000f22] dark:text-white shrink-0">
+<div class="p-8">
+<div class="flex items-center gap-3 mb-8">
+<div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white" data-icon="concierge_services">concierge</span>
+</div>
+<div>
+<div class="text-lg font-bold text-[#000f22] dark:text-white">Payment Portal</div>
+<div class="text-[10px] uppercase tracking-widest text-slate-500">Automated Reminders</div>
+</div>
+</div>
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 bg-white dark:bg-[#0a2540] text-[#006c49] dark:text-[#6cf8bb] rounded-l-xl shadow-sm hover:translate-x-1 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="bolt">bolt</span>
+<span>Automations</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:translate-x-1 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="description">description</span>
+<span>Templates</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:translate-x-1 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="history_edu">history_edu</span>
+<span>Delivery Logs</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:translate-x-1 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="person_off">person_off</span>
+<span>Exclusion List</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:translate-x-1 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="settings_applications">settings_applications</span>
+<span>Global Settings</span>
+</a>
+</nav>
+</div>
+<div class="mt-auto p-8">
+<button class="w-full py-4 bg-primary text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+                Create Template
+            </button>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col">
+<!-- TopAppBar (Shared Component JSON Mapping) -->
+<header class="bg-slate-50 dark:bg-[#000f22] sticky top-0 z-50">
+<div class="flex justify-between items-center w-full px-8 py-4 max-w-screen-2xl mx-auto">
+<div class="flex items-center gap-8">
+<span class="text-xl font-extrabold text-[#000f22] dark:text-white tracking-tighter">Residential Concierge</span>
+<nav class="hidden md:flex items-center gap-6 font-['Manrope'] font-bold text-sm tracking-tight">
+<a class="text-slate-500 dark:text-slate-400 hover:text-[#000f22] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">Dashboard</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-[#000f22] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">Properties</a>
+<a class="text-[#006c49] dark:text-[#6cf8bb] border-b-2 border-[#006c49] pb-1" href="#">Payments</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-[#000f22] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">Residents</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-[#000f22] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" href="#">Reports</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-colors">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-surface-container">
+<img class="w-full h-full object-cover" data-alt="professional male portrait in business attire looking confident against a clean grey studio background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXMrg_aKvxu_0HHVqS0wSpJbRrwg_8L6WcBxzm7ZxK2o2F6Sb1Bq0pPSbRmxQGnZTLvHlSKL6iG7gCqzVJbUGqS_L-Tm-9LT6Q_1h1aYRF8TcfY0EcIh1aHcURaRUcLnGn2DO2uhZHb5E48THdDRwfjfyvLy7sPmNXpk2y1IZsgsbacJGK6aNeLIGhMON00CaSBysvW-3uBwloKc0x7ugqai3Fqa90JXUCZHo3ad82FKBWksmeOwW6WAOEwN0pP3rQ-XeZyndn9zUb"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Content Canvas -->
+<div class="p-8 max-w-screen-2xl mx-auto w-full">
+<div class="mb-10">
+<h1 class="text-4xl font-extrabold text-primary tracking-tight mb-2">Configuración de Recordatorios de Pago</h1>
+<p class="text-on-surface-variant font-medium">Gestiona la automatización de cobranza para la administración de RexiApp.</p>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-6">
+<!-- Left Column: Settings -->
+<div class="col-span-12 lg:col-span-8 space-y-6">
+<!-- Section: Canales & Programación -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Notification Channels -->
+<section class="bg-surface-container-low p-6 rounded-xl">
+<div class="flex items-center gap-2 mb-6">
+<span class="material-symbols-outlined text-secondary" data-icon="hub">hub</span>
+<h2 class="text-lg font-bold text-primary">Canales de Notificación</h2>
+</div>
+<div class="space-y-4">
+<label class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="mail">mail</span>
+<span class="font-medium">Correo Electrónico</span>
+</div>
+<input checked="" class="w-10 h-5 rounded-full bg-secondary border-none focus:ring-0 checked:bg-secondary" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="sms">sms</span>
+<span class="font-medium">SMS</span>
+</div>
+<input class="w-10 h-5 rounded-full bg-outline-variant border-none focus:ring-0" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="chat">chat</span>
+<span class="font-medium">WhatsApp</span>
+</div>
+<input checked="" class="w-10 h-5 rounded-full bg-secondary border-none focus:ring-0 checked:bg-secondary" type="checkbox"/>
+</label>
+</div>
+</section>
+<!-- Scheduling -->
+<section class="bg-surface-container-low p-6 rounded-xl">
+<div class="flex items-center gap-2 mb-6">
+<span class="material-symbols-outlined text-secondary" data-icon="calendar_month">calendar_month</span>
+<h2 class="text-lg font-bold text-primary">Programación</h2>
+</div>
+<div class="space-y-3">
+<div class="flex items-center gap-3 p-3 bg-surface-container-lowest rounded-lg">
+<span class="material-symbols-outlined text-secondary" data-icon="alarm_on">alarm_on</span>
+<span class="text-sm font-medium">5 días antes del vencimiento</span>
+</div>
+<div class="flex items-center gap-3 p-3 bg-surface-container-lowest rounded-lg">
+<span class="material-symbols-outlined text-secondary" data-icon="today">today</span>
+<span class="text-sm font-medium">En el día de vencimiento</span>
+</div>
+<div class="flex items-center gap-3 p-3 border-2 border-dashed border-outline-variant rounded-lg justify-center text-on-surface-variant cursor-pointer hover:bg-white transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+<span class="text-xs font-bold uppercase tracking-wider">Añadir recordatorio</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Message Templates -->
+<section class="bg-surface-container-low p-8 rounded-xl relative overflow-hidden">
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" data-icon="auto_stories">auto_stories</span>
+<h2 class="text-lg font-bold text-primary">Plantillas de Mensaje</h2>
+</div>
+<div class="flex gap-2">
+<span class="px-3 py-1 bg-tertiary-fixed text-on-tertiary-fixed text-[10px] font-bold uppercase rounded-full">Email</span>
+<span class="px-3 py-1 bg-surface-container-high text-on-surface-variant text-[10px] font-bold uppercase rounded-full">WhatsApp</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-6 border-b-2 border-secondary">
+<div class="flex flex-wrap gap-2 mb-4">
+<button class="px-2 py-1 text-[10px] font-bold bg-surface-container text-primary rounded border border-surface-dim hover:bg-primary hover:text-white transition-colors">[Nombre_Residente]</button>
+<button class="px-2 py-1 text-[10px] font-bold bg-surface-container text-primary rounded border border-surface-dim hover:bg-primary hover:text-white transition-colors">[Monto_Deuda]</button>
+<button class="px-2 py-1 text-[10px] font-bold bg-surface-container text-primary rounded border border-surface-dim hover:bg-primary hover:text-white transition-colors">[Fecha_Vencimiento]</button>
+<button class="px-2 py-1 text-[10px] font-bold bg-surface-container text-primary rounded border border-surface-dim hover:bg-primary hover:text-white transition-colors">[Enlace_Pago]</button>
+</div>
+<textarea class="w-full h-40 border-none focus:ring-0 font-['Inter'] text-sm leading-relaxed text-on-surface p-0" placeholder="Escribe el mensaje aquí...">Estimado/a [Nombre_Residente],
+
+Le recordamos que el pago de su administración por un valor de [Monto_Deuda] vence el próximo [Fecha_Vencimiento].
+
+Puede realizar su pago en línea a través del siguiente enlace: [Enlace_Pago]
+
+Atentamente,
+Administración RexiApp.</textarea>
+</div>
+</section>
+<!-- Action Buttons -->
+<div class="flex items-center justify-end gap-4 mt-8">
+<button class="px-8 py-4 rounded-xl border border-outline-variant font-bold text-primary hover:bg-surface-container transition-colors">
+                            Previsualizar
+                        </button>
+<button class="px-10 py-4 rounded-xl bg-gradient-to-r from-primary to-primary-container text-white font-extrabold shadow-lg hover:shadow-primary/20 transition-all active:scale-95">
+                            Guardar Configuración
+                        </button>
+</div>
+</div>
+<!-- Right Column: Sidebar Tasks/Logs -->
+<div class="col-span-12 lg:col-span-4 space-y-6">
+<!-- Exclusions Card -->
+<section class="bg-surface-container-low p-6 rounded-xl">
+<div class="flex items-center gap-2 mb-6">
+<span class="material-symbols-outlined text-secondary" data-icon="block">block</span>
+<h2 class="text-lg font-bold text-primary">Exclusiones</h2>
+</div>
+<div class="space-y-4">
+<div class="p-3 bg-white rounded-lg flex items-center justify-between group">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-on-tertiary-fixed text-sm" data-icon="apartment">apartment</span>
+</div>
+<div>
+<p class="text-sm font-bold text-primary leading-none">Torre A</p>
+<p class="text-[10px] text-on-surface-variant">Exceptuado por mantenimiento</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-error opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-sm" data-icon="delete">delete</span>
+</button>
+</div>
+<div class="p-3 bg-white rounded-lg flex items-center justify-between group">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-on-tertiary-fixed text-sm" data-icon="person">person</span>
+</div>
+<div>
+<p class="text-sm font-bold text-primary leading-none">Carlos Ruiz</p>
+<p class="text-[10px] text-on-surface-variant">Acuerdo de pago activo</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-error opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-sm" data-icon="delete">delete</span>
+</button>
+</div>
+<button class="w-full py-3 border-2 border-dashed border-outline-variant rounded-lg text-xs font-bold text-secondary uppercase hover:bg-white transition-colors">
+                                Gestionar Exclusiones
+                            </button>
+</div>
+</section>
+<!-- Logs/History (Editorial approach) -->
+<section class="bg-primary text-white p-6 rounded-xl">
+<div class="flex items-center justify-between mb-6">
+<h2 class="text-lg font-bold">Logs de Envío</h2>
+<span class="material-symbols-outlined opacity-50" data-icon="monitoring">monitoring</span>
+</div>
+<div class="space-y-6">
+<div class="relative pl-6 before:absolute before:left-0 before:top-1 before:w-1 before:h-full before:bg-secondary-container">
+<div class="flex justify-between items-start mb-1">
+<p class="text-xs font-bold text-secondary-container uppercase tracking-widest">Hoy, 09:00 AM</p>
+<span class="px-2 py-0.5 bg-secondary text-[8px] font-black rounded uppercase">Éxito</span>
+</div>
+<p class="text-sm font-medium">Batch #82 - Recordatorio 5 días antes</p>
+<p class="text-xs text-on-primary-container">142 correos, 122 WhatsApp</p>
+</div>
+<div class="relative pl-6 before:absolute before:left-0 before:top-1 before:w-1 before:h-full before:bg-white/10">
+<div class="flex justify-between items-start mb-1">
+<p class="text-xs font-bold text-white/50 uppercase tracking-widest">Ayer, 09:05 AM</p>
+<span class="px-2 py-0.5 bg-secondary text-[8px] font-black rounded uppercase">Éxito</span>
+</div>
+<p class="text-sm font-medium">Batch #81 - Día de vencimiento</p>
+<p class="text-xs text-on-primary-container">88 correos enviados</p>
+</div>
+<div class="relative pl-6 before:absolute before:left-0 before:top-1 before:w-1 before:h-full before:bg-white/10">
+<div class="flex justify-between items-start mb-1">
+<p class="text-xs font-bold text-white/50 uppercase tracking-widest">12 Oct, 09:00 AM</p>
+<span class="px-2 py-0.5 bg-error text-[8px] font-black rounded uppercase">Error</span>
+</div>
+<p class="text-sm font-medium">Batch #80 - Recordatorio post-vencimiento</p>
+<p class="text-xs text-on-primary-container">Error de conexión API WhatsApp</p>
+</div>
+</div>
+<button class="w-full mt-8 py-3 bg-white/5 hover:bg-white/10 rounded-lg text-xs font-bold tracking-widest uppercase transition-colors">
+                            Ver historial completo
+                        </button>
+</section>
+</div>
+</div>
+</div>
+<!-- Notification Banner / Glassmorphism -->
+<div class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-surface-container-lowest/80 backdrop-blur-xl border border-outline-variant/20 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-6 z-[60] max-w-md w-full">
+<div class="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<div>
+<h4 class="text-sm font-bold text-primary">Sugerencia del Curador</h4>
+<p class="text-xs text-on-surface-variant">Hemos notado que el canal SMS tiene baja tasa de apertura. ¿Deseas priorizar WhatsApp?</p>
+</div>
+<button class="text-secondary font-black text-xs uppercase hover:underline">Optimizar</button>
+</div>
+</main>
+</body></html>

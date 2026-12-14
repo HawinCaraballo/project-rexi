@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RexiApp - Resident Login</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed": "#6ffbbe",
+                      "surface-container-low": "#eff4ff",
+                      "surface-dim": "#cbdbf5",
+                      "primary-fixed": "#d2e4ff",
+                      "on-background": "#0b1c30",
+                      "surface-bright": "#f8f9ff",
+                      "surface-tint": "#49607e",
+                      "inverse-on-surface": "#eaf1ff",
+                      "background": "#f8f9ff",
+                      "secondary-container": "#6cf8bb",
+                      "on-tertiary-fixed-variant": "#613f1c",
+                      "on-primary-container": "#768dad",
+                      "surface-container-high": "#dce9ff",
+                      "error": "#ba1a1a",
+                      "on-tertiary-container": "#ae835a",
+                      "inverse-primary": "#b0c8eb",
+                      "outline-variant": "#c4c6ce",
+                      "primary-container": "#0a2540",
+                      "on-secondary-fixed-variant": "#005236",
+                      "tertiary-container": "#381d00",
+                      "on-secondary-fixed": "#002113",
+                      "on-secondary": "#ffffff",
+                      "tertiary-fixed": "#ffdcbe",
+                      "on-error": "#ffffff",
+                      "surface-container-lowest": "#ffffff",
+                      "primary-fixed-dim": "#b0c8eb",
+                      "primary": "#000f22",
+                      "inverse-surface": "#213145",
+                      "on-tertiary": "#ffffff",
+                      "surface": "#f8f9ff",
+                      "secondary": "#006c49",
+                      "surface-variant": "#d3e4fe",
+                      "on-tertiary-fixed": "#2d1600",
+                      "on-error-container": "#93000a",
+                      "on-surface-variant": "#43474d",
+                      "on-primary-fixed-variant": "#314865",
+                      "surface-container-highest": "#d3e4fe",
+                      "on-surface": "#0b1c30",
+                      "outline": "#74777e",
+                      "secondary-fixed-dim": "#4edea3",
+                      "error-container": "#ffdad6",
+                      "tertiary-fixed-dim": "#eebd90",
+                      "surface-container": "#e5eeff",
+                      "on-primary-fixed": "#001c37",
+                      "tertiary": "#1a0b00",
+                      "on-primary": "#ffffff",
+                      "on-secondary-container": "#00714d"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "fontFamily": {
+                      "headline": ["Manrope"],
+                      "body": ["Inter"],
+                      "label": ["Inter"]
+              }
+            },
+          },
+        }
+      </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .bg-login-pattern {
+            background: linear-gradient(rgba(0, 15, 34, 0.85), rgba(0, 15, 34, 0.95)), url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+      </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-primary min-h-screen flex items-center justify-center p-6 font-body text-on-surface">
+<div class="fixed inset-0 z-0 bg-login-pattern" data-alt="Dark dramatic silhouette of a modern high-rise glass building against a twilight sky with elegant architectural lighting and deep shadows"></div>
+<main class="relative z-10 w-full max-w-sm flex flex-col items-center">
+<div class="mb-12 text-center">
+<h1 class="font-headline font-extrabold text-white text-4xl tracking-tight mb-2">RexiApp</h1>
+<p class="text-surface-container-high/60 font-medium tracking-wide uppercase text-xs">The Digital Curator</p>
+</div>
+<div class="w-full bg-surface-container-lowest/80 backdrop-blur-xl rounded-[2rem] p-8 shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+<div class="mb-8">
+<h2 class="font-headline font-bold text-primary text-2xl mb-1">Welcome Back</h2>
+<p class="text-on-surface-variant text-sm">Sign in to your residence portal</p>
+</div>
+<form class="space-y-6">
+<div class="space-y-2">
+<label class="block text-xs font-bold text-primary tracking-wider uppercase px-1" for="email">Email Address</label>
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-outline">
+<span class="material-symbols-outlined text-[20px]">mail</span>
+</div>
+<input class="w-full bg-surface-container-low border-none rounded-xl py-4 pl-12 pr-4 text-primary font-medium focus:ring-0 focus:bg-white transition-all duration-300 placeholder:text-outline-variant" id="email" placeholder="alexander.vance@gmail.com" type="email"/>
+<div class="absolute bottom-0 left-0 w-0 h-0.5 bg-secondary group-focus-within:w-full transition-all duration-500"></div>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between items-center px-1">
+<label class="text-xs font-bold text-primary tracking-wider uppercase" for="password">Password</label>
+<a class="text-[10px] font-bold text-secondary uppercase hover:opacity-80 transition-opacity" href="#">Forgot?</a>
+</div>
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-outline">
+<span class="material-symbols-outlined text-[20px]">lock</span>
+</div>
+<input class="w-full bg-surface-container-low border-none rounded-xl py-4 pl-12 pr-4 text-primary font-medium focus:ring-0 focus:bg-white transition-all duration-300 placeholder:text-outline-variant" id="password" placeholder="••••••••••••" type="password"/>
+<div class="absolute bottom-0 left-0 w-0 h-0.5 bg-secondary group-focus-within:w-full transition-all duration-500"></div>
+</div>
+</div>
+<div class="pt-2">
+<button class="w-full bg-gradient-to-r from-primary to-primary-container text-on-primary py-4 rounded-xl font-bold text-sm shadow-lg shadow-primary/20 active:scale-[0.98] transition-all duration-200" type="submit">
+                        Sign In
+                    </button>
+</div>
+</form>
+<div class="mt-10 pt-6 border-t border-outline-variant/10 flex flex-col items-center space-y-4">
+<p class="text-on-surface-variant text-xs text-center leading-relaxed">
+                    Experiencing access issues? <br/>
+<a class="text-secondary font-bold inline-flex items-center mt-2 group" href="#">
+                        Contact Administrator
+                        <span class="material-symbols-outlined text-[16px] ml-1 group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</a>
+</p>
+</div>
+</div>
+<div class="mt-8 flex items-center space-x-6">
+<div class="flex items-center text-white/40 space-x-2">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+<span class="text-[10px] font-semibold uppercase tracking-widest">Secure Portal</span>
+</div>
+<div class="w-px h-3 bg-white/20"></div>
+<div class="flex items-center text-white/40 space-x-2">
+<span class="material-symbols-outlined text-[18px]">domain</span>
+<span class="text-[10px] font-semibold uppercase tracking-widest">The Grand Reserve</span>
+</div>
+</div>
+</main>
+<div class="fixed bottom-0 w-full p-4 pointer-events-none">
+<div class="max-w-sm mx-auto flex justify-between items-center opacity-20">
+<div class="h-[2px] w-12 bg-white rounded-full"></div>
+<div class="h-[2px] w-12 bg-white rounded-full"></div>
+</div>
+</div>
+</body></html>

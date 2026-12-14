@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rexi, tokens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#0a2540;--primary-strong:#000f22;--primary-tint:#e5eeff;--on-primary:#fff;
+  --secondary:#006c49;--secondary-tint:#dff5ea;--on-secondary-tint:#005236;
+  --tertiary:#8a5a2b;--tertiary-tint:#ffe9d6;--on-tertiary-tint:#613f1c;
+  --danger:#ba1a1a;--danger-tint:#ffe5e2;--on-danger-tint:#93000a;
+  --canvas:#f8f9ff;--surface:#fff;--surface-subtle:#f1f4fa;--divider:#e1e6ef;--border-control:#7d8594;
+  --text:#0b1c30;--text-2:#43474d;--text-3:#5f6670;
+  --r-sm:4px;--r-md:8px;--r-lg:12px;
+  --shadow:0 2px 4px #0b1c300f,0 12px 24px #0b1c3014;
+  --display:'Manrope',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--canvas);color:var(--text);font:400 16px/1.5 var(--body);padding:48px}
+h1{font:700 32px/1.2 var(--display);margin-bottom:8px}
+h2{font:600 20px/1.2 var(--display);margin:48px 0 16px}
+h3{font:600 16px/1.2 var(--display);margin:24px 0 12px;color:var(--text-2)}
+p.lead{color:var(--text-2);max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px}
+.sw{background:var(--surface);border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--divider)}
+.sw div{height:64px}
+.sw span{display:block;padding:8px 12px;font-size:12px;color:var(--text-2)}
+.sw b{display:block;font:500 14px var(--body);color:var(--text)}
+.type div{display:flex;gap:24px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--divider)}
+.type small{width:96px;color:var(--text-3);font-size:12px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border-radius:var(--r-lg);padding:24px;border:1px solid var(--divider)}
+.btn{font:600 14px var(--body);height:44px;padding:0 16px;border-radius:var(--r-md);border:1px solid transparent;cursor:pointer}
+.btn.primary{background:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:var(--primary-strong)}
+.btn.secondary{background:var(--surface);color:var(--primary);border-color:var(--border-control)}
+.btn.ghost{background:none;color:var(--primary)}
+.btn.danger{background:none;color:var(--danger);border-color:var(--danger)}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+label{display:block;font:500 14px var(--body);margin-bottom:4px}
+input{font:400 16px var(--body);height:44px;width:280px;padding:0 12px;border:1px solid var(--border-control);border-radius:var(--r-md);color:var(--text)}
+input:focus{outline:2px solid var(--primary);outline-offset:2px}
+.help{font-size:12px;color:var(--text-3);margin-top:4px}
+.tag{font:500 12px var(--body);padding:4px 8px;border-radius:var(--r-sm)}
+.warn{background:var(--tertiary-tint);color:var(--on-tertiary-tint)}
+.err{background:var(--danger-tint);color:var(--on-danger-tint)}
+.plain{color:var(--text-2);font-size:14px}
+.guard{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:880px}
+.res{border-radius:var(--r-lg);padding:24px;color:#fff}
+.res.yes{background:var(--secondary)}.res.no{background:var(--danger)}
+.res strong{display:block;font:700 40px/1.2 var(--display)}
+.res p{margin:8px 0 16px;font-size:16px}
+.res button{height:56px;width:100%;border:0;border-radius:var(--r-md);font:600 16px var(--body);background:#fff;color:var(--text)}
+table{border-collapse:collapse;width:100%;max-width:880px;background:var(--surface);border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--divider)}
+th{font:500 12px var(--body);color:var(--text-2);text-align:left;padding:12px 16px;background:var(--surface-subtle)}
+td{padding:12px 16px;border-top:1px solid var(--divider);font-size:14px}
+td.num{font-variant-numeric:tabular-nums;text-align:right}
+.toast{display:inline-flex;gap:16px;align-items:center;background:var(--text);color:#fff;padding:12px 16px;border-radius:var(--r-md);box-shadow:var(--shadow);font-size:14px}
+.toast button{background:none;border:0;color:#fff;text-decoration:underline;font:600 14px var(--body);cursor:pointer}
+.offline{background:var(--tertiary-tint);color:var(--on-tertiary-tint);padding:12px 16px;border-radius:var(--r-md);font-size:14px;max-width:880px}
+.note{font-size:12px;color:var(--text-3);margin-top:8px}
+ul.rules{max-width:720px;padding-left:20px;color:var(--text-2)}
+ul.rules li{margin:4px 0}
+</style>
+</head>
+<body>
+<h1>Rexi, tokens</h1>
+<p class="lead">Base Stitch depurada con azul noche y esmeralda, Manrope en títulos e Inter en texto. El color señala, no decora: todo lo demás es neutro.</p>
+
+<h2>Color</h2>
+<h3>Tres colores y una señal de error</h3>
+<div class="grid">
+  <div class="sw"><div style="background:#0a2540"></div><span><b>Principal</b>#0a2540<br>marca y acción principal</span></div>
+  <div class="sw"><div style="background:#006c49"></div><span><b>Secundario</b>#006c49<br>pagado y autorizado</span></div>
+  <div class="sw"><div style="background:#8a5a2b"></div><span><b>Terciario</b>#8a5a2b<br>advertencias</span></div>
+  <div class="sw"><div style="background:#ba1a1a"></div><span><b>Error</b>#ba1a1a<br>solo como señal</span></div>
+</div>
+<h3>Neutros</h3>
+<div class="grid">
+  <div class="sw"><div style="background:#f8f9ff"></div><span><b>Lienzo</b>#f8f9ff</span></div>
+  <div class="sw"><div style="background:#f1f4fa"></div><span><b>Superficie suave</b>#f1f4fa</span></div>
+  <div class="sw"><div style="background:#e6ebf3"></div><span><b>Hover</b>#e6ebf3</span></div>
+  <div class="sw"><div style="background:#e1e6ef"></div><span><b>Divisor</b>#e1e6ef</span></div>
+  <div class="sw"><div style="background:#7d8594"></div><span><b>Borde de control</b>#7d8594<br>3,7:1</span></div>
+  <div class="sw"><div style="background:#5f6670"></div><span><b>Texto terciario</b>#5f6670<br>5,8:1</span></div>
+  <div class="sw"><div style="background:#43474d"></div><span><b>Texto secundario</b>#43474d<br>8,9:1</span></div>
+  <div class="sw"><div style="background:#0b1c30"></div><span><b>Texto</b>#0b1c30<br>16,3:1</span></div>
+</div>
+<ul class="rules" style="margin-top:16px">
+  <li>Un estado normal (pagado, activo, aprobado) va como texto, sin etiqueta.</li>
+  <li>Solo llevan color las excepciones que piden acción: en mora, en validación, por vencer.</li>
+  <li>Máximo una etiqueta de color por fila. Íconos de una sola familia, en color de texto, nunca dentro de cuadros de color.</li>
+</ul>
+
+<h2>Tipografía</h2>
+<div class="type">
+  <div><small>40 px<br>Manrope</small><span style="font:700 40px/1.2 var(--display)">Autorizado</span></div>
+  <div><small>32 px<br>Manrope</small><span style="font:700 32px/1.2 var(--display)">$ 1.450.000</span></div>
+  <div><small>24 px<br>Manrope</small><span style="font:600 24px/1.2 var(--display)">Cuotas de diciembre</span></div>
+  <div><small>20 px<br>Manrope</small><span style="font:600 20px/1.2 var(--display)">Torre 2</span></div>
+  <div><small>16 px<br>Inter</small><span>La cuota se genera con el coeficiente de cada unidad.</span></div>
+  <div><small>14 px<br>Inter</small><span style="font-size:14px">Último pago el 5 de diciembre</span></div>
+  <div><small>12 px<br>mínimo</small><span style="font-size:12px;color:var(--text-3)">Se actualizó hace 2 minutos</span></div>
+</div>
+
+<h2>Controles</h2>
+<div class="card">
+  <div class="row">
+    <button class="btn primary">Registrar pago</button>
+    <button class="btn secondary">Descargar recibo</button>
+    <button class="btn ghost">Ver historial</button>
+    <button class="btn danger">Anular pago</button>
+  </div>
+  <div style="margin-top:24px">
+    <label for="placa">Placa</label>
+    <input id="placa" value="ABC 123">
+    <p class="help">Escríbela sin guiones.</p>
+  </div>
+  <div class="row" style="margin-top:24px">
+    <span class="plain">Pagado</span>
+    <span class="tag warn">En validación</span>
+    <span class="tag err">En mora</span>
+  </div>
+</div>
+
+<h2>Resultado de portería (F5)</h2>
+<div class="guard">
+  <div class="res yes"><strong>Autorizado</strong><p>Visitante de la unidad 2-504, hasta las 18:00.</p><button>Registrar entrada</button></div>
+  <div class="res no"><strong>No autorizado</strong><p>El QR venció a las 14:00.</p><button>Llamar a la unidad</button></div>
+</div>
+<p class="note">Botones de 56 px de alto para uso con prisa.</p>
+
+<h2>Tabla</h2>
+<table>
+  <thead><tr><th>Unidad</th><th>Propietario</th><th>Estado</th><th style="text-align:right">Saldo</th></tr></thead>
+  <tbody>
+    <tr><td>1-101</td><td>Ana Pérez</td><td class="plain">Pagado</td><td class="num">$ 0</td></tr>
+    <tr><td>1-102</td><td>Luis Gómez</td><td><span class="tag warn">En validación</span></td><td class="num">$ 320.000</td></tr>
+    <tr><td>1-103</td><td>Carlos Díaz</td><td class="plain">Pagado</td><td class="num">$ 0</td></tr>
+    <tr><td>2-504</td><td>Marta Ruiz</td><td><span class="tag err">En mora</span></td><td class="num">$ 960.000</td></tr>
+  </tbody>
+</table>
+
+<h2>Avisos</h2>
+<div class="row">
+  <div class="toast">Entrada registrada: ABC 123. <button>Deshacer</button></div>
+</div>
+<div class="offline" style="margin-top:16px">Sin conexión. Estás usando los datos de las 14:32; las entradas se guardan y se envían al volver la conexión.</div>
+</body>
+</html>

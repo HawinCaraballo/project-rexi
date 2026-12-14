@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Reporte de Morosidad - The Residential Concierge</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;400;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary-container": "#381d00",
+                    "surface-container-high": "#dce9ff",
+                    "on-tertiary-container": "#ae835a",
+                    "on-secondary-fixed": "#002113",
+                    "secondary-fixed": "#6ffbbe",
+                    "inverse-primary": "#b0c8eb",
+                    "surface": "#f8f9ff",
+                    "tertiary-fixed": "#ffdcbe",
+                    "primary-fixed": "#d2e4ff",
+                    "tertiary-fixed-dim": "#eebd90",
+                    "secondary-fixed-dim": "#4edea3",
+                    "on-tertiary": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "on-primary-fixed-variant": "#314865",
+                    "on-surface-variant": "#43474d",
+                    "surface-container": "#e5eeff",
+                    "surface-container-low": "#eff4ff",
+                    "secondary": "#006c49",
+                    "on-secondary-container": "#00714d",
+                    "surface-container-highest": "#d3e4fe",
+                    "on-error": "#ffffff",
+                    "secondary-container": "#6cf8bb",
+                    "surface-tint": "#49607e",
+                    "surface-bright": "#f8f9ff",
+                    "on-secondary": "#ffffff",
+                    "on-secondary-fixed-variant": "#005236",
+                    "on-primary-container": "#768dad",
+                    "primary": "#000f22",
+                    "on-tertiary-fixed-variant": "#613f1c",
+                    "on-surface": "#0b1c30",
+                    "primary-container": "#0a2540",
+                    "on-primary-fixed": "#001c37",
+                    "primary-fixed-dim": "#b0c8eb",
+                    "surface-container-lowest": "#ffffff",
+                    "tertiary": "#1a0b00",
+                    "surface-dim": "#cbdbf5",
+                    "on-tertiary-fixed": "#2d1600",
+                    "outline-variant": "#c4c6ce",
+                    "error-container": "#ffdad6",
+                    "background": "#f8f9ff",
+                    "on-primary": "#ffffff",
+                    "surface-variant": "#d3e4fe",
+                    "outline": "#74777e",
+                    "on-background": "#0b1c30",
+                    "inverse-surface": "#213145",
+                    "inverse-on-surface": "#eaf1ff",
+                    "error": "#ba1a1a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .font-headline { font-family: 'Manrope', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface">
+<div class="flex min-h-screen">
+<!-- Sidebar Navigation (SideNavBar Anchor) -->
+<aside class="flex flex-col h-screen sticky top-0 p-4 gap-4 bg-slate-100 dark:bg-slate-950 w-64 border-r-0 font-manrope text-sm font-medium">
+<div class="mb-6 px-2">
+<span class="text-lg font-black text-slate-900 dark:text-white uppercase tracking-widest">THE CONCIERGE</span>
+<p class="text-[10px] text-slate-500 uppercase tracking-tighter">Tower A Management</p>
+</div>
+<nav class="flex-1 flex flex-col gap-1">
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="domain">domain</span>
+<span>Properties</span>
+</a>
+<!-- Active Tab: Delinquency -->
+<a class="flex items-center gap-3 px-4 py-3 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-sm rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="gavel" style="font-variation-settings: 'FILL' 1;">gavel</span>
+<span>Delinquency</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="build">build</span>
+<span>Maintenance</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all duration-200 ease-in-out rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="room_service">room_service</span>
+<span>Concierge</span>
+</a>
+</nav>
+<div class="mt-auto flex flex-col gap-1 border-t border-slate-200 dark:border-slate-800 pt-4">
+<button class="bg-primary text-on-primary py-3 rounded-xl font-bold mb-4 flex items-center justify-center gap-2 transition-transform active:scale-95">
+<span class="material-symbols-outlined text-sm" data-icon="analytics">analytics</span>
+                    Generate Report
+                </button>
+<a class="flex items-center gap-3 px-4 py-2 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+<span>Support</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 overflow-y-auto bg-surface">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-8 py-4 bg-slate-50 dark:bg-slate-900 tonal-shift">
+<div class="flex items-center gap-4">
+<div class="hidden md:flex items-center bg-surface-container-low px-4 py-2 rounded-full border-none">
+<span class="material-symbols-outlined text-on-surface-variant text-lg" data-icon="search">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm font-body ml-2 w-64" placeholder="Search units or residents..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="relative text-slate-500 hover:text-slate-900 transition-colors">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-secondary rounded-full"></span>
+</button>
+<div class="flex items-center gap-3 pl-6 border-l border-slate-200">
+<div class="text-right">
+<p class="text-xs font-bold text-primary">Admin Tower A</p>
+<p class="text-[10px] text-slate-500">Property Manager</p>
+</div>
+<div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Professional property manager portrait with a neutral background in high-end office attire" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAakIQOTPrJ28837mCzdSOsei6HEMs1nFQoyLJ0fgBt8DdDgTbhE2xIyW7CjIpg7EMHaTxln1A0VpMn55m87BWbRbQhhEkWM98UsFpCtDk92i2j2NJNfi_TszVe2ZEalXfCiE5zQluLCwSUmDZemMgUhgAjFhySXjMQbGwQ4lqq2kDEeEY3A9j6bf1Vw53384L4LgFKNNmIWInYyk-hlYDn-deWpHCTP-qgXqzX74XvKfKEDB5ah1oLnv2YTa_SHbB06Un66Yk_wDOQ"/>
+</div>
+</div>
+</div>
+</header>
+<div class="p-8 max-w-7xl mx-auto">
+<!-- Breadcrumbs -->
+<nav class="flex items-center gap-2 mb-4 text-xs font-medium text-on-surface-variant uppercase tracking-wider">
+<span>Reports</span>
+<span class="material-symbols-outlined text-xs" data-icon="chevron_right">chevron_right</span>
+<span class="text-secondary font-bold">Delinquency Report</span>
+</nav>
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10">
+<div>
+<h1 class="text-4xl font-extrabold text-primary tracking-tight mb-2">Reporte de Morosidad</h1>
+<p class="text-lg text-on-surface-variant font-light">The Emerald Heights Residence</p>
+</div>
+<div class="flex gap-3">
+<button class="flex items-center gap-2 px-6 py-3 bg-surface-container-lowest border border-outline-variant/20 rounded-xl text-primary font-bold shadow-sm hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined" data-icon="file_download">file_download</span>
+                            Export PDF
+                        </button>
+<button class="flex items-center gap-2 px-6 py-3 bg-primary text-on-primary rounded-xl font-bold shadow-xl shadow-primary/10 hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined" data-icon="table_view">table_view</span>
+                            Export Excel
+                        </button>
+</div>
+</div>
+<!-- Bento Grid Summary Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+<!-- Total Debt -->
+<div class="bg-primary-container p-8 rounded-xl flex flex-col justify-between min-h-[180px] relative overflow-hidden group">
+<div class="relative z-10">
+<p class="text-on-primary-container text-sm font-semibold uppercase tracking-widest mb-4">Monto Total en Mora</p>
+<h2 class="text-4xl font-bold text-white">$142,580.00</h2>
+</div>
+<div class="relative z-10 mt-4 flex items-center gap-2 text-secondary-fixed text-xs font-bold">
+<span class="material-symbols-outlined text-sm" data-icon="trending_up">trending_up</span>
+<span>+4.2% vs last month</span>
+</div>
+<!-- Abstract background element -->
+<div class="absolute -right-8 -bottom-8 w-40 h-40 bg-white/5 rounded-full blur-3xl group-hover:scale-110 transition-transform"></div>
+</div>
+<!-- Total Debtors -->
+<div class="bg-surface-container-lowest p-8 rounded-xl flex flex-col justify-between shadow-sm border border-outline-variant/10">
+<div>
+<p class="text-on-surface-variant text-sm font-semibold uppercase tracking-widest mb-4">Total Morosos</p>
+<h2 class="text-4xl font-bold text-primary">24 Units</h2>
+</div>
+<div class="mt-4 flex items-center gap-4">
+<div class="flex -space-x-3 overflow-hidden">
+<img alt="" class="inline-block h-8 w-8 rounded-full ring-2 ring-white" data-alt="Portrait of a female resident" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYXzRDPYG0fq72IdMRclrtoiAxsbSz0MMymE_S9UKZFi7mwPagy6JdcB9dVc71IQtM4Bb8zJVIYnxt4bEEQFEgNi_zO0HtM6vF7mXxXa6Dhc6V7-xda4YTbRFHuA5xoIaE9TTq0qdJB1cRWXfev2kLO4LggI6dIi9BRKq0Z5xO280Lau9J_U1-F_71pUL5XVtrf1R49Xn7P61nivpIRZSB26cj8KeV4Xc-O4oHnzJoo5l0_9_aCPjPtea74Nko37fCEwQpwSdT__iz"/>
+<img alt="" class="inline-block h-8 w-8 rounded-full ring-2 ring-white" data-alt="Portrait of a male resident" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-D-pfsvyQQFSVR_uDWD8qxfgMijgFIqYay4BzBKcqEq0g63WAn1eUi-9Z6fZPAKdt5UfyNg9DPlgKlOGVOJhUvZN-SCwl3skfGyBBVDC7ifp9STGiFyikEXUlVlUOX1C0qlsZoLxQa1MqPTtWJ0gf6imGddpgmuQQMAo4vVL9uhzyuFqWBrcnzgfNYi_3oOV4UBTh3g7wUYzHbZR1LOAfryY9rBjIqHDFUam4uRpmQ6PkrNMw08VXjOGDSD99qbAZF8I3VJlUUCe8"/>
+<img alt="" class="inline-block h-8 w-8 rounded-full ring-2 ring-white" data-alt="Portrait of a female business resident" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrJDVIqAzTJuDnDpnFgInGfKKsLEiJIpbHhDQ7Zs-3dQGoAXgBPC8UsPSVrl9zHy4Ka_Fm93SGA1B7cF0hjdpIQlNoWsH0IvQ8A1AYYmy1kiONcrO2IrD-GASA5eoCHkxYuoVgCqa9-ZUR3ESXIfUG0pyPyfz7xOwRtLqwQZ4gczjz9xMq6J4ugITpQhvK1Svsq7Brq5zJTNh_DxVpEn3hc09fpYClQNlXYzU1WjJp1TJbHQ2Q1SAIeP_Vvm90T4-J3DziD3NsZ_Rs"/>
+<div class="flex items-center justify-center h-8 w-8 rounded-full bg-surface-container-high text-[10px] font-bold text-primary ring-2 ring-white">+21</div>
+</div>
+<span class="text-xs text-on-surface-variant italic">8.5% of total units</span>
+</div>
+</div>
+<!-- Average Days -->
+<div class="bg-secondary-container p-8 rounded-xl flex flex-col justify-between">
+<div>
+<p class="text-on-secondary-container text-sm font-semibold uppercase tracking-widest mb-4">Promedio Días Mora</p>
+<h2 class="text-4xl font-bold text-on-secondary-fixed">42 Days</h2>
+</div>
+<div class="mt-4 flex items-center gap-2">
+<span class="px-3 py-1 bg-white/50 rounded-full text-[10px] font-black text-on-secondary-fixed-variant uppercase tracking-tighter">Status: Elevated</span>
+</div>
+</div>
+</div>
+<!-- Filters & Controls -->
+<div class="bg-surface-container-low p-6 rounded-xl mb-8 flex flex-wrap items-center gap-6">
+<div class="flex flex-col gap-1.5 flex-1 min-w-[200px]">
+<label class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest px-1">Torre</label>
+<select class="bg-surface-container-lowest border-none rounded-lg text-sm font-medium text-primary focus:ring-2 focus:ring-secondary/20">
+<option>All Towers</option>
+<option>Tower A</option>
+<option>Tower B</option>
+<option>Penthouse Block</option>
+</select>
+</div>
+<div class="flex flex-col gap-1.5 flex-1 min-w-[200px]">
+<label class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest px-1">Status</label>
+<select class="bg-surface-container-lowest border-none rounded-lg text-sm font-medium text-primary focus:ring-2 focus:ring-secondary/20">
+<option>All Status</option>
+<option>Normal (1-30 days)</option>
+<option>Critical (&gt;60 days)</option>
+</select>
+</div>
+<div class="flex flex-col gap-1.5 flex-[1.5] min-w-[250px]">
+<label class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest px-1">Month Range</label>
+<div class="flex items-center gap-2">
+<input class="bg-surface-container-lowest border-none rounded-lg text-xs font-medium text-primary w-full focus:ring-2 focus:ring-secondary/20" type="month" value="2023-10"/>
+<span class="text-on-surface-variant text-xs">to</span>
+<input class="bg-surface-container-lowest border-none rounded-lg text-xs font-medium text-primary w-full focus:ring-2 focus:ring-secondary/20" type="month" value="2024-03"/>
+</div>
+</div>
+<div class="pt-5">
+<button class="bg-secondary text-white p-3 rounded-lg hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined" data-icon="filter_list">filter_list</span>
+</button>
+</div>
+</div>
+<!-- Table Container -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden border border-outline-variant/10">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-high/30">
+<th class="px-6 py-5 text-[10px] font-black text-on-surface-variant uppercase tracking-widest">Unit ID</th>
+<th class="px-6 py-5 text-[10px] font-black text-on-surface-variant uppercase tracking-widest">Resident Name</th>
+<th class="px-6 py-5 text-[10px] font-black text-on-surface-variant uppercase tracking-widest text-center">Tower</th>
+<th class="px-6 py-5 text-[10px] font-black text-on-surface-variant uppercase tracking-widest text-center">Months Owed</th>
+<th class="px-6 py-5 text-[10px] font-black text-on-surface-variant uppercase tracking-widest">Deuda Total</th>
+<th class="px-6 py-5 text-[10px] font-black text-on-surface-variant uppercase tracking-widest">Último Pago</th>
+<th class="px-6 py-5 text-[10px] font-black text-on-surface-variant uppercase tracking-widest text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-5 text-sm font-bold text-primary">A-1204</td>
+<td class="px-6 py-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed flex items-center justify-center text-[10px] font-bold text-on-tertiary-fixed">JS</div>
+<span class="text-sm font-medium text-primary">Julianne Smith</span>
+</div>
+</td>
+<td class="px-6 py-5 text-sm text-on-surface-variant text-center">Tower A</td>
+<td class="px-6 py-5 text-center">
+<span class="px-3 py-1 bg-error-container text-on-error-container text-xs font-bold rounded-full">4 Months</span>
+</td>
+<td class="px-6 py-5 text-sm font-bold text-error">$12,400.00</td>
+<td class="px-6 py-5 text-sm text-on-surface-variant">Nov 12, 2023</td>
+<td class="px-6 py-5 text-right space-x-2">
+<button class="p-2 text-on-surface-variant hover:text-secondary hover:bg-secondary-container/30 rounded-lg transition-all" title="Send Notification">
+<span class="material-symbols-outlined text-xl" data-icon="forward_to_inbox">forward_to_inbox</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-all" title="View Statement">
+<span class="material-symbols-outlined text-xl" data-icon="receipt_long">receipt_long</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-5 text-sm font-bold text-primary">B-0402</td>
+<td class="px-6 py-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-[10px] font-bold text-on-primary-fixed">MW</div>
+<span class="text-sm font-medium text-primary">Marcus Wright</span>
+</div>
+</td>
+<td class="px-6 py-5 text-sm text-on-surface-variant text-center">Tower B</td>
+<td class="px-6 py-5 text-center">
+<span class="px-3 py-1 bg-secondary-container/50 text-on-secondary-container text-xs font-bold rounded-full">1 Month</span>
+</td>
+<td class="px-6 py-5 text-sm font-bold text-primary">$3,100.00</td>
+<td class="px-6 py-5 text-sm text-on-surface-variant">Feb 05, 2024</td>
+<td class="px-6 py-5 text-right space-x-2">
+<button class="p-2 text-on-surface-variant hover:text-secondary hover:bg-secondary-container/30 rounded-lg transition-all" title="Send Notification">
+<span class="material-symbols-outlined text-xl" data-icon="forward_to_inbox">forward_to_inbox</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-all" title="View Statement">
+<span class="material-symbols-outlined text-xl" data-icon="receipt_long">receipt_long</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-5 text-sm font-bold text-primary">A-2101</td>
+<td class="px-6 py-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-[10px] font-bold text-primary">EL</div>
+<span class="text-sm font-medium text-primary">Elena Lopez</span>
+</div>
+</td>
+<td class="px-6 py-5 text-sm text-on-surface-variant text-center">Tower A</td>
+<td class="px-6 py-5 text-center">
+<span class="px-3 py-1 bg-tertiary-fixed text-on-tertiary-fixed text-xs font-bold rounded-full">2 Months</span>
+</td>
+<td class="px-6 py-5 text-sm font-bold text-primary">$6,200.00</td>
+<td class="px-6 py-5 text-sm text-on-surface-variant">Jan 18, 2024</td>
+<td class="px-6 py-5 text-right space-x-2">
+<button class="p-2 text-on-surface-variant hover:text-secondary hover:bg-secondary-container/30 rounded-lg transition-all" title="Send Notification">
+<span class="material-symbols-outlined text-xl" data-icon="forward_to_inbox">forward_to_inbox</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-all" title="View Statement">
+<span class="material-symbols-outlined text-xl" data-icon="receipt_long">receipt_long</span>
+</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-5 text-sm font-bold text-primary">C-0808</td>
+<td class="px-6 py-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center text-[10px] font-bold text-white">RB</div>
+<span class="text-sm font-medium text-primary">Robert Brown</span>
+</div>
+</td>
+<td class="px-6 py-5 text-sm text-on-surface-variant text-center">Tower C</td>
+<td class="px-6 py-5 text-center">
+<span class="px-3 py-1 bg-error text-white text-xs font-bold rounded-full">6+ Months</span>
+</td>
+<td class="px-6 py-5 text-sm font-bold text-error">$18,600.00</td>
+<td class="px-6 py-5 text-sm text-on-surface-variant">Aug 30, 2023</td>
+<td class="px-6 py-5 text-right space-x-2">
+<button class="p-2 text-on-surface-variant hover:text-secondary hover:bg-secondary-container/30 rounded-lg transition-all" title="Send Notification">
+<span class="material-symbols-outlined text-xl" data-icon="forward_to_inbox">forward_to_inbox</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-lg transition-all" title="View Statement">
+<span class="material-symbols-outlined text-xl" data-icon="receipt_long">receipt_long</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Placeholder -->
+<div class="px-6 py-4 bg-surface-container-low/50 flex justify-between items-center border-t border-outline-variant/10">
+<span class="text-xs text-on-surface-variant">Showing 4 of 24 debtors</span>
+<div class="flex gap-2">
+<button class="p-1 rounded bg-white border border-outline-variant/20 text-primary opacity-50"><span class="material-symbols-outlined">chevron_left</span></button>
+<button class="w-8 h-8 rounded bg-primary text-white text-xs font-bold">1</button>
+<button class="w-8 h-8 rounded bg-white text-primary text-xs font-medium border border-outline-variant/20">2</button>
+<button class="w-8 h-8 rounded bg-white text-primary text-xs font-medium border border-outline-variant/20">3</button>
+<button class="p-1 rounded bg-white border border-outline-variant/20 text-primary"><span class="material-symbols-outlined">chevron_right</span></button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Mobile Bottom Navigation (Suppressed on large screens) -->
+<div class="md:hidden fixed bottom-0 left-0 right-0 bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)] flex justify-around p-4 z-50">
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-[10px]">Home</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-emerald-700">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">gavel</span>
+<span class="text-[10px]">Debt</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">domain</span>
+<span class="text-[10px]">Units</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px]">Profile</span>
+</button>
+</div>
+</body></html>

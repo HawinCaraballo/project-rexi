@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;400;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "secondary-fixed": "#6ffbbe",
+                    "inverse-primary": "#b0c8eb",
+                    "error-container": "#ffdad6",
+                    "surface-container-lowest": "#ffffff",
+                    "secondary-container": "#6cf8bb",
+                    "surface-dim": "#cbdbf5",
+                    "on-tertiary": "#ffffff",
+                    "on-tertiary-fixed": "#2d1600",
+                    "on-primary-container": "#768dad",
+                    "primary-fixed": "#d2e4ff",
+                    "surface-container-highest": "#d3e4fe",
+                    "tertiary-fixed-dim": "#eebd90",
+                    "on-surface": "#0b1c30",
+                    "outline": "#74777e",
+                    "on-error-container": "#93000a",
+                    "on-secondary-container": "#00714d",
+                    "inverse-on-surface": "#eaf1ff",
+                    "surface-variant": "#d3e4fe",
+                    "on-primary-fixed-variant": "#314865",
+                    "background": "#f8f9ff",
+                    "surface-container-low": "#eff4ff",
+                    "on-secondary-fixed": "#002113",
+                    "primary-fixed-dim": "#b0c8eb",
+                    "tertiary-container": "#381d00",
+                    "surface": "#f8f9ff",
+                    "secondary": "#006c49",
+                    "primary-container": "#0a2540",
+                    "on-surface-variant": "#43474d",
+                    "on-primary": "#ffffff",
+                    "outline-variant": "#c4c6ce",
+                    "tertiary": "#1a0b00",
+                    "on-secondary": "#ffffff",
+                    "tertiary-fixed": "#ffdcbe",
+                    "on-tertiary-fixed-variant": "#613f1c",
+                    "primary": "#000f22",
+                    "on-error": "#ffffff",
+                    "surface-tint": "#49607e",
+                    "secondary-fixed-dim": "#4edea3",
+                    "surface-container-high": "#dce9ff",
+                    "on-primary-fixed": "#001c37",
+                    "on-secondary-fixed-variant": "#005236",
+                    "surface-bright": "#f8f9ff",
+                    "on-tertiary-container": "#ae835a",
+                    "inverse-surface": "#213145",
+                    "error": "#ba1a1a",
+                    "on-background": "#0b1c30",
+                    "surface-container": "#e5eeff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f9ff; }
+        .font-manrope { font-family: 'Manrope', sans-serif; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface">
+<div class="flex min-h-screen">
+<!-- SideNavBar Shared Component -->
+<aside class="hidden md:flex flex-col h-screen w-64 bg-slate-100 dark:bg-slate-900 font-manrope text-sm p-4 space-y-2 sticky top-0 transition-all duration-300 ease-in-out">
+<div class="flex items-center space-x-3 mb-8 px-2">
+<div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-lg">domain</span>
+</div>
+<div>
+<h1 class="text-xl font-black text-slate-900 dark:text-white leading-none">RexiApp</h1>
+<p class="text-[10px] text-slate-500 uppercase tracking-widest mt-1">Residential Concierge</p>
+</div>
+</div>
+<nav class="space-y-1">
+<a class="flex items-center space-x-3 px-3 py-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-all" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center space-x-3 px-3 py-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-all" href="#">
+<span class="material-symbols-outlined">domain</span>
+<span>Properties</span>
+</a>
+<a class="flex items-center space-x-3 px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold rounded-lg shadow-sm" href="#">
+<span class="material-symbols-outlined">group</span>
+<span>Residents</span>
+</a>
+<a class="flex items-center space-x-3 px-3 py-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-all" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span>Financials</span>
+</a>
+<a class="flex items-center space-x-3 px-3 py-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-all" href="#">
+<span class="material-symbols-outlined">build</span>
+<span>Maintenance</span>
+</a>
+</nav>
+<div class="mt-auto pt-6 border-t border-slate-200 dark:border-slate-800">
+<a class="flex items-center space-x-3 px-3 py-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-all" href="#">
+<span class="material-symbols-outlined">help_outline</span>
+<span>Support</span>
+</a>
+<a class="flex items-center space-x-3 px-3 py-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-all" href="#">
+<span class="material-symbols-outlined">logout</span>
+<span>Logout</span>
+</a>
+</div>
+</aside>
+<main class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar Shared Component -->
+<header class="bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-xl flex justify-between items-center w-full px-8 h-16 sticky top-0 z-50 transition-colors">
+<div class="flex items-center gap-6">
+<div class="md:hidden text-2xl font-bold tracking-tight text-slate-900 dark:text-white">RexiApp</div>
+<div class="hidden md:flex items-center bg-surface-container rounded-full px-4 py-1.5 gap-2">
+<span class="material-symbols-outlined text-outline text-lg">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-64 text-on-surface-variant font-body" placeholder="Search residents or units..." type="text"/>
+</div>
+</div>
+<div class="flex items-center space-x-4">
+<button class="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<div class="flex items-center gap-3 pl-4 border-l border-slate-200 dark:border-slate-800">
+<img alt="Resident Profile Avatar" class="w-8 h-8 rounded-full object-cover ring-2 ring-emerald-500" data-alt="Professional headshot of a property manager in a corporate setting with soft ambient lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA8wQ_klCXIN427UXYKdyGXRAG3OT3ootfs1gXpcFoFzkydLy_r4YWLMz930GYW7kD_vM7apAGt47U6hluV0YsBR6yqQFql9JdSnONe_7VrpEWONVdoVHuusJrXhgmDgqbnbWKA3uRkUix0WUNyqMLIqPFzyX1-64UtF2gVfiM2AYq_0fvBodSBboQxuoPap_HjeJmt4HvRMe_VGp7RHjQsiiFpvaTKUPkRSvzmttz89RCs5yY_5dgJtd4yVpeMeAAnwdNXWaezzc56"/>
+<span class="hidden sm:inline font-manrope text-sm font-medium text-slate-900 dark:text-slate-50">Admin User</span>
+</div>
+</div>
+</header>
+<!-- Content Area -->
+<div class="p-8 max-w-7xl mx-auto w-full space-y-8">
+<!-- Breadcrumbs & Header -->
+<div class="space-y-2">
+<nav class="flex text-sm text-on-surface-variant gap-2 items-center font-body">
+<span>Residents</span>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span class="text-secondary font-semibold">Account Detail</span>
+</nav>
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<h2 class="text-4xl font-extrabold font-manrope tracking-tight text-primary">Julianne Smith</h2>
+<p class="text-on-surface-variant font-body mt-1">Resident ID: <span class="font-mono">REX-2024-0891</span></p>
+</div>
+<div class="flex gap-3">
+<button class="px-6 py-2.5 rounded-xl border border-outline-variant text-primary font-semibold hover:bg-surface-container-low transition-colors font-manrope flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">mail</span>
+                                Send Statement
+                            </button>
+<button class="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-semibold hover:bg-primary-container transition-all flex items-center gap-2 shadow-lg shadow-primary/10">
+<span class="material-symbols-outlined text-lg">payments</span>
+                                Add Payment
+                            </button>
+</div>
+</div>
+</div>
+<!-- Main Bento Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+<!-- Profile Section -->
+<div class="lg:col-span-4 space-y-6">
+<div class="bg-surface-container-lowest rounded-xl p-6 shadow-sm border-b-2 border-transparent hover:border-secondary transition-all">
+<div class="flex items-center gap-5 mb-8">
+<div class="relative">
+<img alt="Julianne Smith" class="w-24 h-24 rounded-2xl object-cover shadow-md" data-alt="Modern professional portrait of a woman with a friendly expression in a bright indoor setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtgyyxa4OcsEBhnwOor18u3cSkdAfAHZV0qvfs3ehjDK2Pa5lvq7uE0yR9vRotWHWE_yo-1Xo_LPUGv8dB0x6BqRtfyYW9jHA2vSxk5VK9MSyRgIqF6lcYnnJ9KVdNWefgQlUkl0S9B2RhYTsuF_thJWBrOoJjYE92sgch6g_WKWIE1PPjWM4XcdwAqetKwQm2jtq8_UpA76L0Wr44YEpWb_0pTCa3OL-ACKaYpU_t58z3k2vVoTXCEv6HOjQPfsr5RrKMJZH09ZDB"/>
+<div class="absolute -bottom-2 -right-2 bg-secondary text-white p-1 rounded-lg">
+<span class="material-symbols-outlined text-sm" data-weight="fill">verified</span>
+</div>
+</div>
+<div>
+<span class="inline-block px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-[10px] font-bold uppercase tracking-wider mb-2">Resident Tenant</span>
+<h3 class="text-xl font-bold font-manrope">Unit A-1204</h3>
+<p class="text-sm text-on-surface-variant">The Heights Residences</p>
+</div>
+</div>
+<div class="space-y-4 font-body">
+<div class="flex items-center gap-4 group">
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-primary group-hover:bg-primary-container group-hover:text-white transition-colors">
+<span class="material-symbols-outlined">alternate_email</span>
+</div>
+<div>
+<p class="text-xs text-on-surface-variant">Email Address</p>
+<p class="text-sm font-semibold">j.smith@email.com</p>
+</div>
+</div>
+<div class="flex items-center gap-4 group">
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-primary group-hover:bg-primary-container group-hover:text-white transition-colors">
+<span class="material-symbols-outlined">call</span>
+</div>
+<div>
+<p class="text-xs text-on-surface-variant">Phone Number</p>
+<p class="text-sm font-semibold">+1 (555) 234-8890</p>
+</div>
+</div>
+<div class="flex items-center gap-4 group">
+<div class="w-10 h-10 rounded-lg bg-surface-container-low flex items-center justify-center text-primary group-hover:bg-primary-container group-hover:text-white transition-colors">
+<span class="material-symbols-outlined">event</span>
+</div>
+<div>
+<p class="text-xs text-on-surface-variant">Lease End Date</p>
+<p class="text-sm font-semibold">Aug 31, 2025</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Documents Section -->
+<div class="bg-surface-container-high rounded-xl p-6">
+<div class="flex justify-between items-center mb-6">
+<h3 class="font-manrope font-bold text-lg">Documents</h3>
+<button class="text-secondary text-sm font-semibold flex items-center gap-1 hover:underline">
+                                    View All <span class="material-symbols-outlined text-xs">open_in_new</span>
+</button>
+</div>
+<div class="space-y-3">
+<div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg hover:bg-white transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-error">picture_as_pdf</span>
+<span class="text-sm font-medium">Invoice_Sep_2024.pdf</span>
+</div>
+<button class="material-symbols-outlined text-outline hover:text-primary">download</button>
+</div>
+<div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg hover:bg-white transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-error">picture_as_pdf</span>
+<span class="text-sm font-medium">Lease_Agreement_2024.pdf</span>
+</div>
+<button class="material-symbols-outlined text-outline hover:text-primary">download</button>
+</div>
+<div class="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg hover:bg-white transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary">verified_user</span>
+<span class="text-sm font-medium">Clearance_Aug_2024.cert</span>
+</div>
+<button class="material-symbols-outlined text-outline hover:text-primary">download</button>
+</div>
+</div>
+<button class="w-full mt-6 py-2.5 rounded-xl border-2 border-dashed border-outline-variant text-on-surface-variant text-sm font-semibold hover:border-secondary hover:text-secondary transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-lg">description</span>
+                                Generate Clearance Certificate
+                            </button>
+</div>
+</div>
+<!-- Financials and Transactions -->
+<div class="lg:col-span-8 space-y-8">
+<!-- Financial Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border-l-4 border-emerald-500">
+<p class="text-on-surface-variant text-sm font-body mb-1">Current Balance</p>
+<h4 class="text-3xl font-manrope font-extrabold text-primary">$0.00</h4>
+<div class="mt-4 flex items-center gap-2 text-emerald-600 text-xs font-bold">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+                                    FULLY PAID
+                                </div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
+<p class="text-on-surface-variant text-sm font-body mb-1">Next Due Date</p>
+<h4 class="text-3xl font-manrope font-extrabold text-primary">Oct 1, 2024</h4>
+<div class="mt-4 flex items-center gap-2 text-on-surface-variant text-xs">
+<span class="material-symbols-outlined text-sm">schedule</span>
+                                    In 22 days
+                                </div>
+</div>
+<div class="bg-primary-container p-6 rounded-xl shadow-sm border-l-4 border-emerald-300">
+<p class="text-primary-fixed text-sm font-body mb-1">Last Payment</p>
+<h4 class="text-3xl font-manrope font-extrabold text-white">$1,450.00</h4>
+<div class="mt-4 flex items-center gap-2 text-emerald-400 text-xs font-bold">
+<span class="material-symbols-outlined text-sm">calendar_today</span>
+                                    SEPT 5, 2024
+                                </div>
+</div>
+</div>
+<!-- Transaction Table Section -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="px-6 py-5 border-b border-surface-container flex justify-between items-center bg-white">
+<h3 class="font-manrope font-bold text-lg">Transaction History</h3>
+<div class="flex gap-2">
+<button class="p-2 hover:bg-surface-container-low rounded-lg transition-colors text-outline">
+<span class="material-symbols-outlined">filter_list</span>
+</button>
+<button class="p-2 hover:bg-surface-container-low rounded-lg transition-colors text-outline">
+<span class="material-symbols-outlined">print</span>
+</button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body">
+<thead>
+<tr class="text-[11px] font-bold text-on-surface-variant uppercase tracking-widest bg-surface-container-low">
+<th class="px-6 py-4">Date</th>
+<th class="px-6 py-4">Description</th>
+<th class="px-6 py-4">Amount</th>
+<th class="px-6 py-4">Status</th>
+<th class="px-6 py-4 text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container">
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-sm font-medium text-primary">Sep 05, 2024</td>
+<td class="px-6 py-4 text-sm">Rent Payment - Unit A-1204</td>
+<td class="px-6 py-4 text-sm font-bold text-emerald-700">-$1,450.00</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 bg-secondary-container text-on-secondary-container rounded-full text-[10px] font-black uppercase">Paid</span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-primary hover:text-secondary font-semibold text-xs flex items-center gap-1 justify-end ml-auto">
+<span class="material-symbols-outlined text-sm">receipt_long</span>
+                                                    View Receipt
+                                                </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-sm font-medium text-primary">Sep 01, 2024</td>
+<td class="px-6 py-4 text-sm">Monthly Maintenance Fee</td>
+<td class="px-6 py-4 text-sm font-bold text-primary">$1,450.00</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 bg-surface-container-high text-on-surface-variant rounded-full text-[10px] font-black uppercase">Billed</span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-primary hover:text-secondary font-semibold text-xs flex items-center gap-1 justify-end ml-auto">
+<span class="material-symbols-outlined text-sm">receipt</span>
+                                                    View Invoice
+                                                </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group text-on-surface-variant opacity-75">
+<td class="px-6 py-4 text-sm font-medium">Aug 05, 2024</td>
+<td class="px-6 py-4 text-sm">Rent Payment - Unit A-1204</td>
+<td class="px-6 py-4 text-sm font-bold">-$1,450.00</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 bg-secondary-container/50 text-on-secondary-container rounded-full text-[10px] font-black uppercase">Paid</span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="material-symbols-outlined text-outline hover:text-primary">more_horiz</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-4 text-sm font-medium text-primary">Aug 03, 2024</td>
+<td class="px-6 py-4 text-sm">Late Interest Charge</td>
+<td class="px-6 py-4 text-sm font-bold text-error">$45.00</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 bg-error-container text-on-error-container rounded-full text-[10px] font-black uppercase">Pending</span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-primary hover:text-secondary font-semibold text-xs flex items-center gap-1 justify-end ml-auto">
+<span class="material-symbols-outlined text-sm">warning</span>
+                                                    Dispute
+                                                </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="px-6 py-4 bg-surface-container-low/30 text-center">
+<button class="text-sm font-semibold text-primary-container hover:text-primary flex items-center gap-2 mx-auto">
+                                    Load More History
+                                    <span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

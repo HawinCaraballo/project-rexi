@@ -1,0 +1,339 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Residential Concierge - Edit Complex</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;400;500;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-bright": "#f8f9ff",
+                        "on-secondary-container": "#00714d",
+                        "on-tertiary": "#ffffff",
+                        "secondary-container": "#6cf8bb",
+                        "surface-container": "#e5eeff",
+                        "on-primary-fixed": "#001c37",
+                        "tertiary-container": "#381d00",
+                        "surface-container-lowest": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "tertiary-fixed": "#ffdcbe",
+                        "surface-container-low": "#eff4ff",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#cbdbf5",
+                        "tertiary": "#1a0b00",
+                        "on-secondary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "on-tertiary-container": "#ae835a",
+                        "background": "#f8f9ff",
+                        "secondary-fixed-dim": "#4edea3",
+                        "secondary-fixed": "#6ffbbe",
+                        "on-surface-variant": "#43474d",
+                        "on-secondary-fixed": "#002113",
+                        "primary-fixed": "#d2e4ff",
+                        "primary": "#000f22",
+                        "on-tertiary-fixed-variant": "#613f1c",
+                        "surface-container-high": "#dce9ff",
+                        "outline-variant": "#c4c6ce",
+                        "on-primary-container": "#768dad",
+                        "error": "#ba1a1a",
+                        "on-secondary-fixed-variant": "#005236",
+                        "secondary": "#006c49",
+                        "primary-container": "#0a2540",
+                        "on-tertiary-fixed": "#2d1600",
+                        "primary-fixed-dim": "#b0c8eb",
+                        "on-primary": "#ffffff",
+                        "inverse-primary": "#b0c8eb",
+                        "on-surface": "#0b1c30",
+                        "surface-tint": "#49607e",
+                        "inverse-surface": "#213145",
+                        "surface": "#f8f9ff",
+                        "outline": "#74777e",
+                        "on-primary-fixed-variant": "#314865",
+                        "tertiary-fixed-dim": "#eebd90",
+                        "surface-variant": "#d3e4fe",
+                        "surface-container-highest": "#d3e4fe",
+                        "on-background": "#0b1c30",
+                        "inverse-on-surface": "#eaf1ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "fontFamily": {
+                        "headline": ["Manrope"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .headline { font-family: 'Manrope', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-background min-h-screen">
+<!-- TopNavBar -->
+<header class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 font-manrope text-sm font-medium tracking-tight top-0 border-none flex justify-between items-center w-full px-8 py-4 fixed z-50">
+<div class="flex items-center gap-8">
+<span class="text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tighter" style="">Rexi</span>
+<nav class="hidden md:flex gap-6">
+<a class="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors" href="#" style="">Dashboard</a>
+<a class="text-emerald-700 dark:text-emerald-400 font-semibold border-b-2 border-emerald-600" href="#" style="">Complexes</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors" href="#" style="">Budgets</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors" href="#" style="">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors" style="">notifications</button>
+<button class="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors" style="">settings</button>
+<div class="w-8 h-8 rounded-full overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Professional property manager profile portrait" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCx8fSX3XbJvG_S8JTnRyhH-G5swGLA2qLxAfZ4uFkyjObgwapKNMdtyVZOhEadnLhzXY8tviBzeMZbx0gZwI4UVMn3sS2C_rnIrlX1gFNRCUBxlcMplWya96LN06jYtZDxQHwSkSly6X6Dcy97vwv8qzLspKbFUvukj4_78AqoC8in9wPCka_lGYJtR_hnIfo9712umABDL2R_ZBJba0FeWEKXXeT6XlAG-mPWiIVJaG09IPxTI8dZUj43lw1i5-Oa2zXnQXSdDel" style="">
+</div>
+</div>
+</header>
+<main class="pt-24 pb-12 px-4 md:px-8 max-w-7xl mx-auto flex flex-col gap-10">
+<!-- Header Section -->
+<section class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+<div class="space-y-1">
+<p class="text-secondary font-semibold tracking-wider text-xs uppercase" style="">Management Suite</p>
+<h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-primary" style="">Edit Complex</h1>
+<p class="text-on-surface-variant max-w-xl" style="">Configure core parameters, financial frameworks, and legal documentation for your residential asset.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-6 py-3 rounded-xl text-primary font-semibold border border-outline-variant/20 hover:bg-surface-container transition-all" style="">Discard Changes</button>
+<button class="px-8 py-3 rounded-xl bg-primary text-on-primary font-bold shadow-lg shadow-primary/10 hover:translate-y-[-2px] transition-all" style="">Save Complex</button>
+</div>
+</section>
+<!-- Main Form Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+<!-- Left Column: Basic Info & Documents -->
+<div class="lg:col-span-5 space-y-8">
+<!-- Basic Information Card -->
+<div class="bg-surface-container-low p-8 rounded-xl space-y-6">
+<div class="flex items-center gap-3 text-primary mb-2">
+<span class="material-symbols-outlined" style="">domain</span>
+<h2 class="text-xl font-bold tracking-tight" style="">Basic Information</h2>
+</div>
+<div class="space-y-4">
+<div class="flex flex-col gap-1.5">
+<label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest ml-1" style="">Complex Name</label>
+<input class="bg-surface-container-lowest border-none border-b-2 border-secondary focus:ring-0 rounded-t-lg px-4 py-3 text-primary font-medium" type="text" value="Royal Emerald Heights">
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest ml-1" style="">Legal Address</label>
+<textarea class="bg-surface-container-lowest border-none border-b-2 border-secondary focus:ring-0 rounded-t-lg px-4 py-3 text-primary font-medium resize-none" rows="2">777 Sapphire Boulevard, North District, Metropolis 1012</textarea>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="flex flex-col gap-1.5">
+<label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest ml-1" style="">Total Units</label>
+<input class="bg-surface-container-lowest border-none border-b-2 border-secondary focus:ring-0 rounded-t-lg px-4 py-3 text-primary font-medium" type="number" value="120">
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest ml-1" style="">Property Type</label>
+<select class="bg-surface-container-lowest border-none border-b-2 border-secondary focus:ring-0 rounded-t-lg px-4 py-3 text-primary font-medium">
+<option>Luxury Apartment</option>
+<option>Gated Community</option>
+<option>Commercial Plaza</option>
+</select>
+</div>
+</div>
+</div>
+</div>
+<!-- Documents and Policies Card -->
+<div class="bg-surface-container-low p-8 rounded-xl space-y-6">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3 text-primary">
+<span class="material-symbols-outlined text-secondary" style="">description</span>
+<h2 class="text-xl font-bold tracking-tight" style="">Documents &amp; Policies</h2>
+</div>
+<button class="text-xs font-bold text-secondary uppercase hover:underline" style="">Manage All</button>
+</div>
+<div class="space-y-3">
+<div class="flex items-center justify-between p-4 bg-surface-container-lowest rounded-xl border border-transparent hover:border-outline-variant/30 transition-all cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="">gavel</span>
+</div>
+<div>
+<p class="text-sm font-bold text-primary" style="">Residential Regulations</p>
+<p class="text-[10px] text-on-surface-variant font-medium" style="">Updated 2 days ago • 1.2 MB</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40 group-hover:text-primary transition-colors" style="">more_vert</span>
+</div>
+<div class="flex items-center justify-between p-4 bg-surface-container-lowest rounded-xl border border-transparent hover:border-outline-variant/30 transition-all cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="">policy</span>
+</div>
+<div>
+<p class="text-sm font-bold text-primary" style="">Privacy Policies</p>
+<p class="text-[10px] text-on-surface-variant font-medium" style="">Updated Jan 15, 2024 • 0.8 MB</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40 group-hover:text-primary transition-colors" style="">more_vert</span>
+</div>
+<div class="flex items-center justify-between p-4 bg-surface-container-lowest rounded-xl border border-transparent hover:border-outline-variant/30 transition-all cursor-pointer group">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="">groups</span>
+</div>
+<div>
+<p class="text-sm font-bold text-primary" style="">Community Guidelines</p>
+<p class="text-[10px] text-on-surface-variant font-medium" style="">Updated Oct 12, 2023 • 2.4 MB</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant/40 group-hover:text-primary transition-colors" style="">more_vert</span>
+</div>
+<button class="w-full mt-2 py-3 border-2 border-dashed border-outline-variant/30 rounded-xl text-on-surface-variant font-semibold hover:border-secondary hover:text-secondary transition-all flex items-center justify-center gap-2" style="">
+<span class="material-symbols-outlined" style="">upload_file</span>
+                            Upload New Document
+                        </button>
+</div>
+</div>
+<!-- Insight Visualization Card -->
+<div class="bg-primary text-on-primary p-8 rounded-xl relative overflow-hidden group">
+<div class="relative z-10 space-y-4">
+<span class="px-3 py-1 bg-secondary-container text-on-secondary-container rounded-full text-xs font-bold tracking-tight" style="">Curator Insight</span>
+<h3 class="text-2xl font-bold leading-tight" style="">Financial Sustainability Index</h3>
+<p class="text-on-primary-container text-sm leading-relaxed" style="">The current budget allocation suggests a 14% reserve surplus. This complex is rated 'Exceptional' for fiscal health.</p>
+<div class="pt-2">
+<div class="w-full bg-primary-container h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full w-[86%]"></div>
+</div>
+</div>
+</div>
+<div class="absolute top-[-20px] right-[-20px] opacity-10 group-hover:opacity-20 transition-opacity text-on-primary">
+<span class="material-symbols-outlined text-[160px]" style="font-variation-settings: &quot;FILL&quot; 1;">analytics</span>
+</div>
+</div>
+</div>
+<!-- Right Column: Budget Table -->
+<div class="lg:col-span-7 space-y-8">
+<div class="bg-surface-container-low p-8 rounded-xl flex flex-col h-full">
+<div class="flex justify-between items-center mb-8">
+<div class="flex items-center gap-3 text-primary">
+<span class="material-symbols-outlined" style="">payments</span>
+<h2 class="text-xl font-bold tracking-tight" style="">Annual Budget Planning</h2>
+</div>
+<span class="text-xs font-bold text-secondary uppercase tracking-widest" style="">Fiscal Year 2024</span>
+</div>
+<div class="flex-grow space-y-1">
+<!-- Table Header -->
+<div class="grid grid-cols-12 px-4 py-2 text-xs font-bold text-on-surface-variant uppercase tracking-widest">
+<div class="col-span-7" style="">Category</div>
+<div class="col-span-5 text-right" style="">Annual Amount (USD)</div>
+</div>
+<!-- Budget Rows -->
+<div class="grid grid-cols-12 px-4 py-4 items-center bg-surface-container-lowest rounded-xl hover:bg-surface-container-high transition-colors group">
+<div class="col-span-7 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-container/40" style="">shield</span>
+<span class="font-semibold text-primary" style="">Security &amp; Surveillance</span>
+</div>
+<div class="col-span-5 text-right">
+<input class="w-32 text-right bg-transparent border-none focus:ring-0 font-mono font-bold text-primary" type="text" value="142,000.00">
+</div>
+</div>
+<div class="grid grid-cols-12 px-4 py-4 items-center bg-surface-container-lowest rounded-xl hover:bg-surface-container-high transition-colors group">
+<div class="col-span-7 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-container/40" style="">engineering</span>
+<span class="font-semibold text-primary" style="">General Maintenance</span>
+</div>
+<div class="col-span-5 text-right">
+<input class="w-32 text-right bg-transparent border-none focus:ring-0 font-mono font-bold text-primary" type="text" value="88,500.00">
+</div>
+</div>
+<div class="grid grid-cols-12 px-4 py-4 items-center bg-surface-container-lowest rounded-xl hover:bg-surface-container-high transition-colors group">
+<div class="col-span-7 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-container/40" style="">bolt</span>
+<span class="font-semibold text-primary" style="">Common Utilities</span>
+</div>
+<div class="col-span-5 text-right">
+<input class="w-32 text-right bg-transparent border-none focus:ring-0 font-mono font-bold text-primary" type="text" value="36,200.00">
+</div>
+</div>
+<div class="grid grid-cols-12 px-4 py-4 items-center bg-surface-container-lowest rounded-xl hover:bg-surface-container-high transition-colors group">
+<div class="col-span-7 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-container/40" style="">account_balance</span>
+<span class="font-semibold text-primary" style="">Administrative Fees</span>
+</div>
+<div class="col-span-5 text-right">
+<input class="w-32 text-right bg-transparent border-none focus:ring-0 font-mono font-bold text-primary" type="text" value="45,000.00">
+</div>
+</div>
+<button class="w-full mt-4 py-3 border-2 border-dashed border-outline-variant/30 rounded-xl text-on-surface-variant font-semibold hover:border-secondary hover:text-secondary transition-all flex items-center justify-center gap-2" style="">
+<span class="material-symbols-outlined" style="">add_circle</span>
+                            Add Category
+                        </button>
+</div>
+<!-- Budget Summary Shell -->
+<div class="mt-8 pt-8 border-t border-outline-variant/20 grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="bg-surface-container-high p-6 rounded-xl">
+<p class="text-xs font-bold text-on-surface-variant uppercase tracking-widest mb-1" style="">Total Annual Budget</p>
+<div class="text-3xl font-black text-primary" style="">$311,700.00</div>
+</div>
+<!-- Critical Calculation Section -->
+<div class="bg-secondary-container p-6 rounded-xl border-b-4 border-secondary">
+<div class="flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-secondary text-sm" style="">calculate</span>
+<p class="text-xs font-bold text-on-secondary-container uppercase tracking-widest" style="">Monthly Admin Fee per Unit</p>
+</div>
+<div class="text-3xl font-black text-secondary" style="">$216.46</div>
+<p class="text-[10px] text-on-secondary-container/60 mt-1 italic font-medium" style="">Calculated: Total Budget / 12 Months / 120 Units</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Featured Map Section -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+<div class="lg:col-span-8 h-[320px] rounded-2xl overflow-hidden relative shadow-xl shadow-primary/5">
+<img class="w-full h-full object-cover" data-alt="High-end 3D architectural rendering" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNtew-4SrFngm4hiBEEi5tQeUoAfy94NUEh9zpT_4evaEbElB_2Y4-DqnsrekXPyR60AtEQYsxjrwv-MLeaS0AYJ8O0mPImzogRGaHQMe6YumL6_uB5Tq5ZuVu4zW0DLRoA-kK9hcad6gdfAt7OSeXrDAW8K36mi6Sq3IgDgH_eRLs_EYZdXQurIfzyX45CI84Eu0haDfZNpyN6PbA-ZA-MFdcnkDaeLMc7Q_44ppBTaRPXUkGiXLBGjuzrh8sktIR9jXrI7711awl" style="">
+<div class="absolute inset-0 bg-gradient-to-t from-primary/70 via-primary/20 to-transparent"></div>
+<div class="absolute bottom-8 left-8 text-on-primary">
+<h4 class="text-3xl font-extrabold tracking-tight" style="">Royal Emerald Heights</h4>
+<div class="flex items-center gap-2 text-sm opacity-90 mt-1" style="">
+<span class="material-symbols-outlined text-sm" style="">location_on</span>
+                        777 Sapphire Boulevard, North District
+                    </div>
+</div>
+</div>
+<div class="lg:col-span-4 bg-tertiary-fixed p-8 rounded-2xl flex flex-col justify-center">
+<h4 class="text-tertiary text-2xl font-black tracking-tight mb-4" style="">Location Services</h4>
+<p class="text-on-tertiary-fixed-variant text-sm mb-6" style="">Verify property coordinates to enable automated service dispatch and emergency routing.</p>
+<div class="w-full h-32 rounded-xl bg-surface-container-lowest/50 mb-6 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Stylized city map" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKjpqmM_Qio2luifCqjbHnh2gpHQpW9Ml69vhgtD5Bi57Gw_E0VU53snEss0rx_Cdb8RtFZGcXPpFUj8NfeI9iC3huCbwHT91iYJF11gZQwwXABPHSn-2mPN0MngpqzWwfAuR5C4XrsCciKyDAojooTjLJ5MdWV69ygmE8WatNAEqJYcZvYt1fammZXsArSRr7XDZS5PHAI_l1rUqTmVnFCyJ6JdI2s8tfWGm10qdYvMLvS_kgXU4MZrAhJxEE8dxuiFF-hf1dHRbB" style="">
+</div>
+<button class="w-full py-4 bg-tertiary text-on-tertiary font-bold rounded-xl hover:opacity-90 transition-opacity" style="">Update Location Pins</button>
+</div>
+</section>
+</main>
+<footer class="mt-auto py-12 px-8 bg-surface-container-low border-t border-outline-variant/10">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+<div class="flex flex-col items-center md:items-start gap-2">
+<span class="text-lg font-black text-slate-900 uppercase tracking-widest" style=""><br></span>
+<p class="text-xs text-on-surface-variant font-medium" style="">Professional Residential Administration Engine</p>
+</div>
+<div class="flex gap-8">
+<a class="text-sm font-bold text-primary hover:text-secondary transition-colors" href="#" style="">Documentation</a>
+<a class="text-sm font-bold text-primary hover:text-secondary transition-colors" href="#" style="">Security Standards</a>
+<a class="text-sm font-bold text-primary hover:text-secondary transition-colors" href="#" style="">Privacy Policy</a>
+</div>
+<div class="flex items-center gap-4 text-on-surface-variant/40">
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-colors" style="">help_outline</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-error transition-colors" style="">logout</span>
+</div>
+</div>
+</footer>
+</body></html>
