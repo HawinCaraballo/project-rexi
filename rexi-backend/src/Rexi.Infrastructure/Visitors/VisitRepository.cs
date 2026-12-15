@@ -15,7 +15,7 @@ public sealed class VisitRepository(RexiDbContext db) : IVisitRepository
     public Task<bool> ShortCodeExistsAsync(string code, CancellationToken ct) => db.Visits.AnyAsync(v => v.ShortCode == code, ct);
 
     public Task<int> CountParkedAsync(Guid complexId, CancellationToken ct) =>
-        db.Visits.CountAsync(v => v.ComplexId == complexId && v.EnteredAt != null && v.ExitedAt == null && v.Plate != null, ct);
+        db.Visits.CountAsync(v => v.ComplexId == complexId && v.EnteredAt != null && v.ExitedAt == null && v.UsesVisitorParking, ct);
 
     public void Add(Visit visit) => db.Visits.Add(visit);
 

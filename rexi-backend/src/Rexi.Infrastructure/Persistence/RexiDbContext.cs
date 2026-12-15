@@ -20,6 +20,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string FinanceSchema = "finance";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
+    public const string GateSchema = "gate";
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Complex> Complexes => Set<Complex>();
@@ -32,6 +33,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
     public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
+    public DbSet<Rexi.Domain.Gate.GateEvent> GateEvents => Set<Rexi.Domain.Gate.GateEvent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -173,6 +175,20 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(v => new { v.ComplexId, v.Status });
             b.HasIndex(v => new { v.ComplexId, v.Plate });
             b.HasIndex(v => v.UnitId);
+        });
+
+        builder.Entity<Rexi.Domain.Gate.GateEvent>(b =>
+        {
+            b.ToTable("events", GateSchema);
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(e => e.Who).HasMaxLength(120).IsRequired();
+            b.Property(e => e.UnitLabel).HasMaxLength(40).IsRequired();
+            b.Property(e => e.Note).HasMaxLength(200);
+            b.HasOne<Complex>().WithMany().HasForeignKey(e => e.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(e => new { e.ComplexId, e.At });
+            b.HasIndex(e => e.VisitId);
+            b.HasIndex(e => e.VehicleId);
         });
 
         builder.Entity<Rexi.Domain.Visitors.Visit>(b =>

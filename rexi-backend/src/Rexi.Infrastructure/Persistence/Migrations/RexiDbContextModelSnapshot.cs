@@ -408,6 +408,79 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("payments", "finance");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Gate.GateEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<Guid>("GuardUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guard_user_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("undone_at");
+
+                    b.Property<Guid?>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<string>("UnitLabel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("unit_label");
+
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<Guid?>("VisitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("visit_id");
+
+                    b.Property<string>("Who")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("who");
+
+                    b.HasKey("Id")
+                        .HasName("pk_events");
+
+                    b.HasIndex("VehicleId")
+                        .HasDatabaseName("ix_events_vehicle_id");
+
+                    b.HasIndex("VisitId")
+                        .HasDatabaseName("ix_events_visit_id");
+
+                    b.HasIndex("ComplexId", "At")
+                        .HasDatabaseName("ix_events_complex_id_at");
+
+                    b.ToTable("events", "gate");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Residential.Complex", b =>
                 {
                     b.Property<Guid>("Id")
@@ -883,6 +956,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AuthorizedByCall")
+                        .HasColumnType("boolean")
+                        .HasColumnName("authorized_by_call");
+
                     b.Property<DateTimeOffset?>("CancelledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at");
@@ -970,6 +1047,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("UpdatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
+
+                    b.Property<bool>("UsesVisitorParking")
+                        .HasColumnType("boolean")
+                        .HasColumnName("uses_visitor_parking");
 
                     b.Property<string>("VisitorDocument")
                         .HasMaxLength(20)
@@ -1266,6 +1347,16 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payments_units_unit_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Gate.GateEvent", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_events_complexes_complex_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Residential.ComplexManager", b =>

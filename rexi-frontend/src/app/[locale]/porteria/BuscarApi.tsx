@@ -1,0 +1,464 @@
+"use client";
+
+import { useRef, useState, type FormEvent } from "react";
+import { Car, MagnifyingGlass, Phone, UsersThree } from "@phosphor-icons/react";
+import { Banner } from "@/components/ui/Banner";
+import { Button } from "@/components/ui/Button";
+import { ButtonGroup } from "@/components/ui/ButtonGroup";
+import { Combobox } from "@/components/ui/Combobox";
+import { Skeleton } from "@/components/ui/DataTable";
+import { Field, Select } from "@/components/ui/Field";
+import { GuardResult, type GuardOutcome } from "@/components/ui/GuardResult";
+import { UndoToast } from "@/components/ui/UndoToast";
+import { Panel } from "@/app/_wireframes/Shell";
+import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
+import { useGateRefresh, useGateSummary, useGateUndo, useGateUnit, useGateUnits } from "@/modules/gate/hooks/useGate";
+import { gateService } from "@/modules/gate/services/gateService";
+import type { GateEvent, GateMatch, GateOutcome } from "@/modules/gate/types";
+import type { ApiError } from "@/types/api";
+
+const aFranja: Record<GateOutcome, GuardOutcome> = { authorized: "autorizado", onFoot: "a-pie", denied: "no-autorizado" };
+
+type Vista =
+  | { tipo: "inicio" }
+  | { tipo: "resultado"; m: GateMatch }
+  | { tipo: "varios"; lista: GateMatch[] }
+  | { tipo: "nada"; buscado: string; sugerencias: string[] }
+  | { tipo: "elegir-unidad"; visitante?: string }
+  | { tipo: "llamar"; unidad: string; visitante?: string }
+  | { tipo: "rapido"; unidad: string; etiqueta: string; visitante?: string }
+  | { tipo: "tiempo"; buscado: string };
+
+/**
+ * B1 Buscar contra la API (CU-1.05.01, .02 y .04 a .08). El backend decide el resultado; aquí solo se muestra.
+ * Dato pendiente: «Dice ser residente» (documentos del núcleo familiar, E06), la mora y las urgencias (E09),
+ * «Corregir un registro» (siguiente corte de E05) y la lista descargada sin conexión (E09).
+ */
+export function BuscarApi() {
+  const listo = useRequireSession();
+  const input = useRef<HTMLInputElement>(null);
+  const [texto, setTexto] = useState("");
+  const [vista, setVista] = useState<Vista>({ tipo: "inicio" });
+  const [buscando, setBuscando] = useState(false);
+  const [trabajando, setTrabajando] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const [aviso, setAviso] = useState<{ msg: string; evento?: string } | null>(null);
+  const refrescar = useGateRefresh();
+  const deshacer = useGateUndo();
+
+  function hecho(msg: string, ev?: GateEvent) {
+    // Los avisos siempre cierran con punto.
+    setAviso({ msg: `${msg}.`, evento: ev?.id });
+    setVista({ tipo: "inicio" });
+    setTexto("");
+    setFallo(false);
+    refrescar();
+    // Fila de carros: el campo queda limpio y con el foco para la siguiente placa.
+    requestAnimationFrame(() => input.current?.focus());
+  }
+
+  async function buscar(q: string) {
+    if (!q.replace(/[\s.-]/g, "")) return setVista({ tipo: "inicio" });
+    setBuscando(true);
+    try {
+      const r = await gateService.search(q);
+      if (r.kind === "match") setVista({ tipo: "resultado", m: r.matches[0] });
+      else if (r.kind === "many") setVista({ tipo: "varios", lista: r.matches });
+      else if (r.kind === "unit") setVista({ tipo: "llamar", unidad: r.unitId! });
+      else setVista({ tipo: "nada", buscado: r.query, sugerencias: r.suggestions });
+    } catch {
+      setVista({ tipo: "tiempo", buscado: q });
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  async function accion<T>(f: () => Promise<T>, ok: (r: T) => void) {
+    setTrabajando(true);
+    try {
+      ok(await f());
+    } catch (e) {
+      // 409: el estado cambió desde la búsqueda (otra caseta, el residente canceló): se muestra el resultado de nuevo.
+      if ((e as ApiError).status === 409 && vista.tipo === "resultado") setVista({ tipo: "resultado", m: await gateService.match(vista.m.type, vista.m.id) });
+      else setFallo(true);
+    } finally {
+      setTrabajando(false);
+    }
+  }
+
+  const alternar = (m: GateMatch) =>
+    accion(
+      () => gateService.move(!m.inside, m.type, m.id),
+      (ev) => hecho(`${m.inside ? "Salida" : "Entrada"} de ${m.name} registrada`, ev),
+    );
+
+  const negar = (nombre: string | undefined, unidad: string | null, msg: string, nota?: string | null) =>
+    accion(
+      () => gateService.deny({ name: nombre, unitId: unidad, note: nota }),
+      (ev) => hecho(msg, ev),
+    );
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void buscar(texto);
+  }
+
+  const m = vista.tipo === "resultado" ? vista.m : null;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {fallo && <Banner tone="error">No se pudo registrar. Revisa tu conexión e intenta de nuevo.</Banner>}
+      {!m && (
+        <form noValidate role="search" onSubmit={onSubmit} className="flex flex-col gap-4">
+          <Field
+            ref={input}
+            label="Buscar"
+            fieldSize="lg"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onClear={() => {
+              setTexto("");
+              input.current?.focus();
+            }}
+            help="Placa, código bajo el QR o unidad"
+            autoCapitalize="characters"
+            autoComplete="off"
+            enterKeyHint="search"
+            autoFocus
+          />
+          <Button type="submit" size="lg" icon={MagnifyingGlass} block disabled={buscando} loading={buscando}>
+            Buscar
+          </Button>
+        </form>
+      )}
+
+      {vista.tipo === "tiempo" && (
+        <Banner
+          tone="error"
+          action={
+            <Button size="sm" variant="ghost" onClick={() => void buscar(vista.buscado)}>
+              Reintentar
+            </Button>
+          }
+        >
+          La búsqueda tardó más de lo normal.
+        </Banner>
+      )}
+
+      {m && (
+        <GuardResult
+          fullscreen
+          outcome={aFranja[m.outcome]}
+          detail={m.detail}
+          note={m.note ?? undefined}
+          actions={
+            m.canEnter ? (
+              <>
+                <Button variant="inverse" size="lg" full autoFocus loading={trabajando} onClick={() => void alternar(m)}>
+                  Registrar {m.inside ? "salida" : "entrada"}
+                </Button>
+                <Button variant="inverse-quiet" full onClick={() => setVista({ tipo: "inicio" })}>
+                  Nueva búsqueda
+                </Button>
+              </>
+            ) : m.canCall && m.unitId ? (
+              <>
+                <Button variant="inverse" size="lg" full autoFocus icon={Phone} onClick={() => setVista({ tipo: "llamar", unidad: m.unitId!, visitante: m.type === "visit" ? m.name : undefined })}>
+                  Llamar a la unidad
+                </Button>
+                <Button variant="inverse-quiet" full loading={trabajando} onClick={() => void negar(m.name, m.unitId, `Entrada de ${m.name} negada. Quedó en la bitácora`, m.note)}>
+                  Negar entrada
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="inverse" size="lg" full autoFocus loading={trabajando} onClick={() => void negar(m.name, m.unitId, `Entrada de ${m.name} negada. Quedó en la bitácora`, m.note)}>
+                  Negar entrada
+                </Button>
+                <Button variant="inverse-quiet" full onClick={() => setVista({ tipo: "inicio" })}>
+                  Nueva búsqueda
+                </Button>
+              </>
+            )
+          }
+        />
+      )}
+
+      {vista.tipo === "varios" && (
+        <Panel title="Varias coincidencias">
+          <ul className="flex flex-col gap-2">
+            {vista.lista.map((x) => (
+              <li key={x.id}>
+                <Button variant="secondary" full className="justify-start" onClick={() => setVista({ tipo: "resultado", m: x })}>
+                  {x.label}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      {vista.tipo === "nada" && (
+        <Panel title={`No se encontró ${vista.buscado}`}>
+          {vista.sugerencias.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="type-label">¿Quisiste decir…?</p>
+              <div className="flex flex-wrap gap-2">
+                {vista.sugerencias.map((s) => (
+                  <Button
+                    key={s}
+                    variant="secondary"
+                    onClick={() => {
+                      setTexto(s);
+                      void buscar(s);
+                    }}
+                  >
+                    {s}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+          <ButtonGroup>
+            <Button variant="secondary" onClick={() => setVista({ tipo: "elegir-unidad" })} block>
+              Elegir la unidad que visita
+            </Button>
+          </ButtonGroup>
+        </Panel>
+      )}
+
+      {vista.tipo === "elegir-unidad" && (
+        <ElegirUnidad listo={listo} onElegir={(u) => setVista({ tipo: "llamar", unidad: u, visitante: vista.visitante })} onCancelar={() => setVista({ tipo: "inicio" })} />
+      )}
+
+      {vista.tipo === "llamar" && (
+        <Llamar
+          listo={listo}
+          unidad={vista.unidad}
+          onVisita={(id) => void gateService.match("visit", id).then((x) => setVista({ tipo: "resultado", m: x }), () => setFallo(true))}
+          onAutoriza={(etiqueta) => setVista({ tipo: "rapido", unidad: vista.unidad, etiqueta, visitante: vista.visitante })}
+          onNiega={() => void negar(vista.visitante, vista.unidad, "Entrada negada. Quedó en la bitácora", "La unidad no autorizó o no contestó")}
+          onVolver={() => setVista({ tipo: "inicio" })}
+          trabajando={trabajando}
+        />
+      )}
+
+      {vista.tipo === "rapido" && (
+        <Rapido
+          etiqueta={vista.etiqueta}
+          visitante={vista.visitante}
+          listo={listo}
+          trabajando={trabajando}
+          onRegistrar={(nombre, placa, horas, apie) =>
+            void accion(
+              () => gateService.quick({ unitId: vista.unidad, visitorName: nombre, plate: placa || undefined, durationHours: horas }),
+              (ev) => hecho(`Entrada de ${nombre}${apie ? " a pie" : ""} registrada, autorizada por llamada`, ev),
+            )
+          }
+          onCancelar={() => setVista({ tipo: "inicio" })}
+        />
+      )}
+
+      <UndoToast
+        duracion={10000}
+        open={Boolean(aviso)}
+        message={aviso?.msg ?? ""}
+        onClose={() => setAviso(null)}
+        onUndo={
+          aviso?.evento
+            ? () => {
+                deshacer.mutate(aviso.evento!);
+                setAviso(null);
+              }
+            : undefined
+        }
+      />
+    </div>
+  );
+}
+
+function ElegirUnidad({ listo, onElegir, onCancelar }: { listo: boolean; onElegir: (u: string) => void; onCancelar: () => void }) {
+  const unidades = useGateUnits(listo);
+  const [u, setU] = useState<string | null>(null);
+  return (
+    <Panel title="¿A qué unidad va?">
+      <Combobox label="Unidad" options={(unidades.data ?? []).map((x) => ({ value: x.id, label: x.label }))} value={u} onChange={setU} />
+      <ButtonGroup>
+        <Button size="lg" disabled={!u} onClick={() => u && onElegir(u)} block>
+          Ver teléfonos
+        </Button>
+        <Button variant="ghost" onClick={onCancelar} block>
+          Cancelar
+        </Button>
+      </ButtonGroup>
+    </Panel>
+  );
+}
+
+function Llamar({
+  listo,
+  unidad,
+  onVisita,
+  onAutoriza,
+  onNiega,
+  onVolver,
+  trabajando,
+}: {
+  listo: boolean;
+  unidad: string;
+  onVisita: (id: string) => void;
+  onAutoriza: (etiqueta: string) => void;
+  onNiega: () => void;
+  onVolver: () => void;
+  trabajando: boolean;
+}) {
+  const q = useGateUnit(listo, unidad);
+  if (q.isError)
+    return (
+      <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>Reintentar</Button>}>
+        No pudimos cargar la unidad. Revisa tu conexión e intenta de nuevo.
+      </Banner>
+    );
+  if (!q.data)
+    return (
+      <div aria-busy="true" className="flex flex-col gap-4 rounded-lg bg-surface shadow-card p-card">
+        <span className="sr-only">Cargando la unidad</span>
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-12 w-full" />
+      </div>
+    );
+  const u = q.data;
+  return (
+    <>
+      {u.expected.length > 0 && (
+        <Panel title={`Esperadas hoy en ${u.label}`}>
+          <ul className="flex flex-col gap-2">
+            {u.expected.map((v) => (
+              <li key={v.id}>
+                <Button variant="secondary" full className="justify-start" onClick={() => onVisita(v.id)}>
+                  {v.name} | {v.window}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      <Panel title={`Llamar a ${u.label}`}>
+        <ul className="flex flex-col gap-2">
+          {u.residents.map((r) => (
+            <li key={`${r.name}-${r.role}`} className="flex items-center justify-between gap-4 border-b-2 border-divider pb-2 last:border-0">
+              <span className="flex flex-col">
+                <span className="type-body">{r.name}</span>
+                <span className="type-caption text-text-tertiary">{r.role}</span>
+              </span>
+              {r.phone ? (
+                <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="inline-flex min-h-target items-center gap-2 rounded-md px-2 type-label text-primary tabular-nums hover:bg-surface-hover">
+                  <Phone size={20} aria-hidden />
+                  {r.phone}
+                </a>
+              ) : (
+                <span className="type-body-sm text-text-secondary">Sin teléfono</span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="type-label">¿El residente autoriza la entrada?</p>
+        <ButtonGroup>
+          <Button size="lg" onClick={() => onAutoriza(u.label)} block>
+            Sí, autoriza
+          </Button>
+          <Button size="lg" variant="secondary" loading={trabajando} onClick={onNiega} block>
+            No autoriza o no contesta
+          </Button>
+          <Button variant="ghost" onClick={onVolver} block>
+            Volver a buscar
+          </Button>
+        </ButtonGroup>
+      </Panel>
+    </>
+  );
+}
+
+function Rapido({
+  etiqueta,
+  visitante,
+  listo,
+  trabajando,
+  onRegistrar,
+  onCancelar,
+}: {
+  etiqueta: string;
+  visitante?: string;
+  listo: boolean;
+  trabajando: boolean;
+  onRegistrar: (nombre: string, placa: string, horas: number, apie: boolean) => void;
+  onCancelar: () => void;
+}) {
+  const resumen = useGateSummary(listo);
+  const sinCupo = resumen.data ? resumen.data.parkingUsed >= resumen.data.parkingTotal : false;
+  const [error, setError] = useState<string>();
+  return (
+    <Panel title={`Registro rápido para ${etiqueta}`}>
+      <form
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const d = new FormData(e.currentTarget);
+          const nombre = String(d.get("nombre")).trim();
+          if (!nombre) {
+            setError("Escribe el nombre del visitante");
+            (e.currentTarget.elements.namedItem("nombre") as HTMLElement).focus();
+            return;
+          }
+          const placa = String(d.get("placa") ?? "").replace(/[\s.-]/g, "").toUpperCase();
+          onRegistrar(nombre, placa, Number(d.get("duracion") ?? 4), sinCupo && Boolean(placa));
+        }}
+      >
+        <Field label="Nombre del visitante" name="nombre" defaultValue={visitante} error={error} required autoFocus />
+        <Field label="Placa" name="placa" autoCapitalize="characters" help={sinCupo ? "No hay cupo de visitantes. Si trae vehículo, entra a pie." : "Opcional"} />
+        <Select label="Duración" name="duracion" defaultValue="4">
+          {[1, 2, 4, 8, 12, 24].map((h) => (
+            <option key={h} value={h}>
+              {h === 1 ? "1 hora" : `${h} horas`}
+            </option>
+          ))}
+        </Select>
+        <ButtonGroup>
+          <Button type="submit" size="lg" loading={trabajando} block>
+            Registrar entrada
+          </Button>
+          <Button variant="ghost" onClick={onCancelar} block>
+            Cancelar
+          </Button>
+        </ButtonGroup>
+      </form>
+    </Panel>
+  );
+}
+
+/** Lectura rápida del turno con la API. Dato pendiente: las encomiendas llegan con E07. */
+export function ResumenTurnoApi() {
+  const listo = useRequireSession();
+  const q = useGateSummary(listo);
+  const datos = [
+    { label: "Visitantes adentro", valor: q.data ? String(q.data.visitorsInside) : "–", icon: UsersThree },
+    { label: "Cupos de visitantes", valor: q.data ? `${q.data.parkingUsed} de ${q.data.parkingTotal}` : "–", icon: Car },
+  ];
+  return (
+    <dl aria-label="Ahora en el conjunto" aria-busy={!q.data} className="grid grid-cols-1 divide-y-2 divide-divider rounded-lg bg-surface shadow-card tablet:grid-cols-2 tablet:divide-x-2 tablet:divide-y-0">
+      {datos.map((d) => {
+        const Icono = d.icon;
+        return (
+          <div key={d.label} className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 p-card">
+            <dt className="contents">
+              <Icono size={24} aria-hidden className="row-span-2 shrink-0 text-text-secondary" />
+              <span className="type-body-sm text-text-secondary">{d.label}</span>
+            </dt>
+            <dd className="col-start-2 type-title-2 tabular-nums">{d.valor}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}

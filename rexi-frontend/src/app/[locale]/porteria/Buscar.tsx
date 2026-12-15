@@ -30,6 +30,8 @@ import { Panel } from "@/app/_wireframes/Shell";
 import { textoEvento, type Evento } from "./bitacora/datos";
 import { porEntregar } from "./encomiendas/datos";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { BuscarApi, ResumenTurnoApi } from "./BuscarApi";
 
 /** Vehículos y visitas salen del almacén de la demo (`useDemo()`): lo que registra el residente y aprueba la administración. */
 type Vehiculo = EstadoDemo["vehiculos"][number];
@@ -118,6 +120,10 @@ const enBogota = (ms: number) => `${new Date(ms - 5 * 3600_000).toISOString().sl
 
 /** Lectura rápida del turno (encabezado de portería), con los datos del almacén de la demo. */
 export function ResumenTurno() {
+  return USE_DEMO_DATA ? <ResumenTurnoDemo /> : <ResumenTurnoApi />;
+}
+
+function ResumenTurnoDemo() {
   const demo = useDemo();
   return (
     <dl aria-label="Ahora en el conjunto" className="grid grid-cols-1 divide-y-2 divide-divider rounded-lg bg-surface shadow-card tablet:grid-cols-3 tablet:divide-x-2 tablet:divide-y-0">
@@ -143,6 +149,10 @@ export function ResumenTurno() {
 }
 
 export function Buscar({ estado }: { estado: string }) {
+  return USE_DEMO_DATA ? <BuscarDemo estado={estado} /> : <BuscarApi />;
+}
+
+function BuscarDemo({ estado }: { estado: string }) {
   const input = useRef<HTMLInputElement>(null);
   const demo = useDemo();
   const datos = useMemo<Datos>(() => ({ vehiculos: demo.vehiculos, visitas: demo.visitas }), [demo.vehiculos, demo.visitas]);

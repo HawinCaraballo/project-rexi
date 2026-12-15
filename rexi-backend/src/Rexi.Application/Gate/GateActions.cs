@@ -1,0 +1,204 @@
+using System.Security.Cryptography;
+using FluentValidation;
+using MediatR;
+using Microsoft.Extensions.Logging;
+using Rexi.Application.Common;
+using Rexi.Application.Common.Interfaces;
+using Rexi.Application.Visitors;
+using Rexi.Domain.Gate;
+using Rexi.Domain.Visitors;
+
+namespace Rexi.Application.Gate;
+
+/// <summary>
+/// CU-1.05.05: registrar la entrada o la salida de un vehículo residente o de una visita. Lo decide el backend otra vez:
+/// si ya no está autorizada, responde 409. La entrada de una visita con vehículo ocupa un cupo; la salida lo libera.
+/// </summary>
+public sealed record RegisterGateMoveCommand(GateMatchType Type, Guid Id, bool Entry) : IRequest<Result<GateEventDto>>;
+
+public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, ILogger<RegisterGateMoveHandler> log)
+    : IRequestHandler<RegisterGateMoveCommand, Result<GateEventDto>>
+{
+    public async Task<Result<GateEventDto>> Handle(RegisterGateMoveCommand r, CancellationToken ct)
+    {
+        var ctx = new GateContext(repo, user, clock);
+        if (ctx.Load() is { } error) return Result.Failure<GateEventDto>(error);
+        GateEvent e;
+        if (r.Type == GateMatchType.Vehicle)
+        {
+            var v = await repo.GetVehicleAsync(r.Id, ct);
+            if (v is null || v.ComplexId != ctx.ComplexId) return Result.Failure<GateEventDto>(GateErrors.NotFound);
+            var match = await ctx.VehicleAsync(v, v.AuthorizedPlate ?? v.Plate, ct);
+            if (r.Entry && (!match.CanEnter || match.Inside)) return Result.Failure<GateEventDto>(GateErrors.CannotEnter);
+            if (!r.Entry && !match.Inside) return Result.Failure<GateEventDto>(GateErrors.NotFound);
+            var pending = match.Note is not null;
+            e = Event(ctx, r.Entry ? GateEventKind.Resident : GateEventKind.Exit, match.Name, v.UnitId, match.Unit,
+                r.Entry && pending ? "Vehículo sin aprobar. Se avisó a la administración" : null, vehicleId: v.Id);
+            if (r.Entry && pending) log.LogInformation("Aviso a la administración: vehículo sin aprobar {Plate} entró a {Unit}", match.Name, match.Unit);
+        }
+        else
+        {
+            var v = await repo.GetVisitAsync(r.Id, ct);
+            if (v is null || v.ComplexId != ctx.ComplexId) return Result.Failure<GateEventDto>(GateErrors.NotFound);
+            var match = await ctx.VisitAsync(v, ct);
+            if (r.Entry)
+            {
+                if (!match.CanEnter || match.Inside) return Result.Failure<GateEventDto>(GateErrors.CannotEnter);
+                v.EnteredAt = ctx.Now;
+                v.ExitedAt = null;
+                // A pie (sin cupo) o con la placa de la unidad: no ocupa cupo de visitantes.
+                v.UsesVisitorParking = v.Plate is not null && match.Outcome == GateOutcome.Authorized && match.Note is null;
+                log.LogInformation("Aviso al residente: llegó {Visitor} a {Unit}", v.VisitorName, match.Unit);
+            }
+            else
+            {
+                if (!v.IsInside) return Result.Failure<GateEventDto>(GateErrors.NotFound);
+                v.ExitedAt = ctx.Now;
+                v.UsesVisitorParking = false;
+            }
+            v.UpdatedAt = ctx.Now;
+            e = Event(ctx, r.Entry ? GateEventKind.Entry : GateEventKind.Exit, $"{v.VisitorName} | {(v.AuthorizedByCall ? "Llamada" : "QR")}", v.UnitId, match.Unit,
+                r.Entry && v.EndsAt is { } end ? $"Visita hasta las {GateText.Hour(end)}" : null, visitId: v.Id);
+        }
+        repo.Add(e);
+        await repo.SaveChangesAsync(ct);
+        return Result.Success(e.ToDto());
+    }
+
+    internal static GateEvent Event(GateContext ctx, GateEventKind kind, string who, Guid? unitId, string unit, string? note, Guid? visitId = null, Guid? vehicleId = null) =>
+        new() { ComplexId = ctx.ComplexId, Kind = kind, Who = who, UnitId = unitId, UnitLabel = unit, Note = note, VisitId = visitId, VehicleId = vehicleId, GuardUserId = ctx.GuardId, At = ctx.Now };
+}
+
+/// <summary>CU-1.05.07: la unidad no autorizó o no contestó, o el resultado fue «No autorizado». Queda en la bitácora.</summary>
+public sealed record DenyGateEntryCommand(string? Name, Guid? UnitId, string? Note) : IRequest<Result<GateEventDto>>;
+
+public sealed class DenyGateEntryHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock) : IRequestHandler<DenyGateEntryCommand, Result<GateEventDto>>
+{
+    public async Task<Result<GateEventDto>> Handle(DenyGateEntryCommand r, CancellationToken ct)
+    {
+        var ctx = new GateContext(repo, user, clock);
+        if (ctx.Load() is { } error) return Result.Failure<GateEventDto>(error);
+        var unit = r.UnitId is { } id ? await ctx.UnitAsync(id, ct) : null;
+        var who = string.IsNullOrWhiteSpace(r.Name) ? "Visitante sin registro" : r.Name.Trim();
+        var note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim();
+        var e = RegisterGateMoveHandler.Event(ctx, GateEventKind.Denied, who[..Math.Min(who.Length, 120)], unit?.Id, unit?.Label ?? "", note?[..Math.Min(note.Length, 200)]);
+        repo.Add(e);
+        await repo.SaveChangesAsync(ct);
+        return Result.Success(e.ToDto());
+    }
+}
+
+/// <summary>
+/// CU-1.05.08: registro rápido de la visita que el residente autorizó por teléfono. Queda adentro desde ahora,
+/// «Autorizada por llamada». Sin cupo y con vehículo, entra a pie.
+/// </summary>
+public sealed record QuickGateVisitCommand(Guid? UnitId, string? VisitorName, string? Plate, int? DurationHours) : IRequest<Result<GateEventDto>>;
+
+public sealed class QuickGateVisitValidator : AbstractValidator<QuickGateVisitCommand>
+{
+    public QuickGateVisitValidator()
+    {
+        RuleFor(x => x.UnitId).NotNull().WithMessage("Elige la unidad");
+        RuleFor(x => x.VisitorName).NotEmpty().WithMessage("Escribe el nombre del visitante").MaximumLength(80);
+        RuleFor(x => x.Plate).MaximumLength(10);
+        RuleFor(x => x.DurationHours).Must(h => h is { } v && VisitorDefaults.Durations.Contains(v)).WithMessage($"Máximo {VisitorDefaults.MaxHours} horas");
+    }
+}
+
+public sealed class QuickGateVisitHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock) : IRequestHandler<QuickGateVisitCommand, Result<GateEventDto>>
+{
+    private const string Letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    public async Task<Result<GateEventDto>> Handle(QuickGateVisitCommand r, CancellationToken ct)
+    {
+        var ctx = new GateContext(repo, user, clock);
+        if (ctx.Load() is { } error) return Result.Failure<GateEventDto>(error);
+        var unit = await ctx.UnitAsync(r.UnitId!.Value, ct);
+        if (unit is null) return Result.Failure<GateEventDto>(GateErrors.NotFound);
+        var plate = GateText.Clean(r.Plate) is { Length: > 0 } p ? p : null;
+        var ownCar = plate is not null && await repo.IsUnitVehicleAsync(unit.Id, plate, ct);
+        var onFoot = plate is not null && !ownCar && await ctx.FreeSpotsAsync(ct) <= 0;
+        var visit = new Visit
+        {
+            ComplexId = ctx.ComplexId,
+            UnitId = unit.Id,
+            // La visita es de la unidad; si aún no tiene residentes, queda a nombre del vigilante (*Supuesto*).
+            ResidentUserId = await repo.FirstResidentAsync(unit.Id, ct) ?? ctx.GuardId,
+            Kind = VisitKind.OneTime,
+            VisitorName = r.VisitorName!.Trim(),
+            Plate = onFoot ? null : plate,
+            ShortCode = await NewCodeAsync(ct),
+            QrToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant(),
+            StartsAt = ctx.Now,
+            EndsAt = ctx.Now.AddHours(r.DurationHours!.Value),
+            EnteredAt = ctx.Now,
+            UsesVisitorParking = plate is not null && !ownCar && !onFoot,
+            AuthorizedByCall = true,
+            CreatedAt = ctx.Now,
+            UpdatedAt = ctx.Now,
+            CreatedBy = ctx.GuardId,
+        };
+        repo.Add(visit);
+        var e = RegisterGateMoveHandler.Event(ctx, GateEventKind.Entry, $"{visit.VisitorName} | Llamada", unit.Id, unit.Label,
+            onFoot ? "Autorizada por llamada. Entró a pie, sin cupo" : "Autorizada por llamada", visitId: visit.Id);
+        repo.Add(e);
+        await repo.SaveChangesAsync(ct);
+        return Result.Success(e.ToDto());
+    }
+
+    private async Task<string> NewCodeAsync(CancellationToken ct)
+    {
+        for (;;)
+        {
+            var code = string.Concat(Enumerable.Range(0, 6).Select(_ => Letters[RandomNumberGenerator.GetInt32(Letters.Length)]));
+            if (!await repo.ShortCodeExistsAsync(code, ct)) return code;
+        }
+    }
+}
+
+/// <summary>
+/// CU-1.00.06: «Deshacer» del aviso de 10 s. Solo quien lo registró y dentro de 15 s (10 s del aviso más margen
+/// de red, *Supuesto*). El registro queda marcado como deshecho y deja de contar; la visita vuelve a como estaba.
+/// </summary>
+public sealed record UndoGateEventCommand(Guid Id) : IRequest<Result>;
+
+public sealed class UndoGateEventHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock) : IRequestHandler<UndoGateEventCommand, Result>
+{
+    public static readonly TimeSpan Window = TimeSpan.FromSeconds(15);
+
+    public async Task<Result> Handle(UndoGateEventCommand r, CancellationToken ct)
+    {
+        var ctx = new GateContext(repo, user, clock);
+        if (ctx.Load() is { } error) return Result.Failure(error);
+        var e = await repo.GetEventAsync(r.Id, ct);
+        if (e is null || e.ComplexId != ctx.ComplexId || e.GuardUserId != ctx.GuardId) return Result.Failure(GateErrors.NotFound);
+        if (e.UndoneAt is not null || ctx.Now - e.At > Window) return Result.Failure(GateErrors.CannotUndo);
+        e.UndoneAt = ctx.Now;
+        if (e.VisitId is { } visitId && await repo.GetVisitAsync(visitId, ct) is { } v)
+        {
+            if (v.AuthorizedByCall && e.Kind == GateEventKind.Entry && v.CreatedAt == e.At)
+            {
+                // Deshacer un registro rápido: la visita deja de valer.
+                v.CancelledAt = ctx.Now;
+                v.ExitedAt = ctx.Now;
+                v.UsesVisitorParking = false;
+            }
+            else
+            {
+                // Entrada y salida salen de los registros que quedan.
+                var moves = (await repo.VisitMovesAsync(v.Id, ct)).Where(x => x.Id != e.Id).OrderBy(x => x.At).ToList();
+                var lastIn = moves.LastOrDefault(x => x.Kind == GateEventKind.Entry);
+                var lastOut = moves.LastOrDefault(x => x.Kind == GateEventKind.Exit && (lastIn is null || x.At >= lastIn.At));
+                var wasInside = v.IsInside;
+                v.EnteredAt = lastIn?.At;
+                v.ExitedAt = lastIn is null ? null : lastOut?.At;
+                // Volver a entrar recupera el cupo que ocupaba; no tener entrada lo libera.
+                if (!v.IsInside) v.UsesVisitorParking = false;
+                else if (!wasInside) v.UsesVisitorParking = v.Plate is not null && !await repo.IsUnitVehicleAsync(v.UnitId, v.Plate, ct);
+            }
+            v.UpdatedAt = ctx.Now;
+        }
+        await repo.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+}
