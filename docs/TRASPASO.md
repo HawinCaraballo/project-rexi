@@ -1,6 +1,6 @@
 # Traspaso entre sesiones de Claude
 
-Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del último corte: 2026-12-14.
+Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del último corte: 2026-12-15.
 
 ## Reglas de trabajo (vienen del CEO, no se vuelven a preguntar)
 - Habla y escribe en español: commits, PR y comentarios.
@@ -20,28 +20,28 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #9 | Rutas protegidas por rol (`modules/auth/superficies.ts` + `Guardia.tsx`) |
 | #10 | E02 backend: generar cuotas como borrador (CU-1.02.01 a .04), `api/v1/complexes/{id}/fees/...` |
 | #11 | Cruce de E01/E02 contra los `.feature`; `structure.pendingImport` |
+| #13 | A5 Generar cuotas conectada a la API (`modules/finance`): requisitos, vista previa, ajustes, borrador y anulación. «Enviar recibos» deshabilitado hasta CU-1.02.05 |
 
 Pruebas: `dotnet test` da 92 de 92.
 
 ## Siguiente, en este orden
-1. **Conectar A5 Generar cuotas** (`rexi-frontend/src/app/[locale]/administradora/cuotas/generar/GenerarCuotas.tsx`) a la API. Sigue el patrón de las pantallas de estructura: con `USE_DEMO_DATA` se queda la demo y, si no, la versión API.
-   - Requisitos: `GET fees/requirements`; cada motivo trae `fix`, que puede ser `estructura`, `datos-del-conjunto` o `importar`.
-   - Vista previa: `GET fees/preview?period=yyyy-MM`; responde 409 `requisitos-pendientes` cuando falta algo.
-   - Generar: `POST fees/generate`, que recibe los ajustes `{unitId,total,reason}`.
-   - Anular: `POST fees/{period}/void-draft`.
-   - Prueba la pantalla en el navegador contra la API local y corre `npm run check` en sus rutas.
-2. **CU-1.02.05 Enviar recibos:** pasa del borrador a enviada, con PDF, aviso y cola, envío con avance y opción de cancelar.
-3. **CU-1.02.06 a .08:** Mi cuenta del residente (sin ver los borradores), subir el comprobante, validarlo o rechazarlo.
-4. **CU-1.02.09 a .11:** pago directo, anulación, recibo y paz y salvo.
-5. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
+1. **CU-1.02.05 Enviar recibos:** pasa del borrador a enviada, con PDF, aviso y cola, envío con avance y opción de cancelar.
+   - Backend: comando nuevo en `Rexi.Application/Finance` y endpoint en `FeesController`.
+   - Frontend: habilitar «Enviar recibos» en `GenerarCuotasApi.tsx` (hoy deshabilitado con su nota) y reusar el diálogo, el avance y la cancelación de la demo (`GenerarCuotas.tsx`).
+2. **CU-1.02.06 a .08:** Mi cuenta del residente (sin ver los borradores), subir el comprobante, validarlo o rechazarlo.
+3. **CU-1.02.09 a .11:** pago directo, anulación, recibo y paz y salvo.
+4. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
 
 Pendientes menores:
+- La vista previa de cuotas (`FeePreviewRowDto`) no trae el propietario: la columna se omite en la versión API. Si se quiere, añadirlo al DTO.
+- `npm run check` corre en modo demo; la versión API se probó a mano contra la API local.
 - Ingreso propio de `/porteria/ingreso`.
 - La cabecera del Shell tiene «Carolina Ruiz» escrito a mano.
 - Pasar los textos a next-intl.
 - Revisar un 401 de refresh que apareció una vez tras reiniciar la API.
 
 ## Cómo correrlo en local
+- **Atajo con Docker** (sin .NET ni PostgreSQL instalados): `cp .env.example .env`, llena los valores y `docker compose up -d --build db api`. La API queda en `http://localhost:5080` y acepta el frontend en `http://localhost:3000` (`npx next dev -p 3000` con `NEXT_PUBLIC_API_URL=http://localhost:5080/api/v1`).
 - **Backend:** .NET 10 y PostgreSQL. Base `rexi`, rol `rexi_dev`/`rexi_dev`; la de pruebas es `rexi_test`.
   - Arranque: `Jwt__Secret=<secreto local> Seed__DevPassword=<clave local> App__FrontendUrl=http://localhost:3100 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Rexi.API --urls http://localhost:5080`
   - Los secretos son locales: invéntalos, no los subas.
