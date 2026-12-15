@@ -29,7 +29,7 @@ export function ActivarApi({ token }: { token: string }) {
   if (q.isError)
     return (
       <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>Reintentar</Button>}>
-        No pudimos abrir tu invitación. Revisa la conexión y vuelve a intentarlo.
+        No pudimos abrir tu invitación. Revisa tu conexión e intenta de nuevo.
       </Banner>
     );
   const inv = q.data;

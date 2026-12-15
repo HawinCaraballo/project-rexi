@@ -124,8 +124,8 @@ public sealed record InvitationSentDto(string Email, DateTimeOffset ExpiresAt);
 
 public static class ResidentErrors
 {
-    public static readonly Error NotFound = new(ErrorKind.NotFound, "Este residente ya no existe.");
+    public static readonly Error NotFound = new(ErrorKind.NotFound, "Este residente ya no existe");
     public static readonly Error UnitNotFound = new(ErrorKind.Validation, "Elige al menos una unidad");
-    public static readonly Error CannotInvite = new(ErrorKind.Conflict, "Su cuenta ya está activa o retirada. No hay invitación que enviar.");
+    public static readonly Error CannotInvite = new(ErrorKind.Conflict, "No hay invitación que enviar. Su cuenta ya está activa o retirada.");
     public static Error EmailTaken(string name, string unit) => new(ErrorKind.Conflict, $"Ya lo usa {name} ({unit})");
 }

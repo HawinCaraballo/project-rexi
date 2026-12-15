@@ -65,8 +65,7 @@ export function MisVehiculosApi({ enviado }: { enviado?: string }) {
           {aviso}
         </p>
       )}
-      {/* Supuesto: el prototipo no trae el error de retirar o dar de baja; se usa el patrón de los demás errores. */}
-      {falloBaja && <Banner tone="error" live>No se pudo guardar el cambio. Intenta de nuevo.</Banner>}
+      {falloBaja && <Banner tone="error" live>No pudimos guardar el cambio. Revisa tu conexión e intenta de nuevo.</Banner>}
       {q.isError ? (
         <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => q.refetch()}>Reintentar</Button>}>
           No se pudieron cargar tus vehículos. Revisa la conexión e intenta de nuevo.

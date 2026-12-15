@@ -68,7 +68,7 @@ export function FichaApi({ id, creado, agregada }: { id: string; creado: boolean
     const noExiste = (q.error as unknown as ApiError).status === 404;
     return noExiste ? (
       <Banner tone="error" action={<ButtonLink href="/administradora/residentes" size="sm" variant="secondary">Ver residentes</ButtonLink>}>
-        Este residente ya no existe.
+        Este residente ya no existe. Puede que el enlace sea viejo.
       </Banner>
     ) : (
       <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>Reintentar</Button>}>
