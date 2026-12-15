@@ -1,7 +1,9 @@
+using FluentValidation;
 using MediatR;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Residential;
+using Rexi.Domain.Finance;
 using Rexi.Domain.Residential;
 
 namespace Rexi.Application.Finance;
@@ -12,7 +14,12 @@ public enum AccountStatus
     Paid,
     Pending,
     Overdue,
+    /// <summary>Hay un comprobante esperando a la administradora: los bloqueos por mora se suspenden.</summary>
+    InValidation,
 }
+
+/// <summary>Último comprobante rechazado, si es lo último que pasó con sus comprobantes (CU-1.02.07-04).</summary>
+public sealed record RejectedReceiptDto(decimal Amount, string Reason);
 
 /// <summary>Cuota en Mi cuenta. <c>Pending</c> es lo que falta pagar; sin pagos registrados todavía, es el total.</summary>
 public sealed record AccountFeeDto(
@@ -23,7 +30,8 @@ public sealed record AccountFeeDto(
 /// <summary>C2 Mi cuenta (CU-1.02.06). Solo cuotas enviadas: los borradores no los ve el residente.</summary>
 public sealed record AccountDto(
     Guid UnitId, string TowerName, string Number, ResidentRelation Relation,
-    AccountStatus Status, decimal BalanceDue, int OverdueCount, IReadOnlyList<AccountFeeDto> Fees);
+    AccountStatus Status, decimal BalanceDue, int OverdueCount, IReadOnlyList<AccountFeeDto> Fees,
+    decimal ValidatingAmount, RejectedReceiptDto? LastRejected);
 
 public static class AccountErrors
 {
@@ -46,15 +54,106 @@ public sealed class GetMyAccountHandler(IResidentialRepository repo, IFinanceRep
         if (home is null) return Result.Failure<AccountDto>(AccountErrors.NoUnit);
 
         var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Colombia).DateTime);
-        // *Dato pendiente:* los pagos (CU-1.02.07 a .09) aún no existen; lo pendiente es el total de cada cuota.
-        var fees = (await finance.GetSentFeesForUnitAsync(home.UnitId, ct))
+        var sent = await finance.GetSentFeesForUnitAsync(home.UnitId, ct);
+        var payments = await finance.GetPaymentsForUnitAsync(home.UnitId, ct);
+        // Lo aplicado se reparte de la cuota más antigua a la más reciente; lo que está en validación no cambia el saldo.
+        var available = payments.Where(p => p.Status == PaymentStatus.Applied).Sum(p => p.Amount);
+        var pending = new Dictionary<Guid, decimal>();
+        foreach (var f in sent.OrderBy(f => f.Period))
+        {
+            var paid = Math.Min(available, f.Total);
+            available -= paid;
+            pending[f.Id] = f.Total - paid;
+        }
+        var fees = sent
             .Select(f => new AccountFeeDto(
                 f.Id, f.Period, f.DueDate, f.BaseAmount, f.ParkingAmount, f.StorageAmount, f.ExtraordinaryAmount, f.LateInterest, f.CreditApplied,
-                f.Total, f.Total, f.Total > 0 && f.DueDate < today))
+                f.Total, pending[f.Id], pending[f.Id] > 0 && f.DueDate < today))
             .ToList();
         var balance = fees.Sum(f => f.Pending);
         var overdue = fees.Count(f => f.Overdue);
-        var status = overdue > 0 ? AccountStatus.Overdue : balance > 0 ? AccountStatus.Pending : AccountStatus.Paid;
-        return Result.Success(new AccountDto(home.UnitId, home.TowerName, home.Number, home.Relation, status, balance, overdue, fees));
+        var validating = payments.Where(p => p.Status == PaymentStatus.InValidation).Sum(p => p.Amount);
+        var status = validating > 0 ? AccountStatus.InValidation
+            : overdue > 0 ? AccountStatus.Overdue
+            : balance > 0 ? AccountStatus.Pending
+            : AccountStatus.Paid;
+        // El rechazo solo se muestra si es lo último que pasó con sus comprobantes (si volvió a subir, manda el nuevo).
+        var last = payments.LastOrDefault(p => p.Origin == PaymentOrigin.ResidentReceipt);
+        var rejected = last is { Status: PaymentStatus.Rejected } ? new RejectedReceiptDto(last.Amount, last.RejectionReason ?? "") : null;
+        return Result.Success(new AccountDto(home.UnitId, home.TowerName, home.Number, home.Relation, status, balance, overdue, fees, validating, rejected));
+    }
+}
+
+/// <summary>
+/// CU-1.02.07: el residente (propietario o arrendatario) sube el comprobante. Queda «en validación», no cambia el saldo
+/// y suspende los bloqueos por mora hasta que la administradora lo valide o lo rechace. Queda a nombre de quien lo reportó.
+/// <c>FeeId</c> null es «Varias cuotas»: se reparte de la más antigua a la más reciente entre las pendientes.
+/// </summary>
+public sealed record SubmitReceiptCommand(Stream File, string Extension, string FileName, string ContentType, decimal Amount, DateOnly? PaidOn, Guid? FeeId)
+    : IRequest<Result<AccountDto>>;
+
+public sealed class SubmitReceiptValidator : AbstractValidator<SubmitReceiptCommand>
+{
+    public SubmitReceiptValidator()
+    {
+        RuleFor(x => x.Amount).GreaterThan(0).WithMessage("Escribe el monto que pagaste");
+        RuleFor(x => x.PaidOn).NotNull().WithMessage("Elige la fecha del pago");
+    }
+}
+
+public static class ReceiptUploadErrors
+{
+    public static readonly Error FeeNotFound = new(ErrorKind.Validation, "Esa cuota no es de tu unidad o ya está pagada.");
+    public static readonly Error NothingPending = new(ErrorKind.Validation, "No tienes cuotas pendientes por pagar.");
+}
+
+public sealed class SubmitReceiptHandler(
+    IResidentialRepository repo, IFinanceRepository finance, IIdentityService identity, IStorageService storage, ICurrentUser user, TimeProvider clock, ISender sender)
+    : IRequestHandler<SubmitReceiptCommand, Result<AccountDto>>
+{
+    public async Task<Result<AccountDto>> Handle(SubmitReceiptCommand request, CancellationToken ct)
+    {
+        if (user.UserId is not { } userId) return Result.Failure<AccountDto>(AccountErrors.NoUnit);
+        var home = await repo.GetResidencyAsync(userId, ct);
+        if (home is null) return Result.Failure<AccountDto>(AccountErrors.NoUnit);
+
+        var account = await sender.Send(new GetMyAccountQuery(), ct);
+        if (account.IsFailure) return account;
+        var open = account.Value!.Fees.Where(f => f.Pending > 0).OrderBy(f => f.Period).ToList();
+        if (open.Count == 0) return Result.Failure<AccountDto>(ReceiptUploadErrors.NothingPending);
+
+        List<Guid> feeIds;
+        if (request.FeeId is { } feeId)
+        {
+            if (open.All(f => f.Id != feeId)) return Result.Failure<AccountDto>(ReceiptUploadErrors.FeeNotFound);
+            feeIds = [feeId];
+        }
+        else
+        {
+            // «Varias cuotas»: las más antiguas que alcanza a cubrir el monto (al menos una).
+            var rest = request.Amount;
+            feeIds = open.TakeWhile(f => { var takes = rest > 0; rest -= f.Pending; return takes; }).Select(f => f.Id).ToList();
+        }
+
+        var key = await storage.SaveAsync(request.File, $"comprobantes/{home.ComplexId}", request.Extension, ct);
+        var reporter = await identity.FindByIdAsync(userId, ct);
+        finance.AddPayment(new Payment
+        {
+            ComplexId = home.ComplexId,
+            UnitId = home.UnitId,
+            Amount = FeeCalculator.Pesos(request.Amount),
+            PaidOn = request.PaidOn!.Value,
+            Origin = PaymentOrigin.ResidentReceipt,
+            Status = PaymentStatus.InValidation,
+            FeeIds = feeIds,
+            ReportedByUserId = userId,
+            ReportedByName = reporter?.FullName ?? "",
+            ReceiptKey = key,
+            ReceiptFileName = Path.GetFileName(request.FileName),
+            ReceiptContentType = request.ContentType,
+            CreatedAt = clock.GetUtcNow(),
+        });
+        await finance.SaveChangesAsync(ct);
+        return await sender.Send(new GetMyAccountQuery(), ct);
     }
 }

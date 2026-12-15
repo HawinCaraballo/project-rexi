@@ -25,6 +25,7 @@ public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("ConnectionStrings:DefaultConnection", Connection);
         builder.UseSetting("Jwt:Secret", new string('p', 48));
         builder.UseSetting("Seed:DevPassword", Password);
+        builder.UseSetting("Storage:Path", Path.Combine(Path.GetTempPath(), "rexi-tests-uploads"));
         builder.UseSetting("Hangfire:Enabled", "false");
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("RateLimit:AuthPerMinute", "1000");
