@@ -13,7 +13,7 @@ public sealed class LogEmailService(IConfiguration config, ILogger<LogEmailServi
     public Task SendPasswordResetAsync(string email, string fullName, string resetToken, CancellationToken ct)
     {
         var app = config["App:FrontendUrl"] ?? "http://localhost:3000";
-        var link = $"{app}/residente/ingresar?paso=nueva&correo={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(resetToken)}";
+        var link = $"{app}/residente/ingresar?estado=nueva&correo={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(resetToken)}";
         logger.LogInformation("Correo de recuperación para {Email}: {Link}", email, link);
         return Task.CompletedTask;
     }
