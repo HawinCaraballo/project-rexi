@@ -62,6 +62,7 @@ export interface ResidentDetail {
   housemates: { id: string; name: string; relation: ResidentRelation }[];
   otherUnits: string[];
   vehicles: { id: string; plate: string; status: "pendingApproval" | "approved" | "rejected" | "deactivated" }[];
+  family: { name: string; document: string }[];
   visitors: { id: string; name: string; kind: "oneTime" | "frequent"; startsAt: string }[];
   balanceDue: number;
   overdueCount: number;

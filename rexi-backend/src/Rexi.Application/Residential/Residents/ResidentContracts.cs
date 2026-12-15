@@ -23,7 +23,30 @@ public interface IResidentRepository
     /// <summary>Vínculo de acceso de una cuenta activa con una unidad nueva (Mi cuenta, portería).</summary>
     Task LinkAsync(Guid complexId, Guid unitId, Guid userId, ResidentRelation relation, CancellationToken ct);
     void Add(Resident resident);
+
+    /// <summary>Filas activas de una cuenta, de la más antigua a la más reciente (Mi hogar).</summary>
+    Task<IReadOnlyList<Resident>> OfUserAsync(Guid userId, CancellationToken ct);
+    /// <summary>Quita el vínculo de acceso de una cuenta con la unidad (CU-1.06.10).</summary>
+    Task UnlinkAsync(Guid unitId, Guid userId, CancellationToken ct);
+    /// <summary>Núcleo familiar vigente de la unidad.</summary>
+    Task<IReadOnlyList<HouseholdMember>> FamilyAsync(Guid unitId, CancellationToken ct);
+    Task<HouseholdMember?> GetMemberAsync(Guid id, CancellationToken ct);
+    void AddMember(HouseholdMember member);
+    /// <summary>Lo que se cierra con el acceso de alguien: sus vehículos, su núcleo familiar y sus visitas, para cambiarlos.</summary>
+    Task<IReadOnlyList<Vehicle>> VehiclesOfAsync(Guid unitId, Guid userId, CancellationToken ct);
+    Task<IReadOnlyList<HouseholdMember>> MembersAddedByAsync(Guid unitId, Guid userId, CancellationToken ct);
+    Task<IReadOnlyList<Visit>> VisitsOfAsync(Guid unitId, Guid userId, CancellationToken ct);
+    /// <summary>Arrendatarios con contrato que aún tienen acceso, de todos los conjuntos (tarea diaria de CU-1.06.09).</summary>
+    Task<IReadOnlyList<Resident>> TenantsWithContractAsync(CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
+}
+
+/// <summary>
+/// Avisos de residentes (app y correo). *Dato pendiente:* el canal; en desarrollo quedan en el log.
+/// </summary>
+public interface IResidentNotifier
+{
+    Task NotifyAsync(Guid complexId, string to, string message, CancellationToken ct);
 }
 
 /// <summary>Correo de invitación. *Dato pendiente:* proveedor de correo; en desarrollo queda en el log.</summary>
@@ -112,13 +135,14 @@ public sealed record CreateOwnerResultDto(CreateOwnerOutcome Outcome, Guid Resid
 
 public sealed record ResidentPersonDto(Guid Id, string Name, ResidentRelation Relation);
 public sealed record ResidentVehicleDto(Guid Id, string Plate, VehicleStatus Status);
+public sealed record ResidentFamilyDto(string Name, string Document);
 public sealed record ResidentVisitorDto(Guid Id, string Name, VisitKind Kind, DateTimeOffset StartsAt);
 
 public sealed record ResidentDetailDto(
     Guid Id, string Name, ResidentRelation Relation, Guid UnitId, string Unit, string Document, string Phone, string? Email,
     bool LivesInUnit, AccountView Account, DateTimeOffset AccountAt, DateTimeOffset? InviteExpiresAt, NoAccountReason? NoAccountReason,
     DateOnly? ContractEnd, string? RegisteredBy, IReadOnlyList<ResidentPersonDto> Housemates, IReadOnlyList<string> OtherUnits,
-    IReadOnlyList<ResidentVehicleDto> Vehicles, IReadOnlyList<ResidentVisitorDto> Visitors, decimal BalanceDue, int OverdueCount);
+    IReadOnlyList<ResidentFamilyDto> Family, IReadOnlyList<ResidentVehicleDto> Vehicles, IReadOnlyList<ResidentVisitorDto> Visitors, decimal BalanceDue, int OverdueCount);
 
 public sealed record InvitationSentDto(string Email, DateTimeOffset ExpiresAt);
 
@@ -128,4 +152,9 @@ public static class ResidentErrors
     public static readonly Error UnitNotFound = new(ErrorKind.Validation, "Elige al menos una unidad");
     public static readonly Error CannotInvite = new(ErrorKind.Conflict, "No hay invitación que enviar. Su cuenta ya está activa o retirada.");
     public static Error EmailTaken(string name, string unit) => new(ErrorKind.Conflict, $"Ya lo usa {name} ({unit})");
+    public static readonly Error CannotRevoke = new(ErrorKind.Conflict, "Solo se revoca el acceso de un arrendatario que aún lo tiene.");
+
+    /// <summary>Error de un campo del formulario, con el mismo formato de la validación (422 con <c>errors</c>).</summary>
+    public static Error Field(string field, string message) => new(ErrorKind.Validation, message, null,
+        new Dictionary<string, object?> { ["errors"] = new Dictionary<string, string[]> { [field] = [message] } });
 }

@@ -48,8 +48,11 @@ public sealed class Resident : AuditableEntity
     /// <summary>Cuándo aceptó la autorización de datos (Ley 1581) al activar: fecha y hora (CU-1.06.04-01).</summary>
     public DateTimeOffset? DataConsentAt { get; set; }
 
-    /// <summary>Solo arrendatarios: fin del contrato (CU-1.06.08).</summary>
+    /// <summary>Solo arrendatarios: inicio y fin del contrato (CU-1.06.08).</summary>
+    public DateOnly? ContractStart { get; set; }
     public DateOnly? ContractEnd { get; set; }
+    /// <summary>Fin del contrato que ya se avisó 7 días antes (CU-1.06.09): si se extiende, se vuelve a avisar.</summary>
+    public DateOnly? ContractNoticeFor { get; set; }
 
     /// <summary>Llave del pedido que la creó: un reintento con la misma llave no la repite (E00, CU-1.00.08).</summary>
     public Guid? RequestId { get; set; }

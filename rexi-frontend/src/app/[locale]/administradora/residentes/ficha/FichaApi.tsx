@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CheckCircle, PaperPlaneTilt, PencilSimple } from "@phosphor-icons/react";
+import { CheckCircle, PaperPlaneTilt, PencilSimple, UserMinus } from "@phosphor-icons/react";
 import { Estado } from "@/components/ui/Estado";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -16,18 +16,39 @@ import { formatCOP } from "@/lib/format";
 import { fechaConAnio, fechaCorta } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
-import { useInvite, useResident } from "@/modules/residential/hooks/useResidents";
+import { useInvite, useResident, useRevoke } from "@/modules/residential/hooks/useResidents";
 import type { ResidentDetail } from "@/modules/residential/residents";
 import type { ApiError } from "@/types/api";
 import { aEstado } from "@/app/[locale]/residente/vehiculos/MisVehiculosApi";
 import { textoEstado as textoEstadoVehiculo } from "../../vehiculos/datos";
 import { aCuenta, aRol } from "../DirectorioApi";
-import { loQueSeCierra, textoCuenta, textoRol } from "../datos";
+import { AVISO_CONTRATO, GRACIA_CONTRATO, loQueSeCierra, primerNombre, textoCuenta, textoRol } from "../datos";
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Día de Bogotá (AAAA-MM-DD) de una fecha ISO. */
 const dia = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+
+/** Días entre hoy (Bogotá) y un día AAAA-MM-DD; negativo si ya pasó. */
+function diasHasta(d: string): number {
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+  return Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${hoy}T12:00:00Z`)) / 86_400_000);
+}
+
+function sumarDias(d: string, n: number): string {
+  const x = new Date(`${d}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + n);
+  return x.toISOString().slice(0, 10);
+}
+
+/** Contrato del arrendatario: por vencer (7 días antes) o en los 3 días de gracia (CU-1.06.09). */
+function textoContrato(fin: string): string {
+  const dias = diasHasta(fin);
+  const cierre = fechaCorta(sumarDias(fin, GRACIA_CONTRATO));
+  if (dias >= 0 && dias <= AVISO_CONTRATO) return `Contrato hasta el ${fechaConAnio(fin)}. Si el propietario no lo extiende, su acceso se cierra el ${cierre}.`;
+  if (dias < 0) return `El contrato terminó el ${fechaCorta(fin)}. Si el propietario no lo extiende, su acceso se cierra el ${cierre}.`;
+  return `Contrato hasta el ${fechaConAnio(fin)}.`;
+}
 
 /** Qué pasa con la cuenta, en una frase con hechos y fechas (los textos de la ficha del prototipo). */
 function detalleCuenta(r: ResidentDetail, enviadaHoy: boolean): string {
@@ -46,7 +67,7 @@ function detalleCuenta(r: ResidentDetail, enviadaHoy: boolean): string {
     case "retired":
       return `Acceso cerrado el ${f}. ${loQueSeCierra}.`;
     default:
-      return r.relation === "tenant" && r.contractEnd ? `Contrato hasta el ${fechaConAnio(r.contractEnd)}.` : "Su cuenta está activa.";
+      return r.relation === "tenant" && r.contractEnd ? textoContrato(r.contractEnd) : "Su cuenta está activa.";
   }
 }
 
@@ -57,12 +78,14 @@ export function FichaApi({ id, creado, agregada }: { id: string; creado: boolean
   const activo = listo ? complexId : null;
   const q = useResident(activo, id);
   const invitar = useInvite(activo, id);
+  const revocar = useRevoke(activo, id);
+  const [revocando, setRevocando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(creado ? "Propietario guardado sin cuenta." : agregada ? `${agregada.replaceAll(",", ", ")} agregada a su cuenta. Ya la ve en su selector de unidad.` : null);
   const [enviadaHoy, setEnviadaHoy] = useState(false);
   const [editando, setEditando] = useState(false);
   const [errCorreo, setErrCorreo] = useState<string>();
   /** E1: qué acción falló. El diálogo sigue abierto y lo escrito se conserva. */
-  const [falla, setFalla] = useState<"reenviar" | "correo" | null>(null);
+  const [falla, setFalla] = useState<"reenviar" | "correo" | "revocar" | null>(null);
 
   if (q.isError) {
     const noExiste = (q.error as unknown as ApiError).status === 404;
@@ -91,6 +114,18 @@ export function FichaApi({ id, creado, agregada }: { id: string; creado: boolean
   const sinAutorizacion = r.account === "noAccount" && r.noAccountReason === "declinedConsent";
   const invitable = r.account === "invited" || r.account === "expired";
   const sinCuentaSinCorreo = r.account === "noAccount" && !sinAutorizacion;
+  const retirable = r.relation === "tenant" && (r.account === "active" || r.account === "invited" || r.account === "expired");
+
+  async function cerrarAcceso() {
+    setFalla(null);
+    try {
+      await revocar.mutateAsync();
+      setRevocando(false);
+      setAviso(`Acceso de ${r!.name} cerrado. Le avisamos a ${r!.registeredBy ? primerNombre(r!.registeredBy) : "su propietario"}.`);
+    } catch {
+      setFalla("revocar");
+    }
+  }
 
   async function enviar(email?: string) {
     setFalla(null);
@@ -137,7 +172,7 @@ export function FichaApi({ id, creado, agregada }: { id: string; creado: boolean
           <p className="type-body text-text-secondary">{detalleCuenta(r, enviadaHoy)}</p>
         </div>
         {falla === "reenviar" && <ErrorAccion que="enviar la invitación" />}
-        {(invitable || r.account === "noAccount") && (
+        {(invitable || r.account === "noAccount" || retirable) && (
           <ButtonGroup align="end" stretch>
             {invitable && (
               <Button icon={PaperPlaneTilt} loading={invitar.isPending && !editando} onClick={() => void enviar()}>
@@ -158,6 +193,11 @@ export function FichaApi({ id, creado, agregada }: { id: string; creado: boolean
             {invitable && (
               <Button variant="ghost" icon={PencilSimple} onClick={() => setEditando(true)}>
                 Corregir el correo
+              </Button>
+            )}
+            {retirable && (
+              <Button variant="danger-outline" icon={UserMinus} onClick={() => setRevocando(true)}>
+                Revocar acceso
               </Button>
             )}
           </ButtonGroup>
@@ -218,9 +258,18 @@ export function FichaApi({ id, creado, agregada }: { id: string; creado: boolean
           )}
         </Panel>
 
-        {/* El núcleo familiar llega con CU-1.06.07. */}
         <Panel title="Núcleo familiar">
-          <p className="type-body text-text-secondary">Nadie registrado.</p>
+          {r.family.length ? (
+            <ul className="flex flex-col">
+              {r.family.map((f) => (
+                <li key={f.document} className="flex min-h-target items-center border-b-2 border-divider py-2 type-body last:border-b-0">
+                  {f.name} <span className="ml-2 text-text-secondary">| {f.document}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="type-body text-text-secondary">Nadie registrado.</p>
+          )}
         </Panel>
 
         <Panel title="Visitantes">
@@ -279,6 +328,28 @@ export function FichaApi({ id, creado, agregada }: { id: string; creado: boolean
           {falla === "correo" && <ErrorAccion que="enviar la invitación" />}
           <Field label="Correo" name="correo" type="email" inputMode="email" defaultValue={sinCuentaSinCorreo ? undefined : (r.email ?? undefined)} error={errCorreo} required />
         </form>
+      </Dialog>
+
+      <Dialog
+        open={revocando}
+        onOpenChange={(o) => {
+          setRevocando(o);
+          setFalla(null);
+        }}
+        title={`¿Revocar el acceso de ${r.name}?`}
+        description={`Deja de entrar a la app de inmediato. ${loQueSeCierra}. Le avisamos al propietario.`}
+        footer={
+          <>
+            <Button variant="danger" loading={revocar.isPending} onClick={() => void cerrarAcceso()}>
+              Revocar acceso
+            </Button>
+            <DialogClose asChild>
+              <Button variant="ghost">Cancelar</Button>
+            </DialogClose>
+          </>
+        }
+      >
+        {falla === "revocar" ? <ErrorAccion que="revocar el acceso" /> : null}
       </Dialog>
     </>
   );

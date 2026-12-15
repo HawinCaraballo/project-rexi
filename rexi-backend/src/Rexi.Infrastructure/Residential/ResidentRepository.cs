@@ -47,7 +47,49 @@ public sealed class ResidentRepository(RexiDbContext db) : IResidentRepository
 
     public void Add(Resident resident) => db.Residents.Add(resident);
 
+    public async Task<IReadOnlyList<Resident>> OfUserAsync(Guid userId, CancellationToken ct) =>
+        await (from r in db.Residents
+               join u in db.Units on r.UnitId equals u.Id
+               where r.UserId == userId && r.Account == ResidentAccount.Active && u.IsActive
+               orderby r.CreatedAt
+               select r).AsNoTracking().ToListAsync(ct);
+
+    public async Task UnlinkAsync(Guid unitId, Guid userId, CancellationToken ct)
+    {
+        var link = await db.UnitResidents.FirstOrDefaultAsync(r => r.UnitId == unitId && r.UserId == userId, ct);
+        if (link is not null) db.UnitResidents.Remove(link);
+    }
+
+    public async Task<IReadOnlyList<HouseholdMember>> FamilyAsync(Guid unitId, CancellationToken ct) =>
+        await db.HouseholdMembers.AsNoTracking().Where(m => m.UnitId == unitId && m.RemovedAt == null).OrderBy(m => m.CreatedAt).ToListAsync(ct);
+
+    public Task<HouseholdMember?> GetMemberAsync(Guid id, CancellationToken ct) => db.HouseholdMembers.FirstOrDefaultAsync(m => m.Id == id, ct);
+
+    public void AddMember(HouseholdMember member) => db.HouseholdMembers.Add(member);
+
+    public async Task<IReadOnlyList<Vehicle>> VehiclesOfAsync(Guid unitId, Guid userId, CancellationToken ct) =>
+        await db.Vehicles.Where(v => v.UnitId == unitId && v.ResidentUserId == userId).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<HouseholdMember>> MembersAddedByAsync(Guid unitId, Guid userId, CancellationToken ct) =>
+        await db.HouseholdMembers.Where(m => m.UnitId == unitId && m.AddedByUserId == userId && m.RemovedAt == null).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Visit>> VisitsOfAsync(Guid unitId, Guid userId, CancellationToken ct) =>
+        await db.Visits.Where(v => v.UnitId == unitId && v.ResidentUserId == userId && v.CancelledAt == null).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Resident>> TenantsWithContractAsync(CancellationToken ct) =>
+        await db.Residents.Where(r => r.Relation == ResidentRelation.Tenant && r.Account != ResidentAccount.Retired && r.ContractEnd != null).ToListAsync(ct);
+
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
+/// <summary>Avisos de residentes en desarrollo: quedan en el log. *Dato pendiente:* app y correo.</summary>
+public sealed class LogResidentNotifier(ILogger<LogResidentNotifier> logger) : IResidentNotifier
+{
+    public Task NotifyAsync(Guid complexId, string to, string message, CancellationToken ct)
+    {
+        logger.LogInformation("Aviso para {To} del conjunto {ComplexId}: {Message}", to, complexId, message);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>

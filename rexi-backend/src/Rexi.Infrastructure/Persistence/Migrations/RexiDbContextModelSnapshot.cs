@@ -588,6 +588,73 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("complex_managers", "residential");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Residential.HouseholdMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AddedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_user_id");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset>("ConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("document");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("full_name");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_household_members");
+
+                    b.HasIndex("ComplexId", "Document")
+                        .HasDatabaseName("ix_household_members_complex_id_document");
+
+                    b.HasIndex("UnitId", "RemovedAt")
+                        .HasDatabaseName("ix_household_members_unit_id_removed_at");
+
+                    b.ToTable("household_members", "residential");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Residential.Resident", b =>
                 {
                     b.Property<Guid>("Id")
@@ -612,6 +679,14 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("ContractEnd")
                         .HasColumnType("date")
                         .HasColumnName("contract_end");
+
+                    b.Property<DateOnly?>("ContractNoticeFor")
+                        .HasColumnType("date")
+                        .HasColumnName("contract_notice_for");
+
+                    b.Property<DateOnly?>("ContractStart")
+                        .HasColumnType("date")
+                        .HasColumnName("contract_start");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1504,6 +1579,16 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_complex_managers_complexes_complex_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Residential.HouseholdMember", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_household_members_units_unit_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Residential.Resident", b =>
