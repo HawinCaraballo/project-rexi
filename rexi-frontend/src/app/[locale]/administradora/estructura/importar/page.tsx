@@ -4,6 +4,8 @@ import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
 import type { Escenario } from "../importacion";
 import { Importar } from "./Importar";
+import { ImportarApi } from "./ImportarApi";
+import { USE_DEMO_DATA } from "@/lib/constants";
 
 export const metadata = { title: "Importar estructura | Rexi" };
 
@@ -23,6 +25,13 @@ const escenarios: { value: Escenario; label: string }[] = [
 ];
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
+  if (!USE_DEMO_DATA)
+    return (
+      <Shell surface="administradora" current="/administradora/estructura" back="/administradora/estructura">
+        <PageTitle title="Importar estructura" description="Cargas las torres y unidades del conjunto desde Excel." />
+        <ImportarApi />
+      </Shell>
+    );
   const pedido = param(await searchParams, "archivo");
   const escenario = escenarios.find((e) => e.value === pedido)?.value ?? "con-errores";
   return (

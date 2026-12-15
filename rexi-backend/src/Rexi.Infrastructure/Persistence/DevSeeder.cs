@@ -51,8 +51,14 @@ public static class DevSeeder
         var users = sp.GetRequiredService<UserManager<AppUser>>();
         foreach (var (email, name, role, complex) in Users)
         {
-            if (await users.FindByEmailAsync(email) is not null) continue;
-            var user = new AppUser
+            var user = await users.FindByEmailAsync(email);
+            if (user is not null)
+            {
+                // Una base creada antes del conjunto de ejemplo ya tiene el usuario: solo falta vincularlo.
+                if (role == Roles.Admin) await LinkManagerAsync(db, user.Id, ct);
+                continue;
+            }
+            user = new AppUser
             {
                 UserName = email,
                 Email = email,
@@ -67,11 +73,7 @@ public static class DevSeeder
                 continue;
             }
             await users.AddToRoleAsync(user, role);
-            if (role == Roles.Admin)
-            {
-                db.ComplexManagers.Add(new ComplexManager { ComplexId = DemoComplexId, UserId = user.Id });
-                await db.SaveChangesAsync(ct);
-            }
+            if (role == Roles.Admin) await LinkManagerAsync(db, user.Id, ct);
         }
     }
 
@@ -120,6 +122,13 @@ public static class DevSeeder
                 });
             }
         }
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task LinkManagerAsync(RexiDbContext db, Guid userId, CancellationToken ct)
+    {
+        if (await db.ComplexManagers.AnyAsync(m => m.ComplexId == DemoComplexId && m.UserId == userId, ct)) return;
+        db.ComplexManagers.Add(new ComplexManager { ComplexId = DemoComplexId, UserId = userId });
         await db.SaveChangesAsync(ct);
     }
 }

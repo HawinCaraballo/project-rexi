@@ -5,6 +5,9 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { torres, unidades, type Unidad } from "@/data";
 import { formatPct } from "@/lib/format";
+import { fieldErrors } from "@/lib/apiErrors";
+import { useSaveUnit } from "@/modules/residential/hooks/useResidential";
+import { UNBALANCED, type CreateUnitInput } from "@/modules/residential/types";
 import { cuadra } from "../importacion";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Banner } from "@/components/ui/Banner";
@@ -32,15 +35,43 @@ function leerCoeficiente(texto: string): { valor: number } | { error: string } |
 }
 
 
-export function UnidadForm({ unidad, estado }: { unidad?: Unidad; estado: string }) {
+/** La unidad que se edita. Con la API, piso, área y coeficiente pueden venir vacíos. */
+export type UnidadEditable = Omit<Unidad, "piso" | "areaM2" | "coeficiente"> & { piso: number | null; areaM2: number | null; coeficiente: number | null };
+
+/** Con la API: conjunto, torres y método de cuota reales. Sin esto, el formulario usa los datos de ejemplo. */
+export type ContextoApi = { complexId: string; unitId?: string; torres: { id: string; nombre: string }[]; fija: boolean };
+
+/** Errores de la API (camelCase) → campos del formulario. */
+const camposApi: Record<string, Campo> = {
+  number: "numero",
+  newTowerName: "torreNueva",
+  floor: "piso",
+  areaSqm: "area",
+  coefficient: "coeficiente",
+  parkingCoefficient: "coefParqueadero",
+  storageCoefficient: "coefDeposito",
+  assignedParking: "parqueaderos",
+  parkingSlots: "ids",
+};
+
+const pct = (texto: string) => {
+  if (!texto) return 0;
+  const l = leerCoeficiente(texto.includes("%") ? texto : `${texto} %`);
+  return l && "valor" in l ? l.valor : 0;
+};
+
+export function UnidadForm({ unidad, estado, api }: { unidad?: UnidadEditable; estado: string; api?: ContextoApi }) {
   const router = useRouter();
-  const [torre, setTorre] = useState(unidad?.torreId ?? torres[0].id);
+  const listaTorres = api?.torres ?? torres.map((t) => ({ id: t.id, nombre: t.nombre }));
+  const guardar = useSaveUnit(api?.complexId ?? "", api?.unitId);
+  const [errorApi, setErrorApi] = useState(false);
+  const [torre, setTorre] = useState(unidad?.torreId ?? listaTorres[0]?.id ?? "nueva");
   const [err, setErr] = useState<Errores>({});
   const [enviando, setEnviando] = useState(false);
   // Escenario «Descuadre al guardar»: el coeficiente viene cambiado en 0,2 puntos (Supuesto del prototipo).
-  const [coef, setCoef] = useState(unidad ? `${num(estado === "descuadre" ? unidad.coeficiente + 0.2 : unidad.coeficiente)} %` : "");
+  const [coef, setCoef] = useState(unidad?.coeficiente != null ? `${num(estado === "descuadre" ? unidad.coeficiente + 0.2 : unidad.coeficiente)} %` : "");
   // Con cuota fija el coeficiente es opcional.
-  const fija = estado === "cuota-fija";
+  const fija = api ? api.fija : estado === "cuota-fija";
   // Aviso de descuadre: aparece al primer intento de guardar; el segundo guarda igual (como en la importación).
   const [descuadre, setDescuadre] = useState<number | null>(null);
   const editando = Boolean(unidad);
@@ -51,13 +82,15 @@ export function UnidadForm({ unidad, estado }: { unidad?: Unidad; estado: string
     return l && "error" in l ? "Escríbelo como porcentaje, como 0,5 %" : undefined;
   };
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const d = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const d = new FormData(form);
     const t = (k: string) => String(d.get(k) ?? "").trim();
-    const nombreTorre = torre === "nueva" ? t("torreNueva") : torres.find((x) => x.id === torre)!.nombre;
+    const nombreTorre = torre === "nueva" ? t("torreNueva") : (listaTorres.find((x) => x.id === torre)?.nombre ?? "");
     const numero = t("numero");
-    const repetida = !editando && torre !== "nueva" && unidades.some((u) => u.torreId === torre && u.numero === numero);
+    // Con la API la repetida la valida el servidor (422 en «number»).
+    const repetida = !api && !editando && torre !== "nueva" && unidades.some((u) => u.torreId === torre && u.numero === numero);
     const parqueaderos = t("parqueaderos") ? Number(t("parqueaderos")) : 0;
     const ids = t("ids") ? t("ids").split(",").map((x) => x.trim()).filter(Boolean) : [];
     const next: Errores = {
@@ -74,7 +107,40 @@ export function UnidadForm({ unidad, estado }: { unidad?: Unidad; estado: string
     setErr(next);
     const primero = (Object.keys(next) as Campo[]).find((k) => next[k]);
     if (primero) {
-      (e.currentTarget.elements.namedItem(primero) as HTMLElement | null)?.focus();
+      (form.elements.namedItem(primero) as HTMLElement | null)?.focus();
+      return;
+    }
+    if (api) {
+      const body: CreateUnitInput = {
+        towerId: torre === "nueva" ? null : torre,
+        newTowerName: torre === "nueva" ? t("torreNueva") : null,
+        number: numero,
+        floor: t("piso") ? Number(t("piso")) : null,
+        areaSqm: t("area") ? Number(t("area").replace(",", ".")) : null,
+        coefficient: lectura && "valor" in lectura ? lectura.valor : null,
+        parkingCoefficient: pct(t("coefParqueadero")),
+        storageCoefficient: pct(t("coefDeposito")),
+        assignedParking: parqueaderos,
+        parkingSlots: ids,
+        storage: t("deposito") || null,
+        // Segundo intento después del aviso: «Guardar de todos modos».
+        confirmUnbalanced: descuadre !== null,
+      };
+      setEnviando(true);
+      setErrorApi(false);
+      try {
+        await guardar.mutateAsync(body);
+        router.push(`/administradora/estructura?guardada=${encodeURIComponent(unidad?.id ?? `${nombreTorre.replace(/^torre\s+/i, "")}-${numero}`)}`);
+      } catch (error) {
+        setEnviando(false);
+        const p = error as { status?: number; code?: string; coefficientSum?: number };
+        if (p.status === 409 && p.code === UNBALANCED && typeof p.coefficientSum === "number") return setDescuadre(p.coefficientSum);
+        const campos = fieldErrors(error, camposApi);
+        const primeroApi = (Object.keys(campos) as Campo[])[0];
+        if (!primeroApi) return setErrorApi(true);
+        setErr(campos);
+        (form.elements.namedItem(primeroApi) as HTMLElement | null)?.focus();
+      }
       return;
     }
     // Suma de coeficientes como quedaría con este cambio. Si no cuadra, se avisa antes de guardar.
@@ -91,8 +157,8 @@ export function UnidadForm({ unidad, estado }: { unidad?: Unidad; estado: string
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
-      {estado === "error" && <Banner tone="error">No pudimos guardar la unidad. Revisa la conexión y vuelve a intentarlo; lo que escribiste sigue aquí.</Banner>}
+    <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-6">
+      {(estado === "error" || errorApi) && <Banner tone="error">No pudimos guardar la unidad. Revisa la conexión y vuelve a intentarlo; lo que escribiste sigue aquí.</Banner>}
 
       <Panel title="Unidad">
         {/* Campos cortos: dos columnas de max-w-filter. */}
@@ -104,12 +170,12 @@ export function UnidadForm({ unidad, estado }: { unidad?: Unidad; estado: string
             onChange={setTorre}
             disabled={editando}
             help={editando ? "La torre y el número no cambian: son la llave para volver a importar" : undefined}
-            options={[...torres.map((t) => ({ value: t.id, label: t.nombre })), { value: "nueva", label: "Torre nueva" }]}
+            options={[...listaTorres.map((t) => ({ value: t.id, label: t.nombre })), { value: "nueva", label: "Torre nueva" }]}
           />
           {torre === "nueva" && <Field label="Nombre de la torre" name="torreNueva" placeholder="Torre C" error={err.torreNueva} required />}
           <Field label="Número" name="numero" inputMode="numeric" defaultValue={unidad?.numero} readOnly={editando} error={err.numero} required />
-          <Field label="Piso" name="piso" inputMode="numeric" defaultValue={unidad ? String(unidad.piso) : undefined} error={err.piso} />
-          <Field label="Área en m²" name="area" inputMode="decimal" defaultValue={unidad ? String(unidad.areaM2) : undefined} error={err.area} />
+          <Field label="Piso" name="piso" inputMode="numeric" defaultValue={unidad?.piso != null ? String(unidad.piso) : undefined} error={err.piso} />
+          <Field label="Área en m²" name="area" inputMode="decimal" defaultValue={unidad?.areaM2 != null ? String(unidad.areaM2) : undefined} error={err.area} />
           <Field
             label="Coeficiente"
             name="coeficiente"
@@ -144,7 +210,7 @@ export function UnidadForm({ unidad, estado }: { unidad?: Unidad; estado: string
 
       <ActionBar>
         <Button type="submit" loading={enviando}>
-          {estado === "error" ? "Reintentar" : descuadre !== null ? "Guardar de todos modos" : "Guardar unidad"}
+          {estado === "error" || errorApi ? "Reintentar" : descuadre !== null ? "Guardar de todos modos" : "Guardar unidad"}
         </Button>
         <ButtonLink href="/administradora/estructura" variant="ghost">
           Cancelar

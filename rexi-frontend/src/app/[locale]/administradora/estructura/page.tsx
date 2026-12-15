@@ -16,7 +16,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
       current={path}
       states={<StateBar path={path} current={estado} options={[...baseStates.map((o) => (o.value === "vacio" ? { ...o, label: "Conjunto nuevo" } : o)), { value: "descuadre", label: "Coeficientes no suman 100 %" }, { value: "cuota-fija", label: "Cuota fija" }, { value: "pendientes", label: "Filas pendientes" }, { value: "sin-presupuesto", label: "Presupuesto sin definir" }, tiempoAgotado]} />}
     >
-      <Estructura key={estado} estado={estado} nuevo={param(p, "nuevo") === "1"} guardada={param(p, "guardada")} />
+      <Estructura key={estado} estado={estado} nuevo={param(p, "nuevo") === "1"} guardada={param(p, "guardada")} conjunto={param(p, "conjunto")} />
     </Shell>
   );
 }

@@ -15,7 +15,7 @@ public sealed record ImportPreviewDto(
     Guid Id, Guid ComplexId, string FileName, ImportStatus Status, FeeMethod FeeMethod, int TotalRows,
     IReadOnlyList<string> NewTowers, IReadOnlyList<ParsedUnit> NewUnits, IReadOnlyList<ImportUpdateDto> Updates,
     int Unchanged, IReadOnlyList<RowError> Errors, IReadOnlyList<UnitRef> MissingInFile,
-    decimal CoefficientSum, bool Balanced, decimal? AnnualBudget, ImportSummary? Summary);
+    decimal CoefficientSum, bool Balanced, decimal? AnnualBudget, ImportSummary? Summary, DateTimeOffset UploadedAt);
 
 internal static class ImportPreview
 {
@@ -32,7 +32,7 @@ internal static class ImportPreview
         a.NewTowers, a.NewUnits,
         a.Updates.Select(u => new ImportUpdateDto(u.Unit.Row, u.Unit.TowerName, u.Unit.Number, u.Changes)).ToList(),
         a.Unchanged, a.Errors, a.MissingInFile, a.CoefficientSum,
-        complex.FeeMethod == FeeMethod.Fixed || Coefficients.IsBalanced(a.CoefficientSum), a.AnnualBudget, import.Summary);
+        complex.FeeMethod == FeeMethod.Fixed || Coefficients.IsBalanced(a.CoefficientSum), a.AnnualBudget, import.Summary, import.CreatedAt);
 
     public static async Task<Result<(Complex, StructureImport)>> LoadAsync(IResidentialRepository repo, ICurrentUser user, Guid importId, CancellationToken ct)
     {
