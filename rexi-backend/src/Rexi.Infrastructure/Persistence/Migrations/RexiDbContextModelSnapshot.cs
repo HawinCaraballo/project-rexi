@@ -489,6 +489,158 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("events", "gate");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Parcels.Parcel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ArrivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("arrived_at");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<Guid?>("DeliveryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("delivery_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("PhotoKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("photo_key");
+
+                    b.Property<string>("Recipient")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("recipient");
+
+                    b.Property<Guid>("RegisteredBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registered_by");
+
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
+
+                    b.Property<string>("Sender")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("sender");
+
+                    b.Property<Guid?>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_parcels");
+
+                    b.HasIndex("DeliveryId")
+                        .HasDatabaseName("ix_parcels_delivery_id");
+
+                    b.HasIndex("ComplexId", "DeliveryId")
+                        .HasDatabaseName("ix_parcels_complex_id_delivery_id");
+
+                    b.HasIndex("UnitId", "DeliveryId")
+                        .HasDatabaseName("ix_parcels_unit_id_delivery_id");
+
+                    b.ToTable("parcels", "parcels");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Parcels.ParcelDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<Guid>("GateEventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gate_event_id");
+
+                    b.Property<Guid>("GuardUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guard_user_id");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("method");
+
+                    b.Property<string>("ReceivedBy")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("received_by");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("undone_at");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_deliveries");
+
+                    b.HasIndex("UnitId")
+                        .HasDatabaseName("ix_deliveries_unit_id");
+
+                    b.HasIndex("ComplexId", "At")
+                        .HasDatabaseName("ix_deliveries_complex_id_at");
+
+                    b.ToTable("deliveries", "parcels");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Parcels.ParcelPickupCode", b =>
+                {
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_attempts");
+
+                    b.HasKey("UnitId")
+                        .HasName("pk_pickup_codes");
+
+                    b.ToTable("pickup_codes", "parcels");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Residential.Complex", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1569,6 +1721,50 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_events_complexes_complex_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Parcels.Parcel", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_parcels_complexes_complex_id");
+
+                    b.HasOne("Rexi.Domain.Parcels.ParcelDelivery", "Delivery")
+                        .WithMany()
+                        .HasForeignKey("DeliveryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_parcels_parcel_deliveries_delivery_id");
+
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_parcels_units_unit_id");
+
+                    b.Navigation("Delivery");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Parcels.ParcelDelivery", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_deliveries_units_unit_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Parcels.ParcelPickupCode", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pickup_codes_units_unit_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Residential.ComplexManager", b =>

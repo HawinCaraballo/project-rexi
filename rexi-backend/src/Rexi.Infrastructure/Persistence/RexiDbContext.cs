@@ -18,6 +18,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string IdentitySchema = "identity";
     public const string ResidentialSchema = "residential";
     public const string FinanceSchema = "finance";
+    public const string ParcelsSchema = "parcels";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
     public const string GateSchema = "gate";
@@ -32,6 +33,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<StructureImport> StructureImports => Set<StructureImport>();
     public DbSet<Rexi.Domain.Finance.Fee> Fees => Set<Rexi.Domain.Finance.Fee>();
+    public DbSet<Rexi.Domain.Parcels.Parcel> Parcels => Set<Rexi.Domain.Parcels.Parcel>();
+    public DbSet<Rexi.Domain.Parcels.ParcelDelivery> ParcelDeliveries => Set<Rexi.Domain.Parcels.ParcelDelivery>();
+    public DbSet<Rexi.Domain.Parcels.ParcelPickupCode> ParcelPickupCodes => Set<Rexi.Domain.Parcels.ParcelPickupCode>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
     public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
@@ -241,6 +245,38 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(v => v.QrToken).IsUnique();
             b.HasIndex(v => v.UnitId);
             b.HasIndex(v => new { v.ComplexId, v.EnteredAt });
+        });
+
+        // E07 Encomiendas.
+        builder.Entity<Rexi.Domain.Parcels.Parcel>(b =>
+        {
+            b.ToTable("parcels", ParcelsSchema);
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(p => p.Recipient).HasMaxLength(120);
+            b.Property(p => p.Sender).HasMaxLength(120);
+            b.Property(p => p.PhotoKey).HasMaxLength(300);
+            b.HasOne<Complex>().WithMany().HasForeignKey(p => p.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Unit>().WithMany().HasForeignKey(p => p.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne(p => p.Delivery).WithMany().HasForeignKey(p => p.DeliveryId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(p => new { p.ComplexId, p.DeliveryId });
+            b.HasIndex(p => new { p.UnitId, p.DeliveryId });
+        });
+        builder.Entity<Rexi.Domain.Parcels.ParcelDelivery>(b =>
+        {
+            b.ToTable("deliveries", ParcelsSchema);
+            b.HasKey(d => d.Id);
+            b.Property(d => d.Method).HasConversion<string>().HasMaxLength(20);
+            b.Property(d => d.ReceivedBy).HasMaxLength(120);
+            b.HasOne<Unit>().WithMany().HasForeignKey(d => d.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(d => new { d.ComplexId, d.At });
+        });
+        builder.Entity<Rexi.Domain.Parcels.ParcelPickupCode>(b =>
+        {
+            b.ToTable("pickup_codes", ParcelsSchema);
+            b.HasKey(c => c.UnitId);
+            b.Property(c => c.Code).HasMaxLength(4);
+            b.HasOne<Unit>().WithMany().HasForeignKey(c => c.UnitId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>

@@ -2,7 +2,7 @@
 export type Evento = {
   id: string;
   hora: string;
-  tipo: "entrada" | "salida" | "negada" | "residente" | "correccion" | "urgencia";
+  tipo: "entrada" | "salida" | "negada" | "residente" | "correccion" | "urgencia" | "encomienda";
   quien: string;
   unidad: string;
   nota?: string;
@@ -19,6 +19,7 @@ export const textoEvento: Record<Evento["tipo"], string> = {
   residente: "Entrada de residente",
   correccion: "Corrección",
   urgencia: "Urgencia",
+  encomienda: "Encomienda entregada",
 };
 
 export const bitacora: Evento[] = [

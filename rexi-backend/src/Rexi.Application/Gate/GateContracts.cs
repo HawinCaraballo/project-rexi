@@ -94,7 +94,8 @@ public sealed record GateResidentDto(string Name, string Role, string? Phone);
 
 public sealed record GateUnitDto(Guid Id, string Label, IReadOnlyList<GateResidentDto> Residents, IReadOnlyList<GateExpectedDto> Expected);
 
-public sealed record GateSummaryDto(int VisitorsInside, int ParkingUsed, int ParkingTotal);
+/// <summary>`ParcelsPending`: encomiendas por entregar con y sin unidad (E07).</summary>
+public sealed record GateSummaryDto(int VisitorsInside, int ParkingUsed, int ParkingTotal, int ParcelsPending);
 
 /// <summary>`Voided`: una corrección lo anuló (se sigue viendo en la bitácora, no se puede volver a corregir).</summary>
 public sealed record GateEventDto(Guid Id, GateEventKind Kind, string Who, string Unit, string? Note, DateTimeOffset At, bool Voided);

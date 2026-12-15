@@ -21,6 +21,7 @@ export const aTipo: Record<GateEventKind, Evento["tipo"]> = {
   resident: "residente",
   correction: "correccion",
   emergency: "urgencia",
+  parcel: "encomienda",
 };
 
 /** Hora ISO con la zona de Bogotá (-05:00), para que el filtro por hora lea la hora local. */

@@ -11,6 +11,8 @@ public enum GateEventKind
     Resident,
     Correction,
     Emergency,
+    /// <summary>Entrega de encomiendas (E07 › CU-1.07.04 y .05).</summary>
+    Parcel,
 }
 
 /// <summary>

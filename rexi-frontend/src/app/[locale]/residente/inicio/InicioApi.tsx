@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Buildings, CaretRight, CheckCircle, Circle } from "@phosphor-icons/react";
+import { ArrowRight, Buildings, CaretRight, CheckCircle, Circle, Eye, EyeSlash } from "@phosphor-icons/react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -16,7 +17,10 @@ import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useMyAccount } from "@/modules/finance/hooks/useFees";
 import type { Account } from "@/modules/finance/types";
+import { useMyParcels } from "@/modules/parcels/hooks/useParcels";
+import { KIND_A_TIPO } from "@/modules/parcels/types";
 import { homeService } from "@/modules/residential/services/homeService";
+import { textoTipo } from "../../porteria/encomiendas/datos";
 import { primerNombre, textoFinContrato } from "../../administradora/residentes/datos";
 import { AVISO, GRACIA, diasHasta, sumarDias, type Paso } from "../hogar/hogar";
 import { accesos, pasos } from "./Inicio";
@@ -181,6 +185,43 @@ export function InicioApi({ nuevo, unidad }: { nuevo: boolean; unidad?: string }
           </ul>
         </Panel>
       )}
+      <EncomiendasApi unitId={h.unitId} />
     </>
+  );
+}
+
+/**
+ * C1 › Encomiendas en portería (E07 › CU-1.07.03): solo aparece con encomiendas por recoger.
+ * El código de retiro es uno por unidad, sirve para todas y va oculto hasta que el residente lo pide.
+ */
+function EncomiendasApi({ unitId }: { unitId: string }) {
+  const listo = useRequireSession();
+  const q = useMyParcels(listo, unitId);
+  const [verCodigo, setVerCodigo] = useState(false);
+  const paquetes = q.data?.pending ?? [];
+  if (paquetes.length === 0) return null;
+  return (
+    <Panel title={paquetes.length === 1 ? "Tienes 1 encomienda en portería" : `Tienes ${paquetes.length} encomiendas en portería`}>
+      <ul className="flex flex-col gap-1 type-body">
+        {paquetes.map((e, i) => (
+          <li key={`${e.arrivedAt}-${i}`}>
+            {textoTipo[KIND_A_TIPO[e.kind]]}
+            {e.sender ? ` de ${e.sender}` : ""}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <dl className="flex flex-col gap-1">
+          <dt className="type-caption text-text-tertiary">Código de retiro</dt>
+          <dd aria-live="polite" className="type-title-1 tabular-nums tracking-code">
+            {verCodigo ? q.data?.pickupCode : <span aria-label="Oculto">••••</span>}
+          </dd>
+        </dl>
+        <Button variant="secondary" size="sm" icon={verCodigo ? EyeSlash : Eye} aria-pressed={verCodigo} onClick={() => setVerCodigo((v) => !v)}>
+          {verCodigo ? "Ocultar" : "Ver código"}
+        </Button>
+      </div>
+      <p className="type-body-sm text-text-secondary">Sirve para todas. Si otra persona las recoge, compártele el código.</p>
+    </Panel>
   );
 }

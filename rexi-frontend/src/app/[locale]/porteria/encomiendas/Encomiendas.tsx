@@ -17,6 +17,8 @@ import { UndoToast } from "@/components/ui/UndoToast";
 import { useSalida } from "@/components/ui/Movimiento";
 import { fechaCorta, horaCorta } from "@/lib/fechas";
 import { actualizarDemo, useDemo } from "@/lib/demo/store";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { EncomiendasApi } from "./EncomiendasApi";
 import { asignarUnidad, codigoDe, deshacerEntrega, encomiendasIniciales, marcarEntregadas, porEntregar, textoTipo, type Encomienda } from "./datos";
 
 type Vista = "por-entregar" | "sin-unidad" | "entregadas";
@@ -38,7 +40,11 @@ function llegada(e: Encomienda): string {
   return e.recordatorio ? `${base}, con recordatorio` : base;
 }
 
-export function Encomiendas({ estado, registrada }: { estado: string; registrada?: string }) {
+export function Encomiendas(props: { estado: string; registrada?: string }) {
+  return USE_DEMO_DATA ? <EncomiendasDemo {...props} /> : <EncomiendasApi registrada={props.registrada} />;
+}
+
+function EncomiendasDemo({ estado, registrada }: { estado: string; registrada?: string }) {
   // Estado normal: lee y escribe en el almacén de la demo (lo ve el residente). Los demás escenarios usan su copia local.
   const demo = useDemo();
   const usaAlmacen = estado === "normal";

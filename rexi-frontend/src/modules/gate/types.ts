@@ -43,9 +43,11 @@ export interface GateSummary {
   visitorsInside: number;
   parkingUsed: number;
   parkingTotal: number;
+  /** Encomiendas por entregar, con y sin unidad (E07). */
+  parcelsPending: number;
 }
 
-export type GateEventKind = "entry" | "exit" | "denied" | "resident" | "correction" | "emergency";
+export type GateEventKind = "entry" | "exit" | "denied" | "resident" | "correction" | "emergency" | "parcel";
 
 export interface GateEvent {
   id: string;
