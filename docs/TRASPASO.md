@@ -26,15 +26,16 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #16 | CU-1.02.07 Subir comprobante: entidad `Payment` (migración `Payments`; estados en validación, aplicado, rechazado, anulado; origen comprobante o directo; cuotas que paga; quién lo reportó), `IStorageService` con almacenamiento local de desarrollo, `POST me/account/receipts` (multipart, PDF, JPG o PNG hasta 10 MB) y Mi cuenta con «Subir comprobante», «Comprobante enviado.», aviso en validación y rechazo con «Subir de nuevo» |
 | #17 | CU-1.02.08 Comprobantes por validar: `GET complexes/{id}/receipts` (días sin validar, en espera de banco, referencia repetida), `GET …/{pago}/file` (la foto o el PDF), `POST …/validate`, `…/reject` (motivo obligatorio), `…/hold` y `…/undo` (un minuto, *Supuesto*); migración `PaymentReview` (medio, referencia, en espera, cuándo se resolvió); pantalla A5 `administradora/cuotas/comprobantes` con API |
 | #18 | CU-1.02.09 Registrar pago: `AccountBuilder` (cuenta de una unidad, compartida con Mi cuenta; ahora con saldo a favor), `GET complexes/{id}/accounts` (unidades con su propietario), `GET …/accounts/{unidad}` (saldo, cuotas y todos los pagos) y `POST …/accounts/{unidad}/payments` (pago directo aplicado; exacto o de más); pantalla A5 `administradora/cuotas/estado-de-cuenta` con API |
+| #19 | CU-1.02.10 Anular pago: `POST …/accounts/{unidad}/payments/{pago}/void` con motivo (migración `PaymentVoid`: `VoidReason`, `VoidedAt`); el pago queda «Anulado» en el historial y el saldo se recalcula; cada pago aplicado dice si anularlo devuelve la mora (`voidReturnsArrears`); «Anular» en Estado de cuenta y aviso del pago anulado en Mi cuenta (`lastVoided`) |
 
-Pruebas: `dotnet test` da 104 de 104 (67 unitarias, 4 de arquitectura, 33 de integración).
+Pruebas: `dotnet test` da 105 de 105 (67 unitarias, 4 de arquitectura, 34 de integración).
 
 ## Siguiente, en este orden
-1. **CU-1.02.10 Anular pago:** `POST …/accounts/{unidad}/payments/{pago}/void` con motivo («Escribe el motivo de la anulación»); queda `Voided` en el historial (tachado, con su motivo en «Detalle») y el saldo se recalcula solo (`AccountBuilder` ya ignora los anulados). En `EstadoDeCuentaApi.tsx` faltan los botones «Anular» y «Recibo» de cada pago aplicado; el diálogo `AnularPago` de la demo se puede exportar como se hizo con `RegistrarPago`.
-2. **CU-1.02.11:** recibo (número consecutivo, PDF y reenvío) y paz y salvo (los botones están deshabilitados en Mi cuenta y en Estado de cuenta).
-3. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
+1. **CU-1.02.11 Recibo y paz y salvo:** número de recibo consecutivo por conjunto (hoy no existe; el «RC-####» de la demo es inventado), diálogo «Recibo» en cada pago aplicado de Estado de cuenta, «Descargar PDF», «Reenviar al residente» y paz y salvo con saldo 0 (botones deshabilitados hoy en Mi cuenta y en Estado de cuenta). Lee antes los criterios: el PDF y el envío pueden quedar como *Dato pendiente*.
+2. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
 
 Pendientes menores:
+- **Anulación:** el aviso al residente solo se registra en el log (*Dato pendiente*); Mi cuenta muestra el pago anulado mientras sea lo último que pasó. El texto de mora («volvió a quedar en mora…») sale cuando la unidad pasa a tener cuotas vencidas, aunque los bloqueos (E09) aún no existen.
 - **Abono parcial (CU-1.02.09-03 y -04) bloqueado:** el orden de aplicación lo confirma el contador o el abogado. La API responde 409 con «Por ahora solo se registran pagos por el saldo completo o más.», texto *Supuesto* pendiente de aprobación del CEO.
 - **«Recibo enviado al residente»:** el aviso tras registrar un pago usa el texto del prototipo, pero el recibo todavía no se envía (*Dato pendiente*, llega con CU-1.02.11).
 - **Propietario en Estado de cuenta:** sale del vínculo `UnitResident`; sin vínculo se muestra «Sin nombre». Los bloqueos por mora activos (E09) aún no se muestran.
