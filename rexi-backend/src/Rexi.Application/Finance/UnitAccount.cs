@@ -13,9 +13,10 @@ namespace Rexi.Application.Finance;
 public sealed record UnitOptionDto(Guid UnitId, string TowerName, string Number, string? OwnerName);
 
 /// <summary>Fila de «Pagos» en el estado de cuenta (todas, también rechazadas y anuladas).</summary>
+/// <c>VoidReturnsArrears</c>: anular este pago aplicado deja la unidad en mora (CU-1.02.10-02).
 public sealed record PaymentRowDto(
     Guid Id, DateOnly PaidOn, PaymentStatus Status, PaymentOrigin Origin, PaymentMethod? Method, string? Reference, decimal Amount,
-    string? RejectionReason, IReadOnlyList<string> Periods);
+    string? RejectionReason, IReadOnlyList<string> Periods, string? VoidReason = null, bool VoidReturnsArrears = false);
 
 /// <summary>A5 Estado de cuenta de una unidad (CU-1.02.09).</summary>
 public sealed record UnitAccountDto(AccountDto Account, string? OwnerName, IReadOnlyList<PaymentRowDto> Payments);
@@ -76,13 +77,15 @@ public sealed class GetUnitAccountHandler(IResidentialRepository repo, IFinanceR
 
         var sent = await finance.GetSentFeesForUnitAsync(unit.Id, ct);
         var all = await finance.GetAllPaymentsForUnitAsync(unit.Id, ct);
-        var counted = all.Where(p => p.Status != PaymentStatus.Voided).ToList();
         var today = ColombiaDate.Of(clock.GetUtcNow());
-        var account = AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, counted, today);
+        var account = AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, all, today);
+        // Sin el pago, ¿la unidad quedaría con cuotas vencidas que hoy no tiene?
+        bool ReturnsArrears(Payment p) => p.Status == PaymentStatus.Applied && account.OverdueCount == 0
+            && AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, all.Where(x => x.Id != p.Id).ToList(), today).OverdueCount > 0;
         var periods = sent.ToDictionary(f => f.Id, f => f.Period);
         var rows = all.OrderByDescending(p => p.PaidOn).ThenByDescending(p => p.CreatedAt)
             .Select(p => new PaymentRowDto(p.Id, p.PaidOn, p.Status, p.Origin, p.Method, p.Reference, p.Amount, p.RejectionReason,
-                p.FeeIds.Where(periods.ContainsKey).Select(id => periods[id]).Order().ToList()))
+                p.FeeIds.Where(periods.ContainsKey).Select(id => periods[id]).Order().ToList(), p.VoidReason, ReturnsArrears(p)))
             .ToList();
         return Result.Success(new UnitAccountDto(account, owners.GetValueOrDefault(unit.Id), rows));
     }
@@ -143,5 +146,53 @@ public sealed class RegisterPaymentHandler(
         var after = await sender.Send(new GetUnitAccountQuery(request.ComplexId, request.UnitId), ct);
         var credit = after.Value!.Account.CreditBalance;
         return Result.Success(new RegisterPaymentResultDto(credit > 0 ? PaymentOutcome.Over : PaymentOutcome.Exact, amount, credit, after.Value));
+    }
+}
+
+/// <summary>Resultado de anular: <c>ReturnedToArrears</c> si la unidad volvió a quedar en mora.</summary>
+public sealed record VoidPaymentResultDto(bool ReturnedToArrears, UnitAccountDto Account);
+
+public static class VoidPaymentErrors
+{
+    public static readonly Error NotApplied = new(ErrorKind.NotFound, "Ese pago no está aplicado.");
+}
+
+/// <summary>
+/// CU-1.02.10: anula un pago aplicado con motivo. No se borra: queda «Anulado» en el historial y el saldo se recalcula.
+/// El aviso al residente es *Dato pendiente* (se registra en el log); Mi cuenta muestra la anulación.
+/// </summary>
+public sealed record VoidPaymentCommand(Guid ComplexId, Guid UnitId, Guid PaymentId, string? Reason) : IRequest<Result<VoidPaymentResultDto>>;
+
+public sealed class VoidPaymentValidator : AbstractValidator<VoidPaymentCommand>
+{
+    public VoidPaymentValidator()
+    {
+        RuleFor(x => x.Reason).NotEmpty().WithMessage("Escribe el motivo de la anulación")
+            .MaximumLength(200).WithMessage("El motivo puede tener hasta 200 caracteres");
+    }
+}
+
+public sealed class VoidPaymentHandler(IFinanceRepository finance, TimeProvider clock, ISender sender, ILogger<VoidPaymentHandler> log)
+    : IRequestHandler<VoidPaymentCommand, Result<VoidPaymentResultDto>>
+{
+    public async Task<Result<VoidPaymentResultDto>> Handle(VoidPaymentCommand request, CancellationToken ct)
+    {
+        var before = await sender.Send(new GetUnitAccountQuery(request.ComplexId, request.UnitId), ct);
+        if (before.IsFailure) return Result.Failure<VoidPaymentResultDto>(before.Error!);
+        var p = await finance.GetPaymentAsync(request.ComplexId, request.PaymentId, ct);
+        if (p is null || p.UnitId != request.UnitId || p.Status != PaymentStatus.Applied)
+            return Result.Failure<VoidPaymentResultDto>(VoidPaymentErrors.NotApplied);
+
+        var now = clock.GetUtcNow();
+        p.Status = PaymentStatus.Voided;
+        p.VoidReason = request.Reason!.Trim();
+        p.VoidedAt = now;
+        p.UpdatedAt = now;
+        await finance.SaveChangesAsync(ct);
+        log.LogInformation("Pago {Payment} anulado: aviso al residente pendiente", p.Id);
+
+        var after = await sender.Send(new GetUnitAccountQuery(request.ComplexId, request.UnitId), ct);
+        var returned = before.Value!.Account.OverdueCount == 0 && after.Value!.Account.OverdueCount > 0;
+        return Result.Success(new VoidPaymentResultDto(returned, after.Value!));
     }
 }

@@ -223,4 +223,36 @@ public class AccountEndpointsTests(RexiApiFactory factory)
         Assert.Equal("over", over.GetProperty("outcome").GetString());
         Assert.Equal(70000, over.GetProperty("creditBalance").GetDecimal());
     }
+
+    [Fact]
+    public async Task Anular_un_pago_lo_deja_en_el_historial_y_devuelve_la_mora()
+    {
+        // CU-1.02.10-01 y -02 en A-204: la cuota de enero de 2026 ya venció.
+        var admin = await As("admin@ejemplo.test");
+        var id = await SendPeriod(admin, "2026-01");
+        var units = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/accounts");
+        var unit = units.EnumerateArray().First(u => u.GetProperty("towerName").GetString() == "Torre A" && u.GetProperty("number").GetString() == "204").GetProperty("unitId").GetString();
+        var url = $"/api/v1/complexes/{id}/accounts/{unit}";
+        var due = (await admin.GetFromJsonAsync<JsonElement>(url)).GetProperty("account").GetProperty("balanceDue").GetDecimal();
+        var paid = await (await admin.PostAsJsonAsync($"{url}/payments", new { amount = due, paidOn = "2026-12-09", method = "transfer" })).Content.ReadFromJsonAsync<JsonElement>();
+        var row = paid.GetProperty("account").GetProperty("payments").EnumerateArray().First(p => p.GetProperty("status").GetString() == "applied");
+        Assert.True(row.GetProperty("voidReturnsArrears").GetBoolean());
+        var pid = row.GetProperty("id").GetString();
+
+        var noReason = await admin.PostAsJsonAsync($"{url}/payments/{pid}/void", new { reason = "" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, noReason.StatusCode);
+        Assert.Contains("Escribe el motivo de la anulación", await noReason.Content.ReadAsStringAsync());
+
+        var voided = await (await admin.PostAsJsonAsync($"{url}/payments/{pid}/void", new { reason = "Registrado dos veces por error" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(voided.GetProperty("returnedToArrears").GetBoolean());
+        var account = voided.GetProperty("account");
+        Assert.Equal(due, account.GetProperty("account").GetProperty("balanceDue").GetDecimal());
+        Assert.Equal("Registrado dos veces por error", account.GetProperty("account").GetProperty("lastVoided").GetProperty("reason").GetString());
+        var after = account.GetProperty("payments").EnumerateArray().First(p => p.GetProperty("id").GetString() == pid);
+        Assert.Equal("voided", after.GetProperty("status").GetString());
+        Assert.Equal("Registrado dos veces por error", after.GetProperty("voidReason").GetString());
+
+        // Un pago anulado no se vuelve a anular.
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsJsonAsync($"{url}/payments/{pid}/void", new { reason = "Otra vez" })).StatusCode);
+    }
 }
