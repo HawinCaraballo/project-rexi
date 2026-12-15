@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Rexi.Application.Common.Exceptions;
 using Rexi.Application.Common;
 using Rexi.Application.Residential;
 using Rexi.Domain.Residential;
@@ -83,5 +85,40 @@ public sealed class ResidentialRepository(RexiDbContext db) : IResidentialReposi
 
     public void AddUnit(Unit unit) => db.Units.Add(unit);
 
-    public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+    public async Task<IReadOnlyList<Tower>> GetTowerEntitiesAsync(Guid complexId, CancellationToken ct) =>
+        await db.Towers.Where(t => t.ComplexId == complexId).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Unit>> GetUnitEntitiesAsync(Guid complexId, CancellationToken ct) =>
+        await db.Units.Where(u => u.ComplexId == complexId && u.IsActive).ToListAsync(ct);
+
+    public void AddImport(StructureImport import) => db.StructureImports.Add(import);
+
+    public Task<StructureImport?> GetImportAsync(Guid importId, CancellationToken ct) =>
+        db.StructureImports.FirstOrDefaultAsync(i => i.Id == importId, ct);
+
+    public Task<StructureImport?> GetDraftAsync(Guid complexId, CancellationToken ct) =>
+        db.StructureImports.Where(i => i.ComplexId == complexId && i.Status == ImportStatus.Draft)
+            .OrderByDescending(i => i.CreatedAt).FirstOrDefaultAsync(ct);
+
+    public async Task DiscardDraftsAsync(Guid complexId, CancellationToken ct)
+    {
+        foreach (var draft in await db.StructureImports.Where(i => i.ComplexId == complexId && i.Status == ImportStatus.Draft).ToListAsync(ct))
+            draft.Status = ImportStatus.Discarded;
+    }
+
+    public async Task SaveChangesAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("Alguien más cambió esto al mismo tiempo. Revisa y vuelve a intentarlo.");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw new ConflictException("Alguien más cambió la estructura al mismo tiempo. Revisa y vuelve a intentarlo.");
+        }
+    }
 }
