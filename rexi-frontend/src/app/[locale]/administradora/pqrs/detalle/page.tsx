@@ -3,6 +3,8 @@ import { Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
 import { pqrsPorId, type Pqrs } from "../../../residente/pqrs/datos";
 import { Detalle } from "./Detalle";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { DetalleApi } from "./DetalleApi";
 
 export const metadata = { title: "PQRS | Rexi" };
 
@@ -47,7 +49,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      <Detalle key={`${pqrs.id}-${estado}`} pqrs={pqrs} estado={estado} />
+      {USE_DEMO_DATA ? <Detalle key={`${pqrs.id}-${estado}`} pqrs={pqrs} estado={estado} /> : <DetalleApi id={param(p, "id") ?? ""} />}
     </Shell>
   );
 }

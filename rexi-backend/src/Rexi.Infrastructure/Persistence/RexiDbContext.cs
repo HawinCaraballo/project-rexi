@@ -21,6 +21,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string ParcelsSchema = "parcels";
     public const string BookingsSchema = "bookings";
     public const string AnnouncementsSchema = "announcements";
+    public const string PqrsSchema = "pqrs";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
     public const string GateSchema = "gate";
@@ -43,6 +44,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Bookings.Booking> Bookings => Set<Rexi.Domain.Bookings.Booking>();
     public DbSet<Rexi.Domain.Announcements.Announcement> Announcements => Set<Rexi.Domain.Announcements.Announcement>();
     public DbSet<Rexi.Domain.Announcements.AnnouncementRead> AnnouncementReads => Set<Rexi.Domain.Announcements.AnnouncementRead>();
+    public DbSet<Rexi.Domain.Pqrs.PqrsCase> PqrsCases => Set<Rexi.Domain.Pqrs.PqrsCase>();
+    public DbSet<Rexi.Domain.Pqrs.PqrsEvent> PqrsEvents => Set<Rexi.Domain.Pqrs.PqrsEvent>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
     public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
@@ -341,6 +344,33 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.ToTable("reads", AnnouncementsSchema);
             b.HasKey(x => new { x.AnnouncementId, x.UserId });
             b.HasOne<Rexi.Domain.Announcements.Announcement>().WithMany().HasForeignKey(x => x.AnnouncementId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Rexi.Domain.Pqrs.PqrsCase>(b =>
+        {
+            b.ToTable("cases", PqrsSchema);
+            b.HasKey(x => x.Id);
+            b.Ignore(x => x.Number);
+            b.Ignore(x => x.Pending);
+            b.Property(x => x.AuthorName).HasMaxLength(120);
+            b.Property(x => x.Text).HasMaxLength(1000);
+            b.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.Closure).HasConversion<string>().HasMaxLength(20);
+            b.HasIndex(x => new { x.ComplexId, x.Year, x.Sequence }).IsUnique();
+            b.HasIndex(x => x.UnitId);
+            b.HasIndex(x => x.Status);
+            b.HasMany(x => x.Events).WithOne().HasForeignKey(e => e.CaseId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Rexi.Domain.Pqrs.PqrsEvent>(b =>
+        {
+            b.ToTable("events", PqrsSchema);
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.By).HasMaxLength(120);
+            b.Property(x => x.Text).HasMaxLength(1200);
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>

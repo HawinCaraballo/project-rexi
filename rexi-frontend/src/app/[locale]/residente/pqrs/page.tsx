@@ -8,6 +8,8 @@ import { StateBar, baseStates, param, sinConexion, tiempoAgotado, type SearchPar
 import { AHORA } from "@/data";
 import { PLAZO_HABILES, SIGUIENTE_NUMERO, sumarHabiles } from "./datos";
 import { MisPqrs } from "./MisPqrs";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { MisPqrsApi } from "./MisPqrsApi";
 
 export const metadata = { title: "PQRS | Rexi" };
 
@@ -17,6 +19,12 @@ const path = "/residente/pqrs";
 const avisos: Record<string, string> = {
   radicada: `Radicada con el número ${SIGUIENTE_NUMERO}. La administración tiene hasta el ${fechaCorta(sumarHabiles(AHORA, PLAZO_HABILES))} para responder.`,
 };
+
+/** Con la API, el número y el plazo los da el servidor al radicar. */
+function avisoApi(hecho?: string, numero?: string, vence?: string) {
+  if (hecho !== "radicada" || !numero || !vence) return undefined;
+  return `Radicada con el número ${numero}. La administración tiene hasta el ${fechaCorta(vence)} para responder.`;
+}
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const p = await searchParams;
@@ -38,7 +46,11 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
           )
         }
       />
-      <MisPqrs key={estado} estado={estado} aviso={avisos[param(p, "hecho") ?? ""]} />
+      {USE_DEMO_DATA ? (
+        <MisPqrs key={estado} estado={estado} aviso={avisos[param(p, "hecho") ?? ""]} />
+      ) : (
+        <MisPqrsApi aviso={avisoApi(param(p, "hecho"), param(p, "numero"), param(p, "vence"))} />
+      )}
     </Shell>
   );
 }
