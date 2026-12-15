@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { complexVehicleService, myVehicleService } from "../services/vehicleService";
-import type { VehicleDecision, VehicleListParams } from "../types";
+import type { UpdateVehicleInput, VehicleDecision, VehicleListParams } from "../types";
 
 const mine = ["me", "vehicles"] as const;
 
@@ -11,6 +11,14 @@ export function useMyVehicles(enabled: boolean) {
 export function useRegisterVehicle() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: myVehicleService.register, onSuccess: () => qc.invalidateQueries({ queryKey: mine }) });
+}
+
+export function useUpdateVehicle(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateVehicleInput) => myVehicleService.update(id, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: mine }),
+  });
 }
 
 /** Retirar (por aprobar, se borra) o dar de baja (aprobado, queda en el historial). */

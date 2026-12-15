@@ -157,4 +157,53 @@ public class VehicleEndpointsTests(RexiApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync($"/api/v1/me/vehicles/{flaggedId}/deactivate", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(url)).StatusCode);
     }
+
+    [Fact]
+    public async Task El_residente_corrige_un_rechazado_y_edita_un_aprobado()
+    {
+        var owner = await As("propietario@ejemplo.test");
+        var admin = await As("admin@ejemplo.test");
+        var complexes = await admin.GetFromJsonAsync<JsonElement>("/api/v1/complexes");
+        var id = complexes.EnumerateArray().First(c => c.GetProperty("name").GetString()!.Contains("Mirador")).GetProperty("id").GetString();
+        var url = $"/api/v1/complexes/{id}/vehicles";
+
+        // CU-1.03.03-01: el motivo fue la foto, así que corregir pide una foto nueva.
+        var a = await (await owner.PostAsync("/api/v1/me/vehicles", Form("car", "RTY518"))).Content.ReadFromJsonAsync<JsonElement>();
+        var aId = a.GetProperty("id").GetString();
+        await admin.PostAsJsonAsync($"{url}/{aId}/reject", new { reason = "La foto de la tarjeta de propiedad no se lee" });
+        var sinFoto = await owner.PutAsync($"/api/v1/me/vehicles/{aId}", Form("car", "RTY518", card: false));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, sinFoto.StatusCode);
+        Assert.Contains("Sube una foto nueva. La anterior fue rechazada", await sinFoto.Content.ReadAsStringAsync());
+        var corregido = await (await owner.PutAsync($"/api/v1/me/vehicles/{aId}", Form("car", "RTY518"))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("pendingApproval", corregido.GetProperty("status").GetString());
+        var detalle = await admin.GetFromJsonAsync<JsonElement>($"{url}/{aId}");
+        Assert.Equal("La foto de la tarjeta de propiedad no se lee", detalle.GetProperty("correctedReason").GetString());
+
+        // CU-1.03.03-02: el motivo fue la placa; se corrige sin foto nueva.
+        await admin.PostAsJsonAsync($"{url}/{aId}/reject", new { reason = "La placa no coincide con la tarjeta" });
+        var placa = await owner.PutAsync($"/api/v1/me/vehicles/{aId}", Form("car", "RTY519", card: false));
+        Assert.Equal(HttpStatusCode.OK, placa.StatusCode);
+
+        // CU-1.03.04: solo el color lo deja aprobado; la placa lo devuelve a revisión.
+        await admin.PostAsync($"{url}/{aId}/approve", null);
+        var color = await (await owner.PutAsync($"/api/v1/me/vehicles/{aId}", Form("car", "RTY519", "Mazda", "Negro", card: false))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("approved", color.GetProperty("status").GetString());
+        Assert.Equal("Negro", color.GetProperty("color").GetString());
+        var otra = await (await owner.PutAsync($"/api/v1/me/vehicles/{aId}", Form("car", "RTY520", "Mazda", "Negro", card: false))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("pendingApproval", otra.GetProperty("status").GetString());
+        Assert.Equal("RTY520", otra.GetProperty("plate").GetString());
+        // Retirar ese cambio lo deja aprobado con la placa anterior; editarlo de nuevo lo vuelve a mandar a revisión.
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/v1/me/vehicles/{aId}")).StatusCode);
+        var vuelto = (await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/vehicles")).GetProperty("vehicles").EnumerateArray().First(v => v.GetProperty("id").GetString() == aId);
+        Assert.Equal("RTY519", vuelto.GetProperty("plate").GetString());
+        Assert.Equal("approved", vuelto.GetProperty("status").GetString());
+        await owner.PutAsync($"/api/v1/me/vehicles/{aId}", Form("car", "RTY520", "Mazda", "Negro", card: false));
+
+        // Uno por aprobar se edita y sigue por aprobar; uno dado de baja ya no.
+        var pendiente = await (await owner.PutAsync($"/api/v1/me/vehicles/{aId}", Form("car", "RTY521", card: false))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("pendingApproval", pendiente.GetProperty("status").GetString());
+        await admin.PostAsync($"{url}/{aId}/approve", null);
+        await owner.PostAsync($"/api/v1/me/vehicles/{aId}/deactivate", null);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsync($"/api/v1/me/vehicles/{aId}", Form("car", "RTY522", card: false))).StatusCode);
+    }
 }
