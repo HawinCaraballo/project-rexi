@@ -1,6 +1,6 @@
 /** E05 Búsqueda en portería: tipos de rexi-backend › GateController. */
 export type GateOutcome = "authorized" | "onFoot" | "denied";
-export type GateMatchType = "vehicle" | "visit";
+export type GateMatchType = "vehicle" | "visit" | "resident";
 
 /** Un resultado ya decidido por el backend: franja, detalle, nota y qué botones ofrecer. */
 export interface GateMatch {

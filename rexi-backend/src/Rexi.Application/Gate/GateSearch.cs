@@ -1,3 +1,4 @@
+using FluentValidation;
 using MediatR;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
@@ -19,6 +20,9 @@ internal static class GateText
     }
 
     public static string Hour(DateTimeOffset t) => Colombia.Local(t).ToString("HH:mm");
+
+    /// <summary>Solo los dígitos: «CC 99.000.001» → «99000001».</summary>
+    public static string Digits(string? s) => new((s ?? "").Where(char.IsDigit).ToArray());
 
     /// <summary>Quita espacios, puntos y guiones; en mayúsculas.</summary>
     public static string Clean(string? q) => new string((q ?? "").Where(c => !char.IsWhiteSpace(c) && c != '.' && c != '-').ToArray()).ToUpperInvariant();
@@ -65,6 +69,17 @@ internal sealed class GateContext(IGateRepository repo, ICurrentUser user, TimeP
             $"Vehículo residente | {plate} | Unidad {GateText.Nb(label)} | {spot}",
             pending ? "Vehículo sin aprobar. Entra como residente; se avisó a la administración." : null,
             inside, CanEnter: true, CanCall: false, ClaimsResident: false);
+    }
+
+    /// <summary>
+    /// CU-1.05.03: al residente nunca se le niega la entrada. *Supuesto:* portería no sigue si la persona está adentro, así que
+    /// solo se registra la entrada.
+    /// </summary>
+    public async Task<GateMatchDto> PersonAsync(GatePersonRow p, CancellationToken ct)
+    {
+        var label = (await UnitAsync(p.UnitId, ct))?.Label ?? "";
+        return new(GateMatchType.Resident, p.Id, p.UnitId, label, p.Name, $"{p.Name} | {label}", GateOutcome.Authorized,
+            $"{p.Role} | {p.Name} | Unidad {GateText.Nb(label)}", null, false, CanEnter: true, CanCall: false, ClaimsResident: false);
     }
 
     public async Task<GateMatchDto> VisitAsync(Visit v, CancellationToken ct)
@@ -125,10 +140,15 @@ public sealed class GateSearchHandler(IGateRepository repo, ICurrentUser user, T
         var unit = (await ctx.UnitsAsync(ct)).FirstOrDefault(u => GateText.Clean(u.Label) == q);
         if (unit is not null) return Result.Success(new GateSearchDto(GateSearchKind.Unit, q, [], unit.Id, []));
 
-        // Dato pendiente: el documento de residentes y su núcleo familiar llega con E06 (CU-1.05.03).
+        var matches = new List<GateMatchDto>();
+        // CU-1.05.03: documento completo (6 dígitos o más) de un residente o de su núcleo familiar.
+        var digits = GateText.Digits(q);
+        if (digits.Length >= 6)
+            foreach (var p in (await repo.PeopleAsync(ctx.ComplexId, null, ct)).Where(p => GateText.Digits(p.Document) == digits))
+                matches.Add(await ctx.PersonAsync(p, ct));
+
         var vehicles = await repo.VehiclesByPlateAsync(ctx.ComplexId, q, ct);
         var visits = await repo.VisitsByPlateAsync(ctx.ComplexId, q, ct);
-        var matches = new List<GateMatchDto>();
         foreach (var v in vehicles) matches.Add(await ctx.VehicleAsync(v, q, ct));
         foreach (var v in visits) matches.Add(await ctx.VisitAsync(v, ct));
         if (matches.Count == 1) return Result.Success(new GateSearchDto(GateSearchKind.Match, q, matches, null, []));
@@ -156,6 +176,11 @@ public sealed class GetGateMatchHandler(IGateRepository repo, ICurrentUser user,
     {
         var ctx = new GateContext(repo, user, clock);
         if (ctx.Load() is { } error) return Result.Failure<GateMatchDto>(error);
+        if (request.Type == GateMatchType.Resident)
+        {
+            var p = (await repo.PeopleAsync(ctx.ComplexId, null, ct)).FirstOrDefault(x => x.Id == request.Id);
+            return p is null ? Result.Failure<GateMatchDto>(GateErrors.NotFound) : Result.Success(await ctx.PersonAsync(p, ct));
+        }
         if (request.Type == GateMatchType.Vehicle)
         {
             var v = await repo.GetVehicleAsync(request.Id, ct);
@@ -236,4 +261,29 @@ public sealed class GetGateLogHandler(IGateRepository repo, ICurrentUser user, T
 public static class GateEventMapping
 {
     public static GateEventDto ToDto(this GateEvent e) => new(e.Id, e.Kind, e.Who, e.UnitLabel, e.Note, e.At, e.VoidedBy is not null);
+}
+
+/// <summary>CU-1.05.03 «Dice ser residente»: se elige la unidad y se compara el documento con los de la unidad.</summary>
+public sealed record VerifyGateResidentCommand(Guid? UnitId, string? Document) : IRequest<Result<GateVerifyDto>>;
+
+public sealed class VerifyGateResidentValidator : AbstractValidator<VerifyGateResidentCommand>
+{
+    public VerifyGateResidentValidator()
+    {
+        RuleFor(x => x.UnitId).NotNull().WithMessage("Elige la unidad");
+        RuleFor(x => x.Document).Must(d => GateText.Digits(d).Length >= 6).WithMessage("Escribe el documento completo, solo números");
+    }
+}
+
+public sealed class VerifyGateResidentHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock) : IRequestHandler<VerifyGateResidentCommand, Result<GateVerifyDto>>
+{
+    public async Task<Result<GateVerifyDto>> Handle(VerifyGateResidentCommand request, CancellationToken ct)
+    {
+        var ctx = new GateContext(repo, user, clock);
+        if (ctx.Load() is { } error) return Result.Failure<GateVerifyDto>(error);
+        if (await ctx.UnitAsync(request.UnitId!.Value, ct) is null) return Result.Failure<GateVerifyDto>(GateErrors.NotFound);
+        var digits = GateText.Digits(request.Document);
+        var p = (await repo.PeopleAsync(ctx.ComplexId, request.UnitId, ct)).FirstOrDefault(x => GateText.Digits(x.Document) == digits);
+        return Result.Success(p is null ? new GateVerifyDto(false, null) : new GateVerifyDto(true, await ctx.PersonAsync(p, ct)));
+    }
 }

@@ -4,7 +4,10 @@ import type { GateEvent, GateInside, GateMatch, GateMatchType, GateSearch, GateS
 /** Superficie B, portería (E05). El conjunto sale del token del vigilante. */
 export const gateService = {
   search: (q: string) => apiClient.get<GateSearch>("/gate/search", { params: { q } }).then((r) => r.data),
-  match: (type: GateMatchType, id: string) => apiClient.get<GateMatch>(`/gate/${type === "vehicle" ? "vehicles" : "visits"}/${id}`).then((r) => r.data),
+  match: (type: GateMatchType, id: string) => apiClient.get<GateMatch>(`/gate/${type === "vehicle" ? "vehicles" : type === "visit" ? "visits" : "residents"}/${id}`).then((r) => r.data),
+  /** CU-1.05.03 «Dice ser residente»: el resultado si el documento está en la unidad. */
+  verify: (unitId: string | null, document: string) =>
+    apiClient.post<{ found: boolean; match: GateMatch | null }>("/gate/verify-resident", { unitId, document }).then((r) => r.data),
   units: () => apiClient.get<GateUnitOption[]>("/gate/units").then((r) => r.data),
   unit: (id: string) => apiClient.get<GateUnit>(`/gate/units/${id}`).then((r) => r.data),
   summary: () => apiClient.get<GateSummary>("/gate/summary").then((r) => r.data),

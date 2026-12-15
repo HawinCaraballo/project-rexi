@@ -26,6 +26,15 @@ public sealed class GateController(ISender sender) : ControllerBase
     [HttpGet("visits/{id:guid}")]
     public async Task<ActionResult<GateMatchDto>> Visit(Guid id, CancellationToken ct) => Reply(await sender.Send(new GetGateMatchQuery(GateMatchType.Visit, id), ct));
 
+    [HttpGet("residents/{id:guid}")]
+    public async Task<ActionResult<GateMatchDto>> Resident(Guid id, CancellationToken ct) => Reply(await sender.Send(new GetGateMatchQuery(GateMatchType.Resident, id), ct));
+
+    public sealed record VerifyRequest(Guid? UnitId, string? Document);
+
+    /// <summary>CU-1.05.03 «Dice ser residente».</summary>
+    [HttpPost("verify-resident")]
+    public async Task<ActionResult<GateVerifyDto>> Verify(VerifyRequest body, CancellationToken ct) => Reply(await sender.Send(new VerifyGateResidentCommand(body.UnitId, body.Document), ct));
+
     [HttpGet("units")]
     public async Task<ActionResult<IReadOnlyList<GateUnitOptionDto>>> Units(CancellationToken ct) => Reply(await sender.Send(new GetGateUnitsQuery(), ct));
 

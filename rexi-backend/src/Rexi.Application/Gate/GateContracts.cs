@@ -8,6 +8,9 @@ namespace Rexi.Application.Gate;
 /// <summary>Unidad del conjunto como la ve portería: «A-101» y su parqueadero (la misma fuente que la administradora).</summary>
 public sealed record GateUnitRow(Guid Id, string Label, IReadOnlyList<string> ParkingSlots);
 
+/// <summary>Un residente o alguien de su núcleo familiar, para buscar por documento (CU-1.05.03).</summary>
+public sealed record GatePersonRow(Guid Id, Guid UnitId, string Name, string Role, string Document);
+
 public sealed record GateResidentRow(string Name, Rexi.Domain.Residential.ResidentRelation Relation, string? Phone);
 
 public interface IGateRepository
@@ -26,6 +29,8 @@ public interface IGateRepository
     Task<IReadOnlyList<string>> KnownPlatesAsync(Guid complexId, CancellationToken ct);
     Task<IReadOnlyList<GateResidentRow>> ResidentsOfUnitAsync(Guid unitId, CancellationToken ct);
     Task<Guid?> FirstResidentAsync(Guid unitId, CancellationToken ct);
+    /// <summary>Residentes no retirados y núcleo familiar vigente del conjunto (o de una unidad).</summary>
+    Task<IReadOnlyList<GatePersonRow>> PeopleAsync(Guid complexId, Guid? unitId, CancellationToken ct);
     Task<bool> ShortCodeExistsAsync(string code, CancellationToken ct);
     /// <summary>Visitas adentro y cupos de visitantes ocupados.</summary>
     Task<(int Inside, int Parked)> CountInsideAsync(Guid complexId, CancellationToken ct);
@@ -52,6 +57,8 @@ public enum GateMatchType
 {
     Vehicle,
     Visit,
+    /// <summary>Residente o núcleo familiar encontrado por su documento (CU-1.05.03).</summary>
+    Resident,
 }
 
 /// <summary>
@@ -75,6 +82,9 @@ public enum GateSearchKind
 }
 
 public sealed record GateSearchDto(GateSearchKind Kind, string Query, IReadOnlyList<GateMatchDto> Matches, Guid? UnitId, IReadOnlyList<string> Suggestions);
+
+/// <summary>«Verificar residente»: el resultado si el documento está en la unidad; si no, se llama a la unidad.</summary>
+public sealed record GateVerifyDto(bool Found, GateMatchDto? Match);
 
 public sealed record GateUnitOptionDto(Guid Id, string Label);
 

@@ -92,7 +92,8 @@ public sealed class ResidentialRepository(RexiDbContext db) : IResidentialReposi
          join u in db.Units on r.UnitId equals u.Id
          join t in db.Towers on u.TowerId equals t.Id
          where r.UserId == userId && u.IsActive
-         orderby r.Relation
+         // Con varias unidades del mismo rol, siempre la misma: la primera por torre y número.
+         orderby r.Relation, t.Name, u.Number
          select new ResidencyRow(r.ComplexId, u.Id, t.Name, u.Number, r.Relation)).FirstOrDefaultAsync(ct);
 
     public Task<bool> UnitExistsAsync(Guid towerId, string number, CancellationToken ct) =>
