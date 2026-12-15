@@ -255,4 +255,36 @@ public class AccountEndpointsTests(RexiApiFactory factory)
         // Un pago anulado no se vuelve a anular.
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsJsonAsync($"{url}/payments/{pid}/void", new { reason = "Otra vez" })).StatusCode);
     }
+
+    [Fact]
+    public async Task El_pago_aplicado_tiene_recibo_y_el_paz_y_salvo_solo_sale_al_dia()
+    {
+        // CU-1.02.11 en A-302.
+        var admin = await As("admin@ejemplo.test");
+        var id = await SendPeriod(admin, "2026-02");
+        var units = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/accounts");
+        var unit = units.EnumerateArray().First(u => u.GetProperty("towerName").GetString() == "Torre A" && u.GetProperty("number").GetString() == "302").GetProperty("unitId").GetString();
+        var url = $"/api/v1/complexes/{id}/accounts/{unit}";
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.GetAsync($"{url}/clearance")).StatusCode);
+
+        var due = (await admin.GetFromJsonAsync<JsonElement>(url)).GetProperty("account").GetProperty("balanceDue").GetDecimal();
+        var paid = await (await admin.PostAsJsonAsync($"{url}/payments", new { amount = due, paidOn = "2026-12-09", method = "cash", reference = "REF-000022" })).Content.ReadFromJsonAsync<JsonElement>();
+        var row = paid.GetProperty("account").GetProperty("payments").EnumerateArray().First(p => p.GetProperty("status").GetString() == "applied");
+        Assert.Matches("^RC-\\d{4}$", row.GetProperty("receiptCode").GetString());
+        var pid = row.GetProperty("id").GetString();
+
+        var pdf = await admin.GetAsync($"{url}/payments/{pid}/receipt");
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+        Assert.StartsWith("%PDF-", System.Text.Encoding.ASCII.GetString(await pdf.Content.ReadAsByteArrayAsync())[..5]);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/payments/{pid}/receipt/resend", null)).StatusCode);
+
+        var clearance = await admin.GetAsync($"{url}/clearance");
+        Assert.Equal(HttpStatusCode.OK, clearance.StatusCode);
+        Assert.Equal("application/pdf", clearance.Content.Headers.ContentType?.MediaType);
+
+        // F6: el paz y salvo lo pide el propietario.
+        var tenant = await As("arrendatario@ejemplo.test");
+        Assert.Equal(HttpStatusCode.Forbidden, (await tenant.GetAsync("/api/v1/me/account/clearance")).StatusCode);
+    }
 }

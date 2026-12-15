@@ -59,4 +59,8 @@ public sealed class Payment : AuditableEntity
     /// <summary>Motivo de la anulación (CU-1.02.10). El pago nunca se borra: queda en el historial.</summary>
     public string? VoidReason { get; set; }
     public DateTimeOffset? VoidedAt { get; set; }
+    /// <summary>Consecutivo del recibo en el conjunto (RC-0001), asignado la primera vez que el pago queda aplicado.</summary>
+    public int? ReceiptNumber { get; set; }
+
+    public string? ReceiptCode => ReceiptNumber is { } n ? $"RC-{n:0000}" : null;
 }

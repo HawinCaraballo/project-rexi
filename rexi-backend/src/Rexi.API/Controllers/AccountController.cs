@@ -28,6 +28,14 @@ public sealed class AccountController(ISender sender) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 
+    /// <summary>CU-1.02.11: el propietario descarga su paz y salvo con saldo 0; el arrendatario recibe 403.</summary>
+    [HttpGet("clearance")]
+    public async Task<IActionResult> Clearance(CancellationToken ct)
+    {
+        var result = await sender.Send(new GetMyClearancePdfQuery(), ct);
+        return result.IsSuccess ? File(result.Value!.Content, result.Value.ContentType, result.Value.FileName) : this.ToProblem(result.Error!);
+    }
+
     /// <summary>
     /// CU-1.02.07: sube el comprobante (multipart: <c>file</c>, <c>amount</c>, <c>paidOn</c> yyyy-MM-dd y <c>feeId</c>,
     /// vacío para «Varias cuotas»). Devuelve la cuenta con el pago en validación.

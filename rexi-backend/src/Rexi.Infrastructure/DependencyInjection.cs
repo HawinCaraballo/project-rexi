@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
         services.AddScoped<IEmailService, LogEmailService>();
         services.AddSingleton<IStorageService, LocalStorageService>();
+        services.AddSingleton<IPdfService, Rexi.Infrastructure.Documents.SimplePdfService>();
         services.AddScoped<IResidentialRepository, ResidentialRepository>();
         services.AddScoped<Rexi.Application.Finance.IFinanceRepository, Rexi.Infrastructure.Finance.FinanceRepository>();
         // Envío de recibos (CU-1.02.05): cola en memoria y trabajador en segundo plano.

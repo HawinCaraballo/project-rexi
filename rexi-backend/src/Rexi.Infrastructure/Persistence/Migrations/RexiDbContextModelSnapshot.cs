@@ -336,6 +336,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("receipt_key");
 
+                    b.Property<int?>("ReceiptNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("receipt_number");
+
                     b.Property<string>("Reference")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
@@ -392,6 +396,11 @@ namespace Rexi.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UnitId")
                         .HasDatabaseName("ix_payments_unit_id");
+
+                    b.HasIndex("ComplexId", "ReceiptNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payments_complex_id_receipt_number")
+                        .HasFilter("receipt_number IS NOT NULL");
 
                     b.HasIndex("ComplexId", "Status")
                         .HasDatabaseName("ix_payments_complex_id_status");
