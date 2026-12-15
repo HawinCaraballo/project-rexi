@@ -1,0 +1,71 @@
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Rexi.API.Infrastructure;
+using Rexi.Application.Common;
+using Rexi.Application.Gate;
+
+namespace Rexi.API.Controllers;
+
+/// <summary>
+/// Superficie B, portería (E05 › CU-1.05.01, .02 y .04 a .08 y .11). El conjunto sale del token del vigilante.
+/// Portería nunca ve montos ni la tarjeta de propiedad.
+/// </summary>
+[ApiController]
+[Route("api/v1/gate")]
+[Authorize(Policy = Policies.Gate)]
+public sealed class GateController(ISender sender) : ControllerBase
+{
+    /// <summary>Un solo campo: placa, código bajo el QR (o su valor) o unidad.</summary>
+    [HttpGet("search")]
+    public async Task<ActionResult<GateSearchDto>> Search([FromQuery] string? q, CancellationToken ct) => Reply(await sender.Send(new GateSearchQuery(q), ct));
+
+    [HttpGet("vehicles/{id:guid}")]
+    public async Task<ActionResult<GateMatchDto>> Vehicle(Guid id, CancellationToken ct) => Reply(await sender.Send(new GetGateMatchQuery(GateMatchType.Vehicle, id), ct));
+
+    [HttpGet("visits/{id:guid}")]
+    public async Task<ActionResult<GateMatchDto>> Visit(Guid id, CancellationToken ct) => Reply(await sender.Send(new GetGateMatchQuery(GateMatchType.Visit, id), ct));
+
+    [HttpGet("units")]
+    public async Task<ActionResult<IReadOnlyList<GateUnitOptionDto>>> Units(CancellationToken ct) => Reply(await sender.Send(new GetGateUnitsQuery(), ct));
+
+    [HttpGet("units/{id:guid}")]
+    public async Task<ActionResult<GateUnitDto>> Unit(Guid id, CancellationToken ct) => Reply(await sender.Send(new GetGateUnitQuery(id), ct));
+
+    [HttpGet("summary")]
+    public async Task<ActionResult<GateSummaryDto>> Summary(CancellationToken ct) => Reply(await sender.Send(new GetGateSummaryQuery(), ct));
+
+    /// <summary>Bitácora de hoy, lo más reciente primero.</summary>
+    [HttpGet("log")]
+    public async Task<ActionResult<IReadOnlyList<GateEventDto>>> Log(CancellationToken ct) => Reply(await sender.Send(new GetGateLogQuery(), ct));
+
+    public sealed record MoveRequest(GateMatchType Type, Guid Id);
+
+    [HttpPost("entries")]
+    public async Task<ActionResult<GateEventDto>> Entry(MoveRequest body, CancellationToken ct) => Reply(await sender.Send(new RegisterGateMoveCommand(body.Type, body.Id, true), ct));
+
+    [HttpPost("exits")]
+    public async Task<ActionResult<GateEventDto>> Exit(MoveRequest body, CancellationToken ct) => Reply(await sender.Send(new RegisterGateMoveCommand(body.Type, body.Id, false), ct));
+
+    public sealed record DenyRequest(string? Name, Guid? UnitId, string? Note);
+
+    [HttpPost("denials")]
+    public async Task<ActionResult<GateEventDto>> Deny(DenyRequest body, CancellationToken ct) => Reply(await sender.Send(new DenyGateEntryCommand(body.Name, body.UnitId, body.Note), ct));
+
+    public sealed record QuickRequest(Guid? UnitId, string? VisitorName, string? Plate, int? DurationHours);
+
+    /// <summary>Registro rápido: el residente autorizó por teléfono.</summary>
+    [HttpPost("quick-visits")]
+    public async Task<ActionResult<GateEventDto>> Quick(QuickRequest body, CancellationToken ct) =>
+        Reply(await sender.Send(new QuickGateVisitCommand(body.UnitId, body.VisitorName, body.Plate, body.DurationHours), ct));
+
+    /// <summary>«Deshacer» del aviso, en los segundos siguientes y solo quien lo registró.</summary>
+    [HttpPost("events/{id:guid}/undo")]
+    public async Task<IActionResult> Undo(Guid id, CancellationToken ct)
+    {
+        var result = await sender.Send(new UndoGateEventCommand(id), ct);
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+    }
+
+    private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+}

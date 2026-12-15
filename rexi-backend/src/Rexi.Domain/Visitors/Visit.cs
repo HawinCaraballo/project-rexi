@@ -50,6 +50,10 @@ public sealed class Visit : AuditableEntity
     public DateTimeOffset? CancelledAt { get; set; }
     public DateTimeOffset? EnteredAt { get; set; }
     public DateTimeOffset? ExitedAt { get; set; }
+    /// <summary>Al entrar ocupó un cupo de visitantes (con vehículo, con cupo y la placa no es de la unidad). La salida lo libera.</summary>
+    public bool UsesVisitorParking { get; set; }
+    /// <summary>Registro rápido de portería: el residente la autorizó por teléfono (CU-1.05.08).</summary>
+    public bool AuthorizedByCall { get; init; }
 
     public bool IsInside => EnteredAt is not null && ExitedAt is null;
 }

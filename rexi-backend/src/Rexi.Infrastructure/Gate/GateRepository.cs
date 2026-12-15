@@ -1,0 +1,87 @@
+using Microsoft.EntityFrameworkCore;
+using Rexi.Application.Gate;
+using Rexi.Domain.Gate;
+using Rexi.Domain.Vehicles;
+using Rexi.Domain.Visitors;
+using Rexi.Infrastructure.Persistence;
+
+namespace Rexi.Infrastructure.Gate;
+
+public sealed class GateRepository(RexiDbContext db) : IGateRepository
+{
+    public async Task<IReadOnlyList<GateUnitRow>> UnitsAsync(Guid complexId, CancellationToken ct)
+    {
+        var rows = await (from u in db.Units
+                          join t in db.Towers on u.TowerId equals t.Id
+                          where u.ComplexId == complexId && u.IsActive
+                          orderby t.Name, u.Number
+                          select new { u.Id, t.Name, u.Number, u.ParkingSlots }).AsNoTracking().ToListAsync(ct);
+        // «Torre A» + «101» → «A-101», como `unitLabel` del frontend.
+        return rows.Select(r => new GateUnitRow(r.Id, $"{System.Text.RegularExpressions.Regex.Replace(r.Name, "^torre\\s+", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase)}-{r.Number}", r.ParkingSlots)).ToList();
+    }
+
+    public async Task<IReadOnlyList<Vehicle>> VehiclesByPlateAsync(Guid complexId, string plate, CancellationToken ct) =>
+        await db.Vehicles.AsNoTracking().Where(v => v.ComplexId == complexId && (v.Plate == plate || v.AuthorizedPlate == plate)).ToListAsync(ct);
+
+    public Task<Vehicle?> GetVehicleAsync(Guid id, CancellationToken ct) => db.Vehicles.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id, ct);
+
+    public Task<bool> IsUnitVehicleAsync(Guid unitId, string plate, CancellationToken ct) =>
+        db.Vehicles.AnyAsync(v => v.UnitId == unitId && v.Status == VehicleStatus.Approved && v.Plate == plate, ct);
+
+    public async Task<IReadOnlyList<Visit>> VisitsByPlateAsync(Guid complexId, string plate, CancellationToken ct) =>
+        await db.Visits.Where(v => v.ComplexId == complexId && v.Plate == plate && v.CancelledAt == null).OrderByDescending(v => v.StartsAt).Take(10).ToListAsync(ct);
+
+    public Task<Visit?> VisitByCodeAsync(string code, CancellationToken ct)
+    {
+        var token = code.ToLowerInvariant();
+        return db.Visits.FirstOrDefaultAsync(v => v.ShortCode == code || v.QrToken == token, ct);
+    }
+
+    public Task<Visit?> GetVisitAsync(Guid id, CancellationToken ct) => db.Visits.FirstOrDefaultAsync(v => v.Id == id, ct);
+
+    public async Task<IReadOnlyList<Visit>> VisitsOfUnitAsync(Guid unitId, CancellationToken ct) =>
+        await db.Visits.AsNoTracking().Where(v => v.UnitId == unitId && v.CancelledAt == null).OrderBy(v => v.StartsAt).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<string>> KnownPlatesAsync(Guid complexId, CancellationToken ct) =>
+        await db.Vehicles.Where(v => v.ComplexId == complexId).Select(v => v.Plate)
+            .Concat(db.Visits.Where(v => v.ComplexId == complexId && v.Plate != null).Select(v => v.Plate!))
+            .Distinct().ToListAsync(ct);
+
+    public async Task<IReadOnlyList<GateResidentRow>> ResidentsOfUnitAsync(Guid unitId, CancellationToken ct) =>
+        await (from r in db.UnitResidents
+               join u in db.Users on r.UserId equals u.Id
+               where r.UnitId == unitId && u.IsActive
+               orderby r.Relation
+               select new GateResidentRow(u.FullName, r.Relation, u.PhoneNumber)).ToListAsync(ct);
+
+    public Task<Guid?> FirstResidentAsync(Guid unitId, CancellationToken ct) =>
+        db.UnitResidents.Where(r => r.UnitId == unitId).OrderBy(r => r.Relation).Select(r => (Guid?)r.UserId).FirstOrDefaultAsync(ct);
+
+    public Task<bool> ShortCodeExistsAsync(string code, CancellationToken ct) => db.Visits.AnyAsync(v => v.ShortCode == code, ct);
+
+    public async Task<(int Inside, int Parked)> CountInsideAsync(Guid complexId, CancellationToken ct)
+    {
+        var inside = db.Visits.Where(v => v.ComplexId == complexId && v.EnteredAt != null && v.ExitedAt == null);
+        return (await inside.CountAsync(ct), await inside.CountAsync(v => v.UsesVisitorParking, ct));
+    }
+
+    public Task<GateEventKind?> LastVehicleMoveAsync(Guid vehicleId, CancellationToken ct) =>
+        db.GateEvents.Where(e => e.VehicleId == vehicleId && e.UndoneAt == null && (e.Kind == GateEventKind.Resident || e.Kind == GateEventKind.Exit))
+            .OrderByDescending(e => e.At).Select(e => (GateEventKind?)e.Kind).FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<GateEvent>> VisitMovesAsync(Guid visitId, CancellationToken ct) =>
+        await db.GateEvents.AsNoTracking().Where(e => e.VisitId == visitId && e.UndoneAt == null && (e.Kind == GateEventKind.Entry || e.Kind == GateEventKind.Exit)).ToListAsync(ct);
+
+    public Task<GateEvent?> GetEventAsync(Guid id, CancellationToken ct) => db.GateEvents.FirstOrDefaultAsync(e => e.Id == id, ct);
+
+    public async Task<IReadOnlyList<GateEvent>> EventsAsync(Guid complexId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) =>
+        await db.GateEvents.AsNoTracking()
+            .Where(e => e.ComplexId == complexId && e.UndoneAt == null && e.At >= from.ToUniversalTime() && e.At < to.ToUniversalTime())
+            .OrderByDescending(e => e.At).ToListAsync(ct);
+
+    public void Add(GateEvent e) => db.GateEvents.Add(e);
+
+    public void Add(Visit v) => db.Visits.Add(v);
+
+    public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}

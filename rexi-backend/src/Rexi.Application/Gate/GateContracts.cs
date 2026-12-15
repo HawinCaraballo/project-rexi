@@ -1,0 +1,96 @@
+using Rexi.Application.Common;
+using Rexi.Domain.Gate;
+using Rexi.Domain.Vehicles;
+using Rexi.Domain.Visitors;
+
+namespace Rexi.Application.Gate;
+
+/// <summary>Unidad del conjunto como la ve portería: «A-101» y su parqueadero (la misma fuente que la administradora).</summary>
+public sealed record GateUnitRow(Guid Id, string Label, IReadOnlyList<string> ParkingSlots);
+
+public sealed record GateResidentRow(string Name, Rexi.Domain.Residential.ResidentRelation Relation, string? Phone);
+
+public interface IGateRepository
+{
+    Task<IReadOnlyList<GateUnitRow>> UnitsAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Vehículos con esa placa o con esa placa autorizada (cambio de un aprobado aún en revisión).</summary>
+    Task<IReadOnlyList<Vehicle>> VehiclesByPlateAsync(Guid complexId, string plate, CancellationToken ct);
+    Task<Vehicle?> GetVehicleAsync(Guid id, CancellationToken ct);
+    /// <summary>Vehículos aprobados de la unidad: una visita con esa placa no ocupa un cupo de visitantes.</summary>
+    Task<bool> IsUnitVehicleAsync(Guid unitId, string plate, CancellationToken ct);
+    Task<IReadOnlyList<Visit>> VisitsByPlateAsync(Guid complexId, string plate, CancellationToken ct);
+    /// <summary>Por código corto o valor del QR, en cualquier conjunto: un QR de otro conjunto se distingue.</summary>
+    Task<Visit?> VisitByCodeAsync(string code, CancellationToken ct);
+    Task<Visit?> GetVisitAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<Visit>> VisitsOfUnitAsync(Guid unitId, CancellationToken ct);
+    Task<IReadOnlyList<string>> KnownPlatesAsync(Guid complexId, CancellationToken ct);
+    Task<IReadOnlyList<GateResidentRow>> ResidentsOfUnitAsync(Guid unitId, CancellationToken ct);
+    Task<Guid?> FirstResidentAsync(Guid unitId, CancellationToken ct);
+    Task<bool> ShortCodeExistsAsync(string code, CancellationToken ct);
+    /// <summary>Visitas adentro y cupos de visitantes ocupados.</summary>
+    Task<(int Inside, int Parked)> CountInsideAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Último registro vigente (no deshecho) de entrada o salida del vehículo.</summary>
+    Task<GateEventKind?> LastVehicleMoveAsync(Guid vehicleId, CancellationToken ct);
+    Task<IReadOnlyList<GateEvent>> VisitMovesAsync(Guid visitId, CancellationToken ct);
+    Task<GateEvent?> GetEventAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<GateEvent>> EventsAsync(Guid complexId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct);
+    void Add(GateEvent e);
+    void Add(Visit v);
+    Task SaveChangesAsync(CancellationToken ct);
+}
+
+/// <summary>Franja grande del resultado (`GuardResult`).</summary>
+public enum GateOutcome
+{
+    Authorized,
+    OnFoot,
+    Denied,
+}
+
+public enum GateMatchType
+{
+    Vehicle,
+    Visit,
+}
+
+/// <summary>
+/// Un resultado de la búsqueda, ya decidido por el backend (CU-1.05.01): qué franja, el detalle, la nota y qué botones.
+/// `CanEnter`: registrar entrada o salida (según `Inside`). Si no, `CanCall` ofrece «Llamar a la unidad»;
+/// `ClaimsResident` añade «Dice ser residente»; sin ninguno, «Negar entrada».
+/// </summary>
+public sealed record GateMatchDto(
+    GateMatchType Type, Guid Id, Guid? UnitId, string Unit, string Name, string Label,
+    GateOutcome Outcome, string Detail, string? Note, bool Inside, bool CanEnter, bool CanCall, bool ClaimsResident);
+
+public enum GateSearchKind
+{
+    /// <summary>Un solo resultado.</summary>
+    Match,
+    /// <summary>Varias coincidencias: el vigilante elige.</summary>
+    Many,
+    /// <summary>Se escribió una unidad: va a «Llamar a la unidad».</summary>
+    Unit,
+    None,
+}
+
+public sealed record GateSearchDto(GateSearchKind Kind, string Query, IReadOnlyList<GateMatchDto> Matches, Guid? UnitId, IReadOnlyList<string> Suggestions);
+
+public sealed record GateUnitOptionDto(Guid Id, string Label);
+
+public sealed record GateExpectedDto(Guid Id, string Name, string Window);
+
+public sealed record GateResidentDto(string Name, string Role, string? Phone);
+
+public sealed record GateUnitDto(Guid Id, string Label, IReadOnlyList<GateResidentDto> Residents, IReadOnlyList<GateExpectedDto> Expected);
+
+public sealed record GateSummaryDto(int VisitorsInside, int ParkingUsed, int ParkingTotal);
+
+public sealed record GateEventDto(Guid Id, GateEventKind Kind, string Who, string Unit, string? Note, DateTimeOffset At);
+
+public static class GateErrors
+{
+    public static readonly Error NoComplex = new(ErrorKind.Forbidden, "Tu cuenta no tiene un conjunto asignado");
+    public static readonly Error NotFound = new(ErrorKind.NotFound, "No se encontró el registro");
+    public static readonly Error CannotEnter = new(ErrorKind.Conflict, "No autorizado: busca de nuevo para ver el motivo.");
+    public static readonly Error CannotUndo = new(ErrorKind.Conflict, "Ya no se puede deshacer. Corrígelo con «Corregir un registro».");
+}

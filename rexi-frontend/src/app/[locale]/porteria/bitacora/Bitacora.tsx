@@ -18,19 +18,21 @@ import { horaCorta } from "@/lib/fechas";
 import { Datum } from "@/app/_wireframes/Shell";
 import { porEntregar } from "../encomiendas/datos";
 import { porSincronizar, textoEvento, type Evento } from "./datos";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { BitacoraApi } from "./BitacoraApi";
 
 const POR_PAGINA = 20;
 
 /** Franjas del turno para filtrar por hora (turno desde las 6:00). */
-const franjas = [
+export const franjas = [
   { value: "todas", label: "Todo el turno", desde: 0, hasta: 24 },
   { value: "6-8", label: "6:00 a 8:00", desde: 6, hasta: 8 },
   { value: "8-10", label: "8:00 a 10:00", desde: 8, hasta: 10 },
   { value: "10", label: "Desde las 10:00", desde: 10, hasta: 24 },
 ];
-const horaDe = (iso: string) => Number(iso.slice(11, 13));
+export const horaDe = (iso: string) => Number(iso.slice(11, 13));
 
-const columnas: Column<Evento>[] = [
+export const columnas: Column<Evento>[] = [
   { key: "quien", header: "Quién", mobile: "title", render: (e) => e.quien },
   {
     key: "tipo",
@@ -60,6 +62,10 @@ const columnas: Column<Evento>[] = [
 ];
 
 export function Bitacora({ estado }: { estado: string }) {
+  return USE_DEMO_DATA ? <BitacoraDemo estado={estado} /> : <BitacoraApi />;
+}
+
+function BitacoraDemo({ estado }: { estado: string }) {
   const router = useRouter();
   const [pag, setPag] = useState(1);
   const [cerrando, setCerrando] = useState(false);
