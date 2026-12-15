@@ -172,7 +172,7 @@ internal static class AnnouncementForm
             a.AttachmentKey = await storage.SaveAsync(i.Attachment, "comunicados", Path.GetExtension(i.AttachmentName!).ToLowerInvariant(), ct);
             a.AttachmentName = Path.GetFileName(i.AttachmentName!);
         }
-        if (old is not null) storage.Delete(old);
+        if (old is not null) await storage.DeleteAsync(old, ct);
     }
 
     private static ValidationException Field(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });
@@ -472,16 +472,17 @@ public sealed class GetAnnouncementFileHandler(
             if (access.IsFailure) return Result.Failure<AnnouncementFile>(access.Error!);
             var a = await repo.GetAsync(r.Id, ct);
             if (a is null || a.ComplexId != complexId) return Result.Failure<AnnouncementFile>(AnnouncementErrors.NotFound);
-            return Open(a);
+            return await OpenAsync(a, ct);
         }
         var mine = await new GetMyAnnouncementHandler(repo, residents, complexes, user, clock).Handle(new GetMyAnnouncementQuery(r.Id), ct);
         if (mine.IsFailure) return Result.Failure<AnnouncementFile>(mine.Error!);
-        return Open((await repo.GetAsync(r.Id, ct))!);
+        return await OpenAsync((await repo.GetAsync(r.Id, ct))!, ct);
     }
 
-    private Result<AnnouncementFile> Open(Announcement a)
+    private async Task<Result<AnnouncementFile>> OpenAsync(Announcement a, CancellationToken ct)
     {
-        if (a.AttachmentKey is null || storage.Open(a.AttachmentKey) is not { } s) return Result.Failure<AnnouncementFile>(AnnouncementErrors.NoAttachment);
+        var s = a.AttachmentKey is null ? null : await storage.OpenAsync(a.AttachmentKey, ct);
+        if (s is null) return Result.Failure<AnnouncementFile>(AnnouncementErrors.NoAttachment);
         return Result.Success(new AnnouncementFile(s, AnnouncementText.ContentType(a.AttachmentName!), a.AttachmentName!));
     }
 }
