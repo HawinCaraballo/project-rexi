@@ -21,6 +21,22 @@ public sealed class FinanceRepository(RexiDbContext db) : IFinanceRepository
 
     public void AddPayment(Payment payment) => db.Payments.Add(payment);
 
+    public async Task<IReadOnlyList<Payment>> GetPaymentsInValidationAsync(Guid complexId, CancellationToken ct) =>
+        await db.Payments.Where(p => p.ComplexId == complexId && p.Status == PaymentStatus.InValidation).OrderBy(p => p.CreatedAt).ToListAsync(ct);
+
+    public Task<Payment?> GetPaymentAsync(Guid complexId, Guid paymentId, CancellationToken ct) =>
+        db.Payments.FirstOrDefaultAsync(p => p.ComplexId == complexId && p.Id == paymentId, ct);
+
+    public async Task<HashSet<string>> GetAppliedReferencesAsync(Guid complexId, CancellationToken ct) =>
+        (await db.Payments.Where(p => p.ComplexId == complexId && p.Status == PaymentStatus.Applied && p.Reference != null)
+            .Select(p => p.Reference!).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    public async Task<IReadOnlyList<Fee>> GetFeesByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct)
+    {
+        var list = ids.Distinct().ToList();
+        return await db.Fees.Where(f => list.Contains(f.Id)).ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<Fee>> GetSentFeesForUnitAsync(Guid unitId, CancellationToken ct) =>
         await db.Fees.Where(f => f.UnitId == unitId && f.Status == FeeStatus.Sent).OrderByDescending(f => f.Period).ToListAsync(ct);
 

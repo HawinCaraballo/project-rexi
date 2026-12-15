@@ -19,6 +19,14 @@ public enum PaymentOrigin
     Direct,
 }
 
+/// <summary>Medio del pago (CU-1.02.09). El comprobante del residente aún no lo pide (*Dato pendiente*).</summary>
+public enum PaymentMethod
+{
+    Consignment,
+    Transfer,
+    Cash,
+}
+
 /// <summary>
 /// Pago de una unidad. Se reparte de la cuota más antigua a la más reciente entre las cuotas que paga.
 /// Queda a nombre de quien lo reportó (el arrendatario puede reportarlo, CU-1.02.07-06).
@@ -41,4 +49,11 @@ public sealed class Payment : AuditableEntity
     public string? ReceiptContentType { get; set; }
     /// <summary>Motivo del rechazo (CU-1.02.08); lo ve el residente.</summary>
     public string? RejectionReason { get; set; }
+    public PaymentMethod? Method { get; set; }
+    /// <summary>Referencia bancaria. Vacía se muestra «Sin referencia».</summary>
+    public string? Reference { get; set; }
+    /// <summary>«En espera de verificar en el banco»: sigue en validación y los bloqueos siguen suspendidos (CU-1.02.08-04).</summary>
+    public bool OnHoldForBank { get; set; }
+    /// <summary>Cuándo la administradora lo validó o rechazó; permite deshacer por un rato.</summary>
+    public DateTimeOffset? ResolvedAt { get; set; }
 }

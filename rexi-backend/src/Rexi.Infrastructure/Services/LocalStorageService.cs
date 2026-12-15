@@ -9,9 +9,19 @@ namespace Rexi.Infrastructure.Services;
 /// </summary>
 public sealed class LocalStorageService(IConfiguration config) : IStorageService
 {
+    private string Root => config["Storage:Path"] ?? Path.Combine(Path.GetTempPath(), "rexi-uploads");
+
+    public Stream? Open(string key)
+    {
+        var root = Path.GetFullPath(Root);
+        var path = Path.GetFullPath(Path.Combine(root, key));
+        // La llave la genera el servidor; aun así, nunca se lee fuera de la carpeta.
+        return path.StartsWith(root, StringComparison.Ordinal) && File.Exists(path) ? File.OpenRead(path) : null;
+    }
+
     public async Task<string> SaveAsync(Stream content, string folder, string extension, CancellationToken ct)
     {
-        var root = config["Storage:Path"] ?? Path.Combine(Path.GetTempPath(), "rexi-uploads");
+        var root = Root;
         var key = $"{folder}/{Guid.CreateVersion7()}{extension}";
         var path = Path.Combine(root, key);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

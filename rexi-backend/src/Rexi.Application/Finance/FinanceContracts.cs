@@ -13,6 +13,12 @@ public interface IFinanceRepository
     /// <summary>Pagos de una unidad que no están anulados, del más antiguo al más reciente.</summary>
     Task<IReadOnlyList<Payment>> GetPaymentsForUnitAsync(Guid unitId, CancellationToken ct);
     void AddPayment(Payment payment);
+    /// <summary>Comprobantes en validación del conjunto, del más antiguo al más reciente.</summary>
+    Task<IReadOnlyList<Payment>> GetPaymentsInValidationAsync(Guid complexId, CancellationToken ct);
+    Task<Payment?> GetPaymentAsync(Guid complexId, Guid paymentId, CancellationToken ct);
+    /// <summary>Referencias de los pagos aplicados del conjunto (aviso de referencia repetida).</summary>
+    Task<HashSet<string>> GetAppliedReferencesAsync(Guid complexId, CancellationToken ct);
+    Task<IReadOnlyList<Fee>> GetFeesByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
 }
 
