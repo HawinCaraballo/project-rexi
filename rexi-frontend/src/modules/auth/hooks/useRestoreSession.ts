@@ -12,6 +12,6 @@ import { refreshSession } from "@/services/api";
 export function useRestoreSession() {
   useEffect(() => {
     if (USE_DEMO_DATA || useAuthStore.getState().isAuthenticated) return;
-    void refreshSession();
+    void refreshSession().finally(() => useAuthStore.getState().setSessionChecked());
   }, []);
 }
