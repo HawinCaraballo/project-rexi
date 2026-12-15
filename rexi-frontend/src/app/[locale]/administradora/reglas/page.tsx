@@ -4,6 +4,8 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, errorAccion, param, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
 import { Reglas } from "./Reglas";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { ReglasApi } from "./ReglasApi";
 
 export const metadata = { title: "Reglas del conjunto | Rexi" };
 
@@ -26,7 +28,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
           </ButtonLink>
         }
       />
-      <Reglas key={estado} estado={estado} />
+      {USE_DEMO_DATA ? <Reglas key={estado} estado={estado} /> : <ReglasApi />}
     </Shell>
   );
 }
