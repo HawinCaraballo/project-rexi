@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
         services.AddScoped<IEmailService, LogEmailService>();
         services.AddScoped<IResidentialRepository, ResidentialRepository>();
+        services.AddScoped<Rexi.Application.Finance.IFinanceRepository, Rexi.Infrastructure.Finance.FinanceRepository>();
         services.AddScoped<Rexi.Application.Residential.Imports.IStructureFileReader, StructureFileReader>();
         services.AddSingleton<Rexi.Application.Residential.Imports.IStructureTemplateWriter, StructureTemplateWriter>();
         return services;
