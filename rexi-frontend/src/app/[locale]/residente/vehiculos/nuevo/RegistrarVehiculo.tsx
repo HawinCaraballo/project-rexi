@@ -25,6 +25,8 @@ import {
   type VehiculoAdmin,
 } from "../../../administradora/vehiculos/datos";
 import { hogarDe } from "../../hogar/hogar";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { RegistrarVehiculoApi } from "./RegistrarVehiculoApi";
 
 type Campo = "placa" | "marca" | "color" | "tarjeta";
 type Errores = Partial<Record<Campo, string>>;
@@ -44,8 +46,26 @@ const sinSuscripcion = () => () => {};
 /** `false` en el servidor y en la hidratación; `true` cuando ya se leyó el almacén del navegador. */
 const useMontado = () => useSyncExternalStore(sinSuscripcion, () => true, () => false);
 
+export function RegistrarVehiculo(props: { unidad: string; id?: string; estado: string }) {
+  // Dato pendiente: corregir y editar (CU-1.03.03 y .04) aún no están en la API.
+  return USE_DEMO_DATA ? <RegistrarVehiculoDemo {...props} /> : <RegistrarVehiculoApi />;
+}
+
+/** Lo que el formulario manda al guardar con API. */
+export interface VehiculoNuevo {
+  tipo: "carro" | "moto";
+  placa: string;
+  marca: string;
+  color: string;
+  otroFormato: boolean;
+  tarjeta: File;
+}
+
+/** Resultado del guardado con API: la placa repetida va al campo; otra falla conserva lo escrito. */
+export type ResultadoGuardar = "ok" | "placa-repetida" | "fallo";
+
 /** Busca en el almacén de la demo el vehículo a corregir o editar (`id`) y monta el formulario con sus datos. */
-export function RegistrarVehiculo({ unidad, id, estado }: { unidad: string; id?: string; estado: string }) {
+function RegistrarVehiculoDemo({ unidad, id, estado }: { unidad: string; id?: string; estado: string }) {
   const { vehiculos } = useDemo();
   const montado = useMontado();
   const actual = id ? vehiculoPorId(id, vehiculos) : undefined;
@@ -59,8 +79,23 @@ export function RegistrarVehiculo({ unidad, id, estado }: { unidad: string; id?:
   );
 }
 
-/** Registrar un vehículo o, con `actual`, corregir uno rechazado (vuelve a revisión). */
-function Formulario({ unidad, actual, estado, vehiculos }: { unidad: string; actual?: VehiculoAdmin; estado: string; vehiculos: VehiculoAdmin[] }) {
+/**
+ * Registrar un vehículo o, con `actual`, corregir uno rechazado (vuelve a revisión).
+ * Con `guardar` (API) el formulario manda los datos y la API decide la placa repetida; sin él, guarda en el almacén de la demo.
+ */
+export function Formulario({
+  unidad,
+  actual,
+  estado,
+  vehiculos,
+  guardar,
+}: {
+  unidad: string;
+  actual?: VehiculoAdmin;
+  estado: string;
+  vehiculos: VehiculoAdmin[];
+  guardar?: (v: VehiculoNuevo) => Promise<ResultadoGuardar>;
+}) {
   const router = useRouter();
   const [tipo, setTipo] = useState<"carro" | "moto">(actual?.tipo ?? "carro");
   const [archivo, setArchivo] = useState<File | null>(null);
@@ -94,9 +129,21 @@ function Formulario({ unidad, actual, estado, vehiculos }: { unidad: string; act
     };
     setErr(next);
     const primero = (Object.keys(next) as Campo[]).find((k) => next[k]);
-    if (primero) return (e.currentTarget.elements.namedItem(primero) as HTMLElement | null)?.focus();
+    const form = e.currentTarget;
+    if (primero) return (form.elements.namedItem(primero) as HTMLElement | null)?.focus();
     setEnviando(true);
     setFallo(false);
+    if (guardar) {
+      void guardar({ tipo, placa, marca: t("marca"), color: t("color"), otroFormato, tarjeta: archivo! }).then((r) => {
+        if (r === "ok") return;
+        setEnviando(false);
+        if (r === "placa-repetida") {
+          setErr({ placa: "Ya registraste esta placa" });
+          (form.elements.namedItem("placa") as HTMLElement | null)?.focus();
+        } else setFallo(true);
+      });
+      return;
+    }
     const marca = t("marca");
     const color = t("color");
     const vehiculoId = actual?.id ?? idDemo("veh");
