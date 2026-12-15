@@ -1,0 +1,62 @@
+# Traspaso entre sesiones de Claude
+
+Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del último corte: 2026-12-14.
+
+## Reglas de trabajo (vienen del CEO, no se vuelven a preguntar)
+- Habla y escribe en español: commits, PR y comentarios.
+- Nunca trabajes en `main`: rama `feat/…` o `fix/…`, PR, esperar CI verde, **fusionar sin pedir permiso** y dejar un comentario para Hawin («fusionado para avanzar, con OK del CEO; correcciones en otro PR»).
+- Orden de las tareas: lo decide el agente, sin preguntar.
+- Las reglas de negocio de `docs/producto` (tickets y `.feature`) ganan sobre `docs/architecture` y `docs/tasks`.
+- Lo que no tenga fuente se marca *Supuesto* o *Dato pendiente*; no se inventa.
+- No subas `.env*`, `.vercel/`, contraseñas ni datos reales de residentes. La contraseña del seed sale de `Seed__DevPassword` y el secreto JWT de `Jwt__Secret`, ambos por variable de entorno.
+- No toques `agent.md` de Hawin ni los archivos sin seguimiento con « 2» en el nombre. Haz `git add` siempre con rutas explícitas, nunca de una carpeta entera.
+- No corras prettier sobre archivos ajenos; no hagas force-push.
+
+## Estado (todo en `main`)
+| PR | Qué |
+|---|---|
+| #7 | Importar estructura (backend y pruebas) |
+| #8 | Pantallas de estructura conectadas a la API |
+| #9 | Rutas protegidas por rol (`modules/auth/superficies.ts` + `Guardia.tsx`) |
+| #10 | E02 backend: generar cuotas como borrador (CU-1.02.01 a .04), `api/v1/complexes/{id}/fees/...` |
+| #11 | Cruce de E01/E02 contra los `.feature`; `structure.pendingImport` |
+
+Pruebas: `dotnet test` da 92 de 92.
+
+## Siguiente, en este orden
+1. **Conectar A5 Generar cuotas** (`rexi-frontend/src/app/[locale]/administradora/cuotas/generar/GenerarCuotas.tsx`) a la API. Sigue el patrón de las pantallas de estructura: con `USE_DEMO_DATA` se queda la demo y, si no, la versión API.
+   - Requisitos: `GET fees/requirements`; cada motivo trae `fix`, que puede ser `estructura`, `datos-del-conjunto` o `importar`.
+   - Vista previa: `GET fees/preview?period=yyyy-MM`; responde 409 `requisitos-pendientes` cuando falta algo.
+   - Generar: `POST fees/generate`, que recibe los ajustes `{unitId,total,reason}`.
+   - Anular: `POST fees/{period}/void-draft`.
+   - Prueba la pantalla en el navegador contra la API local y corre `npm run check` en sus rutas.
+2. **CU-1.02.05 Enviar recibos:** pasa del borrador a enviada, con PDF, aviso y cola, envío con avance y opción de cancelar.
+3. **CU-1.02.06 a .08:** Mi cuenta del residente (sin ver los borradores), subir el comprobante, validarlo o rechazarlo.
+4. **CU-1.02.09 a .11:** pago directo, anulación, recibo y paz y salvo.
+5. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
+
+Pendientes menores:
+- Ingreso propio de `/porteria/ingreso`.
+- La cabecera del Shell tiene «Carolina Ruiz» escrito a mano.
+- Pasar los textos a next-intl.
+- Revisar un 401 de refresh que apareció una vez tras reiniciar la API.
+
+## Cómo correrlo en local
+- **Backend:** .NET 10 y PostgreSQL. Base `rexi`, rol `rexi_dev`/`rexi_dev`; la de pruebas es `rexi_test`.
+  - Arranque: `Jwt__Secret=<secreto local> Seed__DevPassword=<clave local> App__FrontendUrl=http://localhost:3100 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Rexi.API --urls http://localhost:5080`
+  - Los secretos son locales: invéntalos, no los subas.
+- **Frontend:** `NEXT_PUBLIC_API_URL=http://localhost:5080/api/v1 NEXT_PUBLIC_APP_URL=http://localhost:3100 npx next dev -p 3100`
+- **Usuarios de prueba** (`@ejemplo.test`, con la clave de `Seed__DevPassword`):
+  - `admin` (administradora del conjunto demo)
+  - `propietario`, `arrendatario`, `porteria`
+  - `plataforma` (SuperAdmin)
+- **Migraciones:** `dotnet tool run dotnet-ef migrations add <Nombre> --project src/Rexi.Infrastructure --startup-project src/Rexi.API -o Persistence/Migrations`
+
+## Ojo
+- Si la carpeta está en iCloud (Documentos), aparecen copias « 2» que rompen git y la compilación.
+  - **En git:** mueve las referencias «main 2» que aparezcan en `.git/refs` a otra carpeta; no las borres.
+  - **En la compilación:** usa un `rexi-backend/Directory.Build.props` solo local, que debe ir en `.git/info/exclude`:
+    ```xml
+    <PropertyGroup><DefaultItemExcludes>$(DefaultItemExcludes);**/* 2.cs</DefaultItemExcludes></PropertyGroup>
+    ```
+- Un servidor de Next con `"use client"` no puede importar constantes de un archivo de cliente: llega un proxy, no el valor. Por eso la tabla de roles vive en `superficies.ts`.
