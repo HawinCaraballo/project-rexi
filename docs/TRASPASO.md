@@ -20,19 +20,21 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #9 | Rutas protegidas por rol (`modules/auth/superficies.ts` + `Guardia.tsx`) |
 | #10 | E02 backend: generar cuotas como borrador (CU-1.02.01 a .04), `api/v1/complexes/{id}/fees/...` |
 | #11 | Cruce de E01/E02 contra los `.feature`; `structure.pendingImport` |
-| #13 | A5 Generar cuotas conectada a la API (`modules/finance`): requisitos, vista previa, ajustes, borrador y anulación. «Enviar recibos» deshabilitado hasta CU-1.02.05 |
+| #13 | A5 Generar cuotas conectada a la API (`modules/finance`): requisitos, vista previa, ajustes, borrador y anulación |
+| #14 | CU-1.02.05 Enviar recibos: `POST fees/{period}/send` (idempotente), `GET fees/{period}/dispatch` (avance) y `POST fees/{period}/dispatch/cancel`; cola en memoria con `ReceiptDispatchWorker`; pantalla con confirmación, avance, cancelar y «Recibos enviados» |
 
-Pruebas: `dotnet test` da 92 de 92.
+Pruebas: `dotnet test` da 97 de 97 (67 unitarias, 4 de arquitectura, 26 de integración).
 
 ## Siguiente, en este orden
-1. **CU-1.02.05 Enviar recibos:** pasa del borrador a enviada, con PDF, aviso y cola, envío con avance y opción de cancelar.
-   - Backend: comando nuevo en `Rexi.Application/Finance` y endpoint en `FeesController`.
-   - Frontend: habilitar «Enviar recibos» en `GenerarCuotasApi.tsx` (hoy deshabilitado con su nota) y reusar el diálogo, el avance y la cancelación de la demo (`GenerarCuotas.tsx`).
-2. **CU-1.02.06 a .08:** Mi cuenta del residente (sin ver los borradores), subir el comprobante, validarlo o rechazarlo.
+1. **CU-1.02.06 Mi cuenta del residente** (sin ver los borradores, solo cuotas enviadas): `GET /unidades/{id}/cuenta` (*Supuesto* de endpoint en E02), pantalla C2 `residente/mi-cuenta`.
+2. **CU-1.02.07 y .08:** subir el comprobante (multipart, PDF/JPG/PNG hasta 10 MB) y validarlo, rechazarlo o dejarlo en espera.
 3. **CU-1.02.09 a .11:** pago directo, anulación, recibo y paz y salvo.
 4. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
 
 Pendientes menores:
+- **Envío de recibos:** el PDF y el aviso por app y correo son *Dato pendiente*; hoy `LogReceiptSender` solo deja constancia en el log. Falta el proveedor de correo (docs/architecture propone SendGrid) y la librería de PDF (decisión de Hawin).
+- **Cola del envío en memoria** (`ReceiptDispatcher`): *Supuesto* de una sola instancia de la API. Si se reinicia a mitad, lo que falta sigue en borrador y se reenvía sin duplicar. Para varias instancias, pasarla a Hangfire o a una tabla. Se eligió en memoria porque Hangfire está pensado aquí para tareas programadas y está apagado en las pruebas.
+- La barra de escenarios de la demo («Con datos», «Cargando»…) sigue visible en Generar cuotas con API; viene de `page.tsx`.
 - La vista previa de cuotas (`FeePreviewRowDto`) no trae el propietario: la columna se omite en la versión API. Si se quiere, añadirlo al DTO.
 - `npm run check` corre en modo demo; la versión API se probó a mano contra la API local.
 - Ingreso propio de `/porteria/ingreso`.
@@ -41,6 +43,7 @@ Pendientes menores:
 - Revisar un 401 de refresh que apareció una vez tras reiniciar la API.
 
 ## Cómo correrlo en local
+- **Pruebas del backend sin .NET instalado:** crea `rexi_dev` y `rexi_test` en el contenedor `db` (`create role rexi_dev login password 'rexi_dev' createdb;` y luego `create database rexi_test owner rexi_dev;`, en dos comandos) y corre `docker run --rm --network project-rexi_default -v "$PWD/rexi-backend":/src -w /src -e REXI_TEST_DB="Host=db;Port=5432;Database=rexi_test;Username=rexi_dev;Password=rexi_dev" mcr.microsoft.com/dotnet/sdk:10.0 dotnet test`.
 - **Atajo con Docker** (sin .NET ni PostgreSQL instalados): `cp .env.example .env`, llena los valores y `docker compose up -d --build db api`. La API queda en `http://localhost:5080` y acepta el frontend en `http://localhost:3000` (`npx next dev -p 3000` con `NEXT_PUBLIC_API_URL=http://localhost:5080/api/v1`).
 - **Backend:** .NET 10 y PostgreSQL. Base `rexi`, rol `rexi_dev`/`rexi_dev`; la de pruebas es `rexi_test`.
   - Arranque: `Jwt__Secret=<secreto local> Seed__DevPassword=<clave local> App__FrontendUrl=http://localhost:3100 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Rexi.API --urls http://localhost:5080`

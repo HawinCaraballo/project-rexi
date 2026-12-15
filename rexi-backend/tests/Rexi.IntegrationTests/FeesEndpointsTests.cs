@@ -164,4 +164,47 @@ public class FeesEndpointsTests(RexiApiFactory factory)
         Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
         Assert.Contains("Escribe el motivo del ajuste", await res.Content.ReadAsStringAsync());
     }
+
+    [Fact]
+    public async Task Enviar_recibos_pasa_el_borrador_a_enviado_sin_duplicar()
+    {
+        // CU-1.02.05-01: los recibos salen en segundo plano; el avance llega a «4 de 4».
+        var c = await Admin();
+        var id = await ComplexWithUnits(c, "Conjunto Envío");
+        (await c.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period = "2027-03" })).EnsureSuccessStatusCode();
+
+        var start = await c.PostAsync($"/api/v1/complexes/{id}/fees/2027-03/send", null);
+        start.EnsureSuccessStatusCode();
+        Assert.Equal(4, (await start.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("total").GetInt32());
+
+        JsonElement progress = default;
+        for (var i = 0; i < 50; i++)
+        {
+            progress = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees/2027-03/dispatch");
+            if (progress.GetProperty("status").GetString() == "completed") break;
+            await Task.Delay(100);
+        }
+        Assert.Equal("completed", progress.GetProperty("status").GetString());
+        Assert.Equal(4, progress.GetProperty("sent").GetInt32());
+
+        var fees = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees?period=2027-03");
+        Assert.All(fees.EnumerateArray(), f => Assert.Equal("sent", f.GetProperty("status").GetString()));
+
+        // Repetirla no reenvía: responde el resultado.
+        var again = await c.PostAsync($"/api/v1/complexes/{id}/fees/2027-03/send", null);
+        again.EnsureSuccessStatusCode();
+        Assert.Equal("completed", (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+
+        // Ya enviadas, no hay borrador que anular.
+        Assert.Equal(HttpStatusCode.NotFound, (await c.PostAsync($"/api/v1/complexes/{id}/fees/2027-03/void-draft", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Sin_borrador_no_hay_recibos_que_enviar()
+    {
+        var c = await Admin();
+        var id = await ComplexWithUnits(c, "Conjunto Sin Borrador");
+        var res = await c.PostAsync($"/api/v1/complexes/{id}/fees/2027-04/send", null);
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
 }

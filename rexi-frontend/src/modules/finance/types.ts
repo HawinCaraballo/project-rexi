@@ -76,5 +76,15 @@ export interface Fee {
   status: FeeStatus;
 }
 
+/** Envío de recibos (CU-1.02.05): «n de total». */
+export type ReceiptDispatchStatus = "idle" | "sending" | "completed" | "cancelled";
+
+export interface ReceiptDispatch {
+  period: string;
+  total: number;
+  sent: number;
+  status: ReceiptDispatchStatus;
+}
+
 /** Código del 409 cuando faltan requisitos; trae `reasons` como extensión del ProblemDetails. */
 export const FEES_BLOCKED = "requisitos-pendientes";
