@@ -428,30 +428,92 @@ function numeroRecibo(p: Pago): string {
 function Recibo({ pago, propietario, onClose }: { pago: Pago | null; propietario: string; onClose: () => void }) {
   const periodos = pago?.cuotaIds.map((id) => cuotas.find((c) => c.id === id)).filter((c) => c !== undefined) ?? [];
   return (
+    <ReciboDialog
+      numero={pago ? numeroRecibo(pago) : null}
+      conjunto={conjunto.nombre}
+      datos={
+        pago && {
+          unidad: pago.unidadId,
+          propietario,
+          fecha: pago.fecha,
+          medio: medios[pago.medio],
+          referencia: pago.referencia,
+          aplicadoA: periodos.map((c) => c.periodo),
+          monto: pago.monto,
+        }
+      }
+      onClose={onClose}
+    />
+  );
+}
+
+export interface DatosRecibo {
+  unidad: string;
+  propietario: string;
+  fecha: string;
+  medio: string;
+  referencia: string;
+  /** Periodos AAAA-MM; vacío = «Saldo de la unidad». */
+  aplicadoA: string[];
+  monto: number;
+}
+
+/** Diálogo «Recibo» (CU-1.02.11-01). Con API recibe la descarga y el reenvío; en la demo los botones no hacen nada. */
+export function ReciboDialog({
+  numero,
+  conjunto: nombreConjunto,
+  datos,
+  onClose,
+  onDescargar,
+  onReenviar,
+  error,
+}: {
+  numero: string | null;
+  conjunto: string;
+  datos: DatosRecibo | null;
+  onClose: () => void;
+  onDescargar?: () => Promise<unknown>;
+  onReenviar?: () => Promise<unknown>;
+  error?: string | null;
+}) {
+  const [ocupado, setOcupado] = useState<"pdf" | "reenvio" | null>(null);
+  const correr = (cual: "pdf" | "reenvio", f?: () => Promise<unknown>) => {
+    if (!f) return;
+    setOcupado(cual);
+    void f().finally(() => setOcupado(null));
+  };
+  return (
     <Dialog
-      open={Boolean(pago)}
+      open={Boolean(datos)}
       onOpenChange={(o) => !o && onClose()}
-      title={pago ? `Recibo ${numeroRecibo(pago)}` : "Recibo"}
-      description={`${conjunto.nombre}. Se envió al residente al aplicar el pago.`}
+      title={numero ? `Recibo ${numero}` : "Recibo"}
+      description={`${nombreConjunto}. Se envió al residente al aplicar el pago.`}
       footer={
         <>
-          <Button icon={FilePdf}>Descargar PDF</Button>
-          <Button variant="ghost">Reenviar al residente</Button>
+          <Button icon={FilePdf} loading={ocupado === "pdf"} onClick={() => correr("pdf", onDescargar)}>
+            Descargar PDF
+          </Button>
+          <Button variant="ghost" loading={ocupado === "reenvio"} onClick={() => correr("reenvio", onReenviar)}>
+            Reenviar al residente
+          </Button>
         </>
       }
     >
-      {pago && (
-        <dl className="grid grid-cols-2 gap-4">
-          <Datum label="Unidad">{pago.unidadId}</Datum>
-          <Datum label="Propietario">{propietario}</Datum>
-          <Datum label="Fecha de pago">{fechaCorta(pago.fecha)}</Datum>
-          <Datum label="Medio">{medios[pago.medio]}</Datum>
-          <Datum label="Referencia">{pago.referencia}</Datum>
-          <Datum label="Aplicado a">{periodos.length ? periodos.map((c) => nombrePeriodo(c.periodo)).join(", ") : "Saldo de la unidad"}</Datum>
-          <Datum label="Monto" strong numeric>
-            {formatCOP(pago.monto)}
-          </Datum>
-        </dl>
+      {datos && (
+        <div className="flex flex-col gap-4">
+          {error && <Banner tone="error">{error}</Banner>}
+          <dl className="grid grid-cols-2 gap-4">
+            <Datum label="Unidad">{datos.unidad}</Datum>
+            <Datum label="Propietario">{datos.propietario}</Datum>
+            <Datum label="Fecha de pago">{fechaCorta(datos.fecha)}</Datum>
+            <Datum label="Medio">{datos.medio}</Datum>
+            <Datum label="Referencia">{datos.referencia}</Datum>
+            <Datum label="Aplicado a">{datos.aplicadoA.length ? datos.aplicadoA.map(nombrePeriodo).join(", ") : "Saldo de la unidad"}</Datum>
+            <Datum label="Monto" strong numeric>
+              {formatCOP(datos.monto)}
+            </Datum>
+          </dl>
+        </div>
       )}
     </Dialog>
   );

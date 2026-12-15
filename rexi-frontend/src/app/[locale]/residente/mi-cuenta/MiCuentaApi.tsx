@@ -11,6 +11,7 @@ import { cx, formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useMyAccount, useSubmitReceipt } from "@/modules/finance/hooks/useFees";
+import { accountService } from "@/modules/finance/services/feeService";
 import type { AccountFee, AccountStatus } from "@/modules/finance/types";
 import { unitLabel } from "@/modules/residential/types";
 import { Chulo } from "@/components/ui/Movimiento";
@@ -57,6 +58,8 @@ export function MiCuentaApi() {
   const [viendo, setViendo] = useState<Fila | null>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  const [bajandoPaz, setBajandoPaz] = useState(false);
+  const [errorPaz, setErrorPaz] = useState(false);
   const subir = useSubmitReceipt();
   const c = q.data;
   // La API devuelve de la más reciente a la más antigua; la próxima a pagar es la pendiente más antigua.
@@ -119,14 +122,28 @@ export function MiCuentaApi() {
             {c.relation === "tenant" ? (
               <p className="type-body-sm text-on-primary/80">El paz y salvo lo pide el propietario.</p>
             ) : (
-              // Dato pendiente: el paz y salvo llega con CU-1.02.11.
-              <Button variant="inverse" icon={FilePdf} disabled block>
+              <Button
+                variant="inverse"
+                icon={FilePdf}
+                loading={bajandoPaz}
+                block
+                onClick={() => {
+                  setBajandoPaz(true);
+                  setErrorPaz(false);
+                  accountService
+                    .clearance()
+                    .catch(() => setErrorPaz(true))
+                    .finally(() => setBajandoPaz(false));
+                }}
+              >
                 Paz y salvo
               </Button>
             )}
           </div>
         )}
       </section>
+      {/* Supuesto: el prototipo no trae el error de descarga; se usa el patrón de los demás errores. */}
+      {errorPaz && <Banner tone="error" live>No se pudo descargar el paz y salvo. Intenta de nuevo.</Banner>}
 
       {enviado && c.status === "inValidation" && (
         // K3: comprobante recién enviado, el chulo se dibuja antes del aviso «En validación».

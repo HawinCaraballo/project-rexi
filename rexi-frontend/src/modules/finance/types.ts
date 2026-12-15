@@ -179,6 +179,8 @@ export interface PaymentRow {
   voidReason: string | null;
   /** Anular este pago aplicado deja la unidad en mora (CU-1.02.10-02). */
   voidReturnsArrears: boolean;
+  /** Consecutivo del recibo (RC-0001); solo los pagos que se aplicaron tienen. */
+  receiptCode: string | null;
 }
 
 export interface VoidPaymentResult {
