@@ -1,5 +1,5 @@
 import { apiClient } from "@/services/api";
-import type { Account, SubmitReceiptInput, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
+import type { Account, RegisterPaymentInput, RegisterPaymentResult, SubmitReceiptInput, UnitAccount, UnitOption, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
 
 /** A5 Generar cuotas (CU-1.02.01 a .04). Endpoints de rexi-backend › FeesController. */
 export const feeService = {
@@ -42,4 +42,12 @@ export const receiptService = {
   reject: (complexId: string, id: string, reason: string) => apiClient.post(`/complexes/${complexId}/receipts/${id}/reject`, { reason }),
   hold: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/receipts/${id}/hold`),
   undo: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/receipts/${id}/undo`),
+};
+
+/** A5 Estado de cuenta (CU-1.02.09). Endpoints de rexi-backend › UnitAccountsController. */
+export const unitAccountService = {
+  units: (complexId: string) => apiClient.get<UnitOption[]>(`/complexes/${complexId}/accounts`).then((r) => r.data),
+  get: (complexId: string, unitId: string) => apiClient.get<UnitAccount>(`/complexes/${complexId}/accounts/${unitId}`).then((r) => r.data),
+  register: (complexId: string, unitId: string, body: RegisterPaymentInput) =>
+    apiClient.post<RegisterPaymentResult>(`/complexes/${complexId}/accounts/${unitId}/payments`, body).then((r) => r.data),
 };

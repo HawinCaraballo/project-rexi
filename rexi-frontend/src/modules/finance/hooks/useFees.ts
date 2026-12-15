@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { accountService, feeService, receiptService } from "../services/feeService";
-import type { GenerateFeesInput } from "../types";
+import { accountService, feeService, receiptService, unitAccountService } from "../services/feeService";
+import type { GenerateFeesInput, RegisterPaymentInput } from "../types";
 
 export const feeKeys = {
   all: (complexId: string) => ["complexes", complexId, "fees"] as const,
@@ -112,5 +112,25 @@ export function useReviewReceipt(complexId: string | null) {
     mutationFn: (a: ReceiptAction) =>
       a.kind === "reject" ? receiptService.reject(complexId!, a.id, a.reason) : receiptService[a.kind](complexId!, a.id),
     onSettled: () => qc.invalidateQueries({ queryKey: receiptKeys.list(complexId ?? "") }),
+  });
+}
+
+export function useAccountUnits(complexId: string | null) {
+  return useQuery({ queryKey: ["accounts", complexId], queryFn: () => unitAccountService.units(complexId!), enabled: Boolean(complexId) });
+}
+
+export function useUnitAccount(complexId: string | null, unitId: string | null) {
+  return useQuery({
+    queryKey: ["accounts", complexId, unitId],
+    queryFn: () => unitAccountService.get(complexId!, unitId!),
+    enabled: Boolean(complexId && unitId),
+  });
+}
+
+export function useRegisterPayment(complexId: string | null, unitId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RegisterPaymentInput) => unitAccountService.register(complexId!, unitId!, body),
+    onSuccess: (r) => qc.setQueryData(["accounts", complexId, unitId], r.account),
   });
 }

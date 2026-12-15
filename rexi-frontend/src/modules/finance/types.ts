@@ -117,6 +117,8 @@ export interface Account {
   validatingAmount: number;
   /** Último comprobante rechazado, si es lo último que pasó (CU-1.02.07-04). */
   lastRejected: { amount: number; reason: string } | null;
+  /** Lo aplicado que sobra después de cubrir las cuotas. */
+  creditBalance: number;
 }
 
 export interface SubmitReceiptInput {
@@ -150,4 +152,46 @@ export interface ValidatingReceipt {
   onHoldForBank: boolean;
   duplicateReference: boolean;
   hasFile: boolean;
+}
+
+/** A5 Estado de cuenta (CU-1.02.09). Espejo de rexi-backend › Finance/UnitAccount.cs. */
+export interface UnitOption {
+  unitId: string;
+  towerName: string;
+  number: string;
+  ownerName: string | null;
+}
+
+export type PaymentStatus = "inValidation" | "applied" | "rejected" | "voided";
+
+export interface PaymentRow {
+  id: string;
+  paidOn: string;
+  status: PaymentStatus;
+  origin: "residentReceipt" | "direct";
+  method: PaymentMethod | null;
+  reference: string | null;
+  amount: number;
+  rejectionReason: string | null;
+  periods: string[];
+}
+
+export interface UnitAccount {
+  account: Account;
+  ownerName: string | null;
+  payments: PaymentRow[];
+}
+
+export interface RegisterPaymentInput {
+  amount: number;
+  paidOn: string;
+  method: PaymentMethod;
+  reference?: string;
+}
+
+export interface RegisterPaymentResult {
+  outcome: "exact" | "over";
+  amount: number;
+  creditBalance: number;
+  account: UnitAccount;
 }
