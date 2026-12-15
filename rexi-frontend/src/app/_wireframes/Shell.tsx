@@ -5,6 +5,8 @@ import { Estado, tonoDeEstado } from "@/components/ui/Estado";
 import { iconoDeSeccion } from "@/components/ui/iconos";
 import type { Icon as IconType } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import { Guardia } from "@/modules/auth/components/Guardia";
+import { ROLES_POR_SUPERFICIE, type SuperficieProtegida } from "@/modules/auth/superficies";
 import {
   ArrowLeft,
   Bell,
@@ -166,12 +168,18 @@ function Volver({ href }: { href: string }) {
   );
 }
 
+/** Marco de la superficie, protegido por rol cuando hay API (las superficies de acceso son públicas). */
+export function Shell(props: { surface: Surface; current: string; back?: string; states?: ReactNode; children: ReactNode }) {
+  const marco = <Marco {...props} />;
+  return props.surface in ROLES_POR_SUPERFICIE ? <Guardia superficie={props.surface as SuperficieProtegida}>{marco}</Guardia> : marco;
+}
+
 /**
  * Marco de las pantallas en la dirección B: barra lateral azul noche en la administradora,
  * app con menú inferior en el residente y barra oscura con destinos grandes en portería.
  * `states` es el control del prototipo (escenarios y estados); no es parte del producto.
  */
-export function Shell({
+function Marco({
   surface,
   current,
   back = "/",
