@@ -191,4 +191,36 @@ public class AccountEndpointsTests(RexiApiFactory factory)
         var owner = await As("propietario@ejemplo.test");
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync($"/api/v1/complexes/{id}/receipts")).StatusCode);
     }
+
+    [Fact]
+    public async Task La_administradora_registra_pagos_exactos_y_de_mas_pero_no_abonos()
+    {
+        // CU-1.02.09-01, -02, -05 y -08 (A-104 no tiene residente vinculado). El abono parcial (-03) sigue bloqueado.
+        var admin = await As("admin@ejemplo.test");
+        var id = await SendPeriod(admin, "2026-02");
+        var units = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/accounts");
+        var unit = units.EnumerateArray().First(u => u.GetProperty("towerName").GetString() == "Torre A" && u.GetProperty("number").GetString() == "104").GetProperty("unitId").GetString();
+        var url = $"/api/v1/complexes/{id}/accounts/{unit}";
+        var due = (await admin.GetFromJsonAsync<JsonElement>(url)).GetProperty("account").GetProperty("balanceDue").GetDecimal();
+        Assert.True(due > 0);
+
+        var partial = await admin.PostAsJsonAsync($"{url}/payments", new { amount = due - 1, paidOn = "2026-12-11", method = "consignment" });
+        Assert.Equal(HttpStatusCode.Conflict, partial.StatusCode);
+        var noMethod = await admin.PostAsJsonAsync($"{url}/payments", new { amount = due, paidOn = "2026-12-11" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, noMethod.StatusCode);
+        Assert.Contains("Elige el medio", await noMethod.Content.ReadAsStringAsync());
+
+        var exact = await (await admin.PostAsJsonAsync($"{url}/payments", new { amount = due, paidOn = "2026-12-11", method = "consignment", reference = "CON-4471" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("exact", exact.GetProperty("outcome").GetString());
+        Assert.Equal(0, exact.GetProperty("account").GetProperty("account").GetProperty("balanceDue").GetDecimal());
+        var row = exact.GetProperty("account").GetProperty("payments").EnumerateArray().First();
+        Assert.Equal("CON-4471", row.GetProperty("reference").GetString());
+        Assert.Equal("direct", row.GetProperty("origin").GetString());
+        Assert.Equal("applied", row.GetProperty("status").GetString());
+
+        var over = await (await admin.PostAsJsonAsync($"{url}/payments", new { amount = 70000, paidOn = "2026-12-12", method = "cash" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("over", over.GetProperty("outcome").GetString());
+        Assert.Equal(70000, over.GetProperty("creditBalance").GetDecimal());
+    }
 }

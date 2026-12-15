@@ -21,6 +21,9 @@ public sealed class FinanceRepository(RexiDbContext db) : IFinanceRepository
 
     public void AddPayment(Payment payment) => db.Payments.Add(payment);
 
+    public async Task<IReadOnlyList<Payment>> GetAllPaymentsForUnitAsync(Guid unitId, CancellationToken ct) =>
+        await db.Payments.Where(p => p.UnitId == unitId).OrderBy(p => p.CreatedAt).ToListAsync(ct);
+
     public async Task<IReadOnlyList<Payment>> GetPaymentsInValidationAsync(Guid complexId, CancellationToken ct) =>
         await db.Payments.Where(p => p.ComplexId == complexId && p.Status == PaymentStatus.InValidation).OrderBy(p => p.CreatedAt).ToListAsync(ct);
 

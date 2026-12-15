@@ -21,9 +21,11 @@ import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { Datum, PageTitle, Panel } from "@/app/_wireframes/Shell";
 import { aStatus } from "@/app/_wireframes/estados";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { EstadoDeCuentaApi } from "./EstadoDeCuentaApi";
 
 const estadoPago: Record<Pago["estado"], string> = { aplicado: "Aplicado", en_validacion: "En validación", rechazado: "Rechazado", anulado: "Anulado" };
-const medios: Record<MedioPago, string> = { transferencia: "Transferencia", consignacion: "Consignación", efectivo: "Efectivo" };
+export const medios: Record<MedioPago, string> = { transferencia: "Transferencia", consignacion: "Consignación", efectivo: "Efectivo" };
 const HOY = AHORA.slice(0, 10);
 const PATH = "/administradora/cuotas/estado-de-cuenta";
 
@@ -40,7 +42,12 @@ const colCuotas: Column<Cuota>[] = [
   },
 ];
 
-export function EstadoDeCuenta({ estado, unidadInicial }: { estado: string; unidadInicial?: string }) {
+/** Con API, el estado de cuenta de las unidades del conjunto activo; sin ella, la demo con sus escenarios. */
+export function EstadoDeCuenta(props: { estado: string; unidadInicial?: string }) {
+  return USE_DEMO_DATA ? <EstadoDeCuentaDemo {...props} /> : <EstadoDeCuentaApi />;
+}
+
+function EstadoDeCuentaDemo({ estado, unidadInicial }: { estado: string; unidadInicial?: string }) {
   // Escenario «Anulación que devuelve la mora»: unidad al día con el diálogo abierto sobre su pago de Noviembre (vencido).
   const mora = estado === "anular-mora";
   const [unidad, setUnidad] = useState(mora ? "A-103" : (unidadInicial ?? "B-503"));
@@ -255,19 +262,38 @@ export function EstadoDeCuenta({ estado, unidadInicial }: { estado: string; unid
   );
 }
 
-function RegistrarPago({ open, unidad, intentar, onClose, onSave }: { open: boolean; unidad: string; intentar: () => boolean; onClose: () => void; onSave: (p: Pago) => void }) {
+export function RegistrarPago({
+  open,
+  unidad,
+  intentar = () => true,
+  hoy = HOY,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  unidad: string;
+  /** E1 (demo): false simula que el servidor falló. */
+  intentar?: () => boolean;
+  /** Fecha del pago por defecto (yyyy-mm-dd); la demo usa su día fijo. */
+  hoy?: string;
+  onClose: () => void;
+  /** Con API devuelve una promesa: false muestra el error y deja el diálogo abierto; un texto se muestra como aviso. */
+  onSave: (p: Pago) => void | Promise<boolean | string>;
+}) {
   const [err, setErr] = useState<Record<string, string | undefined>>({});
   const [fallo, setFallo] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
   return (
     <Dialog
       footer={
         <>
-        <Button type="submit" form="form-pago">Registrar pago</Button>
+        <Button type="submit" form="form-pago" loading={enviando}>Registrar pago</Button>
         <DialogClose asChild>
           <Button variant="ghost">Cancelar</Button>
         </DialogClose>
         </>
-      } open={open} onOpenChange={(o) => !o && (setErr({}), setFallo(false), onClose())} title={`Registrar pago de ${unidad}`} description="Pago recibido directamente: Consignación, transferencia o efectivo.">
+      } open={open} onOpenChange={(o) => !o && (setErr({}), setFallo(false), setAviso(null), onClose())} title={`Registrar pago de ${unidad}`} description="Pago recibido directamente: Consignación, transferencia o efectivo.">
       <form
           id="form-pago"
         noValidate
@@ -287,11 +313,20 @@ function RegistrarPago({ open, unidad, intentar, onClose, onSave }: { open: bool
           }
           if (!intentar()) return setFallo(true);
           setFallo(false);
-          onSave({ id: idDemo("pago"), unidadId: unidad, cuotaIds: [], monto, fecha, medio: medio!, referencia: String(d.get("referencia")) || "Sin referencia", origen: "registro_administradora", estado: "aplicado" });
+          setAviso(null);
+          const r = onSave({ id: idDemo("pago"), unidadId: unidad, cuotaIds: [], monto, fecha, medio: medio!, referencia: String(d.get("referencia")) || "Sin referencia", origen: "registro_administradora", estado: "aplicado" });
+          if (r instanceof Promise) {
+            setEnviando(true);
+            r.then((ok) => {
+              setEnviando(false);
+              setFallo(ok === false);
+              setAviso(typeof ok === "string" ? ok : null);
+            });
+          }
         }}
       >
         <MoneyField label="Monto" name="monto" error={err.monto} required autoFocus className="max-w-filter" />
-        <Field label="Fecha de pago" name="fecha" type="date" defaultValue={HOY} error={err.fecha} required className="max-w-filter" />
+        <Field label="Fecha de pago" name="fecha" type="date" defaultValue={hoy} error={err.fecha} required className="max-w-filter" />
         <fieldset className="flex flex-col gap-2" aria-describedby={err.medio ? "medio-error" : undefined}>
           <legend className="mb-2 type-label">
             Medio <span aria-hidden className="text-danger">*</span>
@@ -304,6 +339,7 @@ function RegistrarPago({ open, unidad, intentar, onClose, onSave }: { open: bool
           <FieldNote id="medio-error" error={err.medio} />
         </fieldset>
         <Field label="Referencia" name="referencia" help="Número de la transacción o del recibo de caja" className="max-w-reading" />
+        {aviso && <Banner tone="warning">{aviso}</Banner>}
         {fallo && <ErrorAccion que="registrar el pago" />}
       </form>
     </Dialog>

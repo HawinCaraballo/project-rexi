@@ -25,15 +25,19 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #15 | CU-1.02.06 Mi cuenta: vínculo `UnitResident` (unidad, usuario, propietario o arrendatario; migración `UnitResidents`; el seed deja a `propietario` y `arrendatario` en A-103) y `GET me/account` con las cuotas **enviadas** de su unidad; pantalla C2 `residente/mi-cuenta` con API |
 | #16 | CU-1.02.07 Subir comprobante: entidad `Payment` (migración `Payments`; estados en validación, aplicado, rechazado, anulado; origen comprobante o directo; cuotas que paga; quién lo reportó), `IStorageService` con almacenamiento local de desarrollo, `POST me/account/receipts` (multipart, PDF, JPG o PNG hasta 10 MB) y Mi cuenta con «Subir comprobante», «Comprobante enviado.», aviso en validación y rechazo con «Subir de nuevo» |
 | #17 | CU-1.02.08 Comprobantes por validar: `GET complexes/{id}/receipts` (días sin validar, en espera de banco, referencia repetida), `GET …/{pago}/file` (la foto o el PDF), `POST …/validate`, `…/reject` (motivo obligatorio), `…/hold` y `…/undo` (un minuto, *Supuesto*); migración `PaymentReview` (medio, referencia, en espera, cuándo se resolvió); pantalla A5 `administradora/cuotas/comprobantes` con API |
+| #18 | CU-1.02.09 Registrar pago: `AccountBuilder` (cuenta de una unidad, compartida con Mi cuenta; ahora con saldo a favor), `GET complexes/{id}/accounts` (unidades con su propietario), `GET …/accounts/{unidad}` (saldo, cuotas y todos los pagos) y `POST …/accounts/{unidad}/payments` (pago directo aplicado; exacto o de más); pantalla A5 `administradora/cuotas/estado-de-cuenta` con API |
 
-Pruebas: `dotnet test` da 103 de 103 (67 unitarias, 4 de arquitectura, 32 de integración).
+Pruebas: `dotnet test` da 104 de 104 (67 unitarias, 4 de arquitectura, 33 de integración).
 
 ## Siguiente, en este orden
-1. **CU-1.02.09 Registrar pago (administradora):** pago directo con monto, fecha, medio y referencia (`PaymentOrigin.Direct`, queda `Applied`; los campos `Method` y `Reference` ya existen). Errores «Escribe el monto», «Elige la fecha», «Elige el medio»; referencia vacía = «Sin referencia».
-2. **CU-1.02.10 y .11:** anulación (`Voided`, vuelve la cuota a pendiente), recibo y paz y salvo (el botón «Paz y salvo» de Mi cuenta está deshabilitado hasta .11).
+1. **CU-1.02.10 Anular pago:** `POST …/accounts/{unidad}/payments/{pago}/void` con motivo («Escribe el motivo de la anulación»); queda `Voided` en el historial (tachado, con su motivo en «Detalle») y el saldo se recalcula solo (`AccountBuilder` ya ignora los anulados). En `EstadoDeCuentaApi.tsx` faltan los botones «Anular» y «Recibo» de cada pago aplicado; el diálogo `AnularPago` de la demo se puede exportar como se hizo con `RegistrarPago`.
+2. **CU-1.02.11:** recibo (número consecutivo, PDF y reenvío) y paz y salvo (los botones están deshabilitados en Mi cuenta y en Estado de cuenta).
 3. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
 
 Pendientes menores:
+- **Abono parcial (CU-1.02.09-03 y -04) bloqueado:** el orden de aplicación lo confirma el contador o el abogado. La API responde 409 con «Por ahora solo se registran pagos por el saldo completo o más.», texto *Supuesto* pendiente de aprobación del CEO.
+- **«Recibo enviado al residente»:** el aviso tras registrar un pago usa el texto del prototipo, pero el recibo todavía no se envía (*Dato pendiente*, llega con CU-1.02.11).
+- **Propietario en Estado de cuenta:** sale del vínculo `UnitResident`; sin vínculo se muestra «Sin nombre». Los bloqueos por mora activos (E09) aún no se muestran.
 - **Inicio de la administradora (CU-1.02.08-08):** «Por atender» con «Comprobantes por validar» y «N con más de 5 días» sigue en modo demo; la lista de la API ya trae `daysWaiting` para contarlo cuando se conecte el inicio.
 - **Medio y referencia del comprobante del residente:** el diálogo «Subir comprobante» del prototipo no los pide; en A5 se muestra «Sin referencia» y se omite «Medio» (*Dato pendiente*). El aviso «Ya hay un pago con esta referencia.» funciona cuando hay referencia.
 - **Aviso y recibo al residente al validar o rechazar:** solo se registra en el log (*Dato pendiente*).

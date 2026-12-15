@@ -1,0 +1,147 @@
+using FluentValidation;
+using MediatR;
+using Microsoft.Extensions.Logging;
+using Rexi.Application.Common;
+using Rexi.Application.Common.Interfaces;
+using Rexi.Application.Residential;
+using Rexi.Domain.Finance;
+using Rexi.Domain.Residential;
+
+namespace Rexi.Application.Finance;
+
+/// <summary>Unidad para el selector de A5 Estado de cuenta, con el nombre del propietario si tiene uno vinculado.</summary>
+public sealed record UnitOptionDto(Guid UnitId, string TowerName, string Number, string? OwnerName);
+
+/// <summary>Fila de «Pagos» en el estado de cuenta (todas, también rechazadas y anuladas).</summary>
+public sealed record PaymentRowDto(
+    Guid Id, DateOnly PaidOn, PaymentStatus Status, PaymentOrigin Origin, PaymentMethod? Method, string? Reference, decimal Amount,
+    string? RejectionReason, IReadOnlyList<string> Periods);
+
+/// <summary>A5 Estado de cuenta de una unidad (CU-1.02.09).</summary>
+public sealed record UnitAccountDto(AccountDto Account, string? OwnerName, IReadOnlyList<PaymentRowDto> Payments);
+
+/// <summary>Resultado de registrar un pago: <c>Exact</c> deja la unidad al día; <c>Over</c> deja saldo a favor.</summary>
+public enum PaymentOutcome
+{
+    Exact,
+    Over,
+}
+
+public sealed record RegisterPaymentResultDto(PaymentOutcome Outcome, decimal Amount, decimal CreditBalance, UnitAccountDto Account);
+
+public static class UnitAccountErrors
+{
+    public static readonly Error UnitNotFound = new(ErrorKind.NotFound, "Esa unidad no es de este conjunto.");
+    /// <summary>
+    /// CU-1.02.09-03 y -04 están bloqueados: el orden de aplicación de un abono lo confirma el contador o el abogado.
+    /// *Supuesto* de texto, pendiente de aprobación del CEO.
+    /// </summary>
+    public static readonly Error PartialBlocked = new(ErrorKind.Conflict,
+        "Por ahora solo se registran pagos por el saldo completo o más.", "El abono parcial espera la regla de aplicación del contador.");
+}
+
+/// <summary>Las unidades activas del conjunto, por torre y número.</summary>
+public sealed record ListAccountUnitsQuery(Guid ComplexId) : IRequest<Result<IReadOnlyList<UnitOptionDto>>>;
+
+public sealed class ListAccountUnitsHandler(IResidentialRepository repo, ICurrentUser user)
+    : IRequestHandler<ListAccountUnitsQuery, Result<IReadOnlyList<UnitOptionDto>>>
+{
+    public async Task<Result<IReadOnlyList<UnitOptionDto>>> Handle(ListAccountUnitsQuery request, CancellationToken ct)
+    {
+        var loaded = await ComplexAccess.LoadAsync(repo, user, request.ComplexId, ct);
+        if (loaded.IsFailure) return Result.Failure<IReadOnlyList<UnitOptionDto>>(loaded.Error!);
+        var towers = (await repo.GetTowerEntitiesAsync(request.ComplexId, ct)).ToDictionary(t => t.Id, t => t.Name);
+        var owners = await repo.GetOwnerNamesAsync(request.ComplexId, ct);
+        return Result.Success<IReadOnlyList<UnitOptionDto>>((await repo.GetUnitEntitiesAsync(request.ComplexId, ct))
+            .Where(u => u.IsActive)
+            .Select(u => new UnitOptionDto(u.Id, towers.GetValueOrDefault(u.TowerId, ""), u.Number, owners.GetValueOrDefault(u.Id)))
+            .OrderBy(u => u.TowerName).ThenBy(u => u.Number.PadLeft(8, '0'))
+            .ToList());
+    }
+}
+
+public sealed record GetUnitAccountQuery(Guid ComplexId, Guid UnitId) : IRequest<Result<UnitAccountDto>>;
+
+public sealed class GetUnitAccountHandler(IResidentialRepository repo, IFinanceRepository finance, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<GetUnitAccountQuery, Result<UnitAccountDto>>
+{
+    public async Task<Result<UnitAccountDto>> Handle(GetUnitAccountQuery request, CancellationToken ct)
+    {
+        var loaded = await ComplexAccess.LoadAsync(repo, user, request.ComplexId, ct);
+        if (loaded.IsFailure) return Result.Failure<UnitAccountDto>(loaded.Error!);
+        var unit = await repo.GetUnitAsync(request.UnitId, ct);
+        if (unit is null || unit.ComplexId != request.ComplexId) return Result.Failure<UnitAccountDto>(UnitAccountErrors.UnitNotFound);
+        var tower = (await repo.GetTowerEntitiesAsync(request.ComplexId, ct)).FirstOrDefault(t => t.Id == unit.TowerId)?.Name ?? "";
+        var owners = await repo.GetOwnerNamesAsync(request.ComplexId, ct);
+
+        var sent = await finance.GetSentFeesForUnitAsync(unit.Id, ct);
+        var all = await finance.GetAllPaymentsForUnitAsync(unit.Id, ct);
+        var counted = all.Where(p => p.Status != PaymentStatus.Voided).ToList();
+        var today = ColombiaDate.Of(clock.GetUtcNow());
+        var account = AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, counted, today);
+        var periods = sent.ToDictionary(f => f.Id, f => f.Period);
+        var rows = all.OrderByDescending(p => p.PaidOn).ThenByDescending(p => p.CreatedAt)
+            .Select(p => new PaymentRowDto(p.Id, p.PaidOn, p.Status, p.Origin, p.Method, p.Reference, p.Amount, p.RejectionReason,
+                p.FeeIds.Where(periods.ContainsKey).Select(id => periods[id]).Order().ToList()))
+            .ToList();
+        return Result.Success(new UnitAccountDto(account, owners.GetValueOrDefault(unit.Id), rows));
+    }
+}
+
+/// <summary>
+/// CU-1.02.09: la administradora registra un pago recibido directamente (consignación, transferencia o efectivo). Queda aplicado
+/// sin depender del residente (-08). El recibo al residente es *Dato pendiente* (se registra en el log).
+/// </summary>
+public sealed record RegisterPaymentCommand(Guid ComplexId, Guid UnitId, decimal Amount, DateOnly? PaidOn, PaymentMethod? Method, string? Reference)
+    : IRequest<Result<RegisterPaymentResultDto>>;
+
+public sealed class RegisterPaymentValidator : AbstractValidator<RegisterPaymentCommand>
+{
+    public RegisterPaymentValidator()
+    {
+        RuleFor(x => x.Amount).GreaterThan(0).WithMessage("Escribe el monto");
+        RuleFor(x => x.PaidOn).NotNull().WithMessage("Elige la fecha");
+        RuleFor(x => x.Method).NotNull().WithMessage("Elige el medio");
+        RuleFor(x => x.Reference).MaximumLength(60).WithMessage("La referencia puede tener hasta 60 caracteres");
+    }
+}
+
+public sealed class RegisterPaymentHandler(
+    IFinanceRepository finance, IIdentityService identity, ICurrentUser user, TimeProvider clock, ISender sender, ILogger<RegisterPaymentHandler> log)
+    : IRequestHandler<RegisterPaymentCommand, Result<RegisterPaymentResultDto>>
+{
+    public async Task<Result<RegisterPaymentResultDto>> Handle(RegisterPaymentCommand request, CancellationToken ct)
+    {
+        var before = await sender.Send(new GetUnitAccountQuery(request.ComplexId, request.UnitId), ct);
+        if (before.IsFailure) return Result.Failure<RegisterPaymentResultDto>(before.Error!);
+        var account = before.Value!.Account;
+        var amount = FeeCalculator.Pesos(request.Amount);
+        if (amount < account.BalanceDue) return Result.Failure<RegisterPaymentResultDto>(UnitAccountErrors.PartialBlocked);
+
+        var me = user.UserId is { } id ? await identity.FindByIdAsync(id, ct) : null;
+        var now = clock.GetUtcNow();
+        finance.AddPayment(new Payment
+        {
+            ComplexId = request.ComplexId,
+            UnitId = request.UnitId,
+            Amount = amount,
+            PaidOn = request.PaidOn!.Value,
+            Origin = PaymentOrigin.Direct,
+            Status = PaymentStatus.Applied,
+            Method = request.Method,
+            Reference = string.IsNullOrWhiteSpace(request.Reference) ? null : request.Reference.Trim(),
+            FeeIds = account.Fees.Where(f => f.Pending > 0).OrderBy(f => f.Period).Select(f => f.Id).ToList(),
+            ReportedByUserId = me?.Id ?? Guid.Empty,
+            ReportedByName = me?.FullName ?? "",
+            CreatedAt = now,
+            ResolvedAt = now,
+        });
+        await finance.SaveChangesAsync(ct);
+        // *Dato pendiente:* recibo en PDF al residente (app y correo, aunque no haya activado su cuenta).
+        log.LogInformation("Pago directo de {Amount} en la unidad {Unit}: recibo al residente pendiente", amount, request.UnitId);
+
+        var after = await sender.Send(new GetUnitAccountQuery(request.ComplexId, request.UnitId), ct);
+        var credit = after.Value!.Account.CreditBalance;
+        return Result.Success(new RegisterPaymentResultDto(credit > 0 ? PaymentOutcome.Over : PaymentOutcome.Exact, amount, credit, after.Value));
+    }
+}
