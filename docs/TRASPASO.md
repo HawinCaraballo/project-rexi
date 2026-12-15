@@ -23,16 +23,18 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #13 | A5 Generar cuotas conectada a la API (`modules/finance`): requisitos, vista previa, ajustes, borrador y anulación |
 | #14 | CU-1.02.05 Enviar recibos: `POST fees/{period}/send` (idempotente), `GET fees/{period}/dispatch` (avance) y `POST fees/{period}/dispatch/cancel`; cola en memoria con `ReceiptDispatchWorker`; pantalla con confirmación, avance, cancelar y «Recibos enviados» |
 | #15 | CU-1.02.06 Mi cuenta: vínculo `UnitResident` (unidad, usuario, propietario o arrendatario; migración `UnitResidents`; el seed deja a `propietario` y `arrendatario` en A-103) y `GET me/account` con las cuotas **enviadas** de su unidad; pantalla C2 `residente/mi-cuenta` con API |
+| #16 | CU-1.02.07 Subir comprobante: entidad `Payment` (migración `Payments`; estados en validación, aplicado, rechazado, anulado; origen comprobante o directo; cuotas que paga; quién lo reportó), `IStorageService` con almacenamiento local de desarrollo, `POST me/account/receipts` (multipart, PDF, JPG o PNG hasta 10 MB) y Mi cuenta con «Subir comprobante», «Comprobante enviado.», aviso en validación y rechazo con «Subir de nuevo» |
 
-Pruebas: `dotnet test` da 99 de 99 (67 unitarias, 4 de arquitectura, 28 de integración).
+Pruebas: `dotnet test` da 101 de 101 (67 unitarias, 4 de arquitectura, 30 de integración).
 
 ## Siguiente, en este orden
-1. **CU-1.02.07 Subir el comprobante (residente):** `POST` multipart (PDF, JPG o PNG hasta 10 MB, *Supuesto*), monto, fecha y cuota; queda «en validación» y suspende los bloqueos. Crea la entidad de pago (aún no existe) y habilita «Subir comprobante» en `MiCuentaApi.tsx` (hoy deshabilitado). Al existir pagos, `GetMyAccountHandler` debe restar lo aplicado en `Pending` y sumar el estado «en validación».
-2. **CU-1.02.08:** validar, rechazar o dejar en espera el comprobante (A5 Comprobantes por validar).
-3. **CU-1.02.09 a .11:** pago directo, anulación, recibo y paz y salvo (el botón «Paz y salvo» de Mi cuenta está deshabilitado hasta .11).
-4. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
+1. **CU-1.02.08 Comprobantes por validar (administradora, A5):** listar los pagos `InValidation` del conjunto con su archivo (endpoint para descargarlo), validar (pasa a `Applied`; `GetMyAccountHandler` ya reparte lo aplicado de la cuota más antigua a la más reciente), rechazar con motivo (`Rejected` + `RejectionReason`, que Mi cuenta ya muestra) o dejar en espera. El enlace «Ver comprobantes por validar» de Generar cuotas apunta ahí.
+2. **CU-1.02.09 a .11:** pago directo (`PaymentOrigin.Direct`), anulación (`Voided`), recibo y paz y salvo (el botón «Paz y salvo» de Mi cuenta está deshabilitado hasta .11).
+3. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
 
 Pendientes menores:
+- **Archivos de comprobantes:** `LocalStorageService` guarda en disco (`Storage:Path`, por defecto la carpeta temporal; en Docker se pierden al recrear el contenedor). Producción: Azure Blob Storage (*Dato pendiente*). El límite de 10 MB es *Supuesto*.
+- **Suspensión de bloqueos por comprobante:** Mi cuenta lo dice cuando hay cuotas vencidas, pero los bloqueos (E09) aún no existen en la API, así que no hay nada que suspender todavía.
 - **Mi cuenta con API:** los bloqueos por mora dependen de las reglas del conjunto (E09), que aún no están en la API; el aviso de mora dice cuántas cuotas están vencidas y que el acceso no cambia, sin el texto de bloqueo. «Descargar recibo» del detalle sigue sin PDF (*Dato pendiente*).
 - **Vínculo residente–unidad mínimo** (`UnitResident`): lo crea el seed; la activación del residente y la invitación del arrendatario (E06) deben escribirlo.
 - **Envío de recibos:** el PDF y el aviso por app y correo son *Dato pendiente*; hoy `LogReceiptSender` solo deja constancia en el log. Falta el proveedor de correo (docs/architecture propone SendGrid) y la librería de PDF (decisión de Hawin).
