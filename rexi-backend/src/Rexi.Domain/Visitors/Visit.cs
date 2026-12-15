@@ -54,6 +54,8 @@ public sealed class Visit : AuditableEntity
     public bool UsesVisitorParking { get; set; }
     /// <summary>Registro rápido de portería: el residente la autorizó por teléfono (CU-1.05.08).</summary>
     public bool AuthorizedByCall { get; init; }
+    /// <summary>Último aviso al residente de que la visita venció y sigue adentro (CU-1.04.10). Se repite tras extender o tras una nueva entrada.</summary>
+    public DateTimeOffset? OverdueNotifiedAt { get; set; }
 
     public bool IsInside => EnteredAt is not null && ExitedAt is null;
 }

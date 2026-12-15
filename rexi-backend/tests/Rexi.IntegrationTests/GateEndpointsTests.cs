@@ -2,6 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Rexi.Application.Visitors;
+using Rexi.Infrastructure.Persistence;
 
 namespace Rexi.IntegrationTests;
 
@@ -96,5 +101,56 @@ public class GateEndpointsTests(RexiApiFactory factory)
         Assert.Single(tipos, t => t == ("entry", "Camila Ortiz | QR"));
         // La entrada anulada sigue en la bitácora, marcada.
         Assert.Contains(bitacora.EnumerateArray(), e => e.GetProperty("who").GetString() == "Luis Vargas | Llamada" && e.GetProperty("voided").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Se_avisa_una_vez_cuando_la_visita_vence_adentro()
+    {
+        var owner = await As("propietario@ejemplo.test");
+        var guard = await As("porteria@ejemplo.test");
+        var ahora = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5));
+        var visita = await (await owner.PostAsJsonAsync("/api/v1/me/visits",
+            new { kind = "oneTime", visitorName = "Rosa Pineda", date = ahora.ToString("yyyy-MM-dd"), time = ahora.ToString("HH:mm"), durationHours = 1 }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var id = Guid.Parse(visita.GetProperty("id").GetString()!);
+        Assert.Equal(HttpStatusCode.OK, (await guard.PostAsJsonAsync("/api/v1/gate/entries", new { type = "visit", id })).StatusCode);
+
+        async Task<DateTimeOffset?> Avisada()
+        {
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            return (await db.Visits.AsNoTracking().FirstAsync(v => v.Id == id)).OverdueNotifiedAt;
+        }
+        async Task Revisar()
+        {
+            using var scope = factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<ISender>().Send(new NotifyOverdueVisitsCommand());
+        }
+
+        // Vigente: no se avisa.
+        await Revisar();
+        Assert.Null(await Avisada());
+
+        // Vence adentro: un solo aviso.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            var v = await db.Visits.FirstAsync(x => x.Id == id);
+            v.EndsAt = DateTimeOffset.UtcNow.AddMinutes(-5);
+            await db.SaveChangesAsync();
+        }
+        await Revisar();
+        var primera = await Avisada();
+        Assert.NotNull(primera);
+        await Revisar();
+        Assert.Equal(primera, await Avisada());
+
+        // El residente la ve como vencida que sigue adentro; al extender, el aviso se puede repetir.
+        var vista = await owner.GetFromJsonAsync<JsonElement>($"/api/v1/me/visits/{id}");
+        Assert.Equal("inside", vista.GetProperty("group").GetString());
+        Assert.Equal("expired", vista.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync($"/api/v1/me/visits/{id}/extend", new { endsAt = DateTimeOffset.UtcNow.AddHours(1) })).StatusCode);
+        Assert.Null(await Avisada());
+        Assert.Equal(HttpStatusCode.OK, (await guard.PostAsJsonAsync("/api/v1/gate/exits", new { type = "visit", id })).StatusCode);
     }
 }
