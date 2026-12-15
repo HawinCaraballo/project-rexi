@@ -27,6 +27,8 @@ export interface FeePreviewRow {
   lateInterest: number;
   creditApplied: number;
   total: number;
+  /** Sale del vínculo residente–unidad; sin vínculo, null. */
+  ownerName: string | null;
 }
 
 export interface FeePreview {

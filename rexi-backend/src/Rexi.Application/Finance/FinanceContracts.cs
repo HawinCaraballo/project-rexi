@@ -32,7 +32,8 @@ public sealed record FeeRequirementsDto(bool Ready, IReadOnlyList<FeeRequirement
 /// <summary>Fila de la vista previa: una unidad del mes, con su cálculo.</summary>
 public sealed record FeePreviewRowDto(
     Guid UnitId, string TowerName, string Number,
-    decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied, decimal Total);
+    decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied, decimal Total,
+    string? OwnerName = null);
 
 /// <summary>
 /// Vista previa del mes (CU-1.02.02). <c>Rows</c> son solo las unidades que aún no tienen cuota en ese mes:

@@ -88,11 +88,12 @@ public sealed class GetFeePreviewHandler(IResidentialRepository repo, IFinanceRe
         FeePeriod.TryParse(request.Period, out var period);
         var existing = await finance.GetFeesAsync(complex.Id, period.ToString(), false, ct);
         var generated = existing.Select(f => f.UnitId).ToHashSet();
+        var owners = await repo.GetOwnerNamesAsync(complex.Id, ct);
 
         var rows = units.Where(x => !generated.Contains(x.Unit.Id)).Select(x =>
         {
             var a = FeeCalculator.For(complex, x.Unit);
-            return new FeePreviewRowDto(x.Unit.Id, x.Tower, x.Unit.Number, a.Base, a.Parking, a.Storage, a.Extraordinary, a.LateInterest, a.CreditApplied, a.Total);
+            return new FeePreviewRowDto(x.Unit.Id, x.Tower, x.Unit.Number, a.Base, a.Parking, a.Storage, a.Extraordinary, a.LateInterest, a.CreditApplied, a.Total, owners.GetValueOrDefault(x.Unit.Id));
         }).ToList();
 
         return Result.Success(new FeePreviewDto(

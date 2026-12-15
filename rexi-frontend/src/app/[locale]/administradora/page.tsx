@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { PanelInicio } from "../direccion/[v]/administradora/Panel";
+import { InicioAdminApi } from "./InicioApi";
 
 export const metadata = { title: "Inicio | Rexi" };
 
@@ -22,7 +24,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const estado = param(await searchParams, "estado") ?? "normal";
   return (
     <Shell surface="administradora" current={path} states={<StateBar path={path} current={estado} options={opciones} />}>
-      <PanelInicio variante="b" real estado={estado} />
+      {USE_DEMO_DATA ? <PanelInicio variante="b" real estado={estado} /> : <InicioAdminApi />}
     </Shell>
   );
 }
