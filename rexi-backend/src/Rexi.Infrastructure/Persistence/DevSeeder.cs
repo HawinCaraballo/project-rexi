@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rexi.Domain.Enums;
+using Rexi.Domain.Residential;
 using Rexi.Infrastructure.Identity;
 
 namespace Rexi.Infrastructure.Persistence;
@@ -14,7 +15,7 @@ namespace Rexi.Infrastructure.Persistence;
 /// </summary>
 public static class DevSeeder
 {
-    /// <summary>Conjunto de ejemplo del prototipo (Mirador del Sinú). Se reemplaza al crear el módulo residential.</summary>
+    /// <summary>Conjunto de ejemplo del prototipo (Mirador del Sinú, rexi-frontend › src/data/conjunto.ts).</summary>
     public static readonly Guid DemoComplexId = Guid.Parse("01938c2a-0000-7000-8000-000000000001");
 
     private static readonly (string Email, string Name, string Role, bool Complex)[] Users =
@@ -38,6 +39,7 @@ public static class DevSeeder
             if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new AppRole(role));
 
         if (!development) return;
+        await SeedDemoComplexAsync(db, ct);
         var password = sp.GetRequiredService<IConfiguration>()["Seed:DevPassword"];
         var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DevSeeder));
         if (string.IsNullOrWhiteSpace(password))
@@ -65,6 +67,59 @@ public static class DevSeeder
                 continue;
             }
             await users.AddToRoleAsync(user, role);
+            if (role == Roles.Admin)
+            {
+                db.ComplexManagers.Add(new ComplexManager { ComplexId = DemoComplexId, UserId = user.Id });
+                await db.SaveChangesAsync(ct);
+            }
         }
+    }
+
+    /// <summary>
+    /// 2 torres × 5 pisos × 4 apartamentos = 40 unidades. Esquineros (01 y 04) de 72 m² = 2,8125 %;
+    /// interiores (02 y 03) de 56 m² = 2,1875 %. Suma: 100 % exacto. B-502 sin parqueadero. Todo inventado.
+    /// </summary>
+    private static async Task SeedDemoComplexAsync(RexiDbContext db, CancellationToken ct)
+    {
+        if (await db.Complexes.AnyAsync(c => c.Id == DemoComplexId, ct)) return;
+
+        db.Complexes.Add(new Complex
+        {
+            Id = DemoComplexId,
+            Name = "Conjunto Residencial Mirador del Sinú",
+            Nit = "900.000.001-0",
+            Address = "Calle 00 # 00-00",
+            City = "Montería",
+            FeeMethod = FeeMethod.Coefficient,
+            AnnualBudget = 307_200_000m,
+            PaymentDeadlineDay = 15,
+        });
+
+        foreach (var letter in new[] { "A", "B" })
+        {
+            var tower = new Tower { ComplexId = DemoComplexId, Name = $"Torre {letter}", Floors = 5, CreatedAt = DateTimeOffset.UtcNow };
+            db.Towers.Add(tower);
+            for (var floor = 1; floor <= 5; floor++)
+            for (var apt = 1; apt <= 4; apt++)
+            {
+                var number = $"{floor}0{apt}";
+                var corner = apt is 1 or 4;
+                var key = $"{letter}-{number}";
+                var noParking = key == "B-502";
+                db.Units.Add(new Unit
+                {
+                    ComplexId = DemoComplexId,
+                    TowerId = tower.Id,
+                    Number = number,
+                    Floor = floor,
+                    AreaSqm = corner ? 72 : 56,
+                    Coefficient = corner ? 2.8125m : 2.1875m,
+                    AssignedParking = noParking ? 0 : 1,
+                    ParkingSlots = noParking ? [] : [$"P-{key}"],
+                    Storage = apt == 1 ? $"D-{key}" : null,
+                });
+            }
+        }
+        await db.SaveChangesAsync(ct);
     }
 }

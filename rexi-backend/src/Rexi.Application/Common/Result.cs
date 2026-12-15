@@ -10,7 +10,8 @@ public enum ErrorKind
     Conflict,
 }
 
-public sealed record Error(ErrorKind Kind, string Title, string? Detail = null);
+/// <summary>Falla de un caso de uso. <paramref name="Extensions"/> viaja en el ProblemDetails, por ejemplo la suma de coeficientes.</summary>
+public sealed record Error(ErrorKind Kind, string Title, string? Detail = null, IReadOnlyDictionary<string, object?>? Extensions = null);
 
 /// <summary>Resultado de un caso de uso: éxito con valor o falla con error.</summary>
 public class Result
