@@ -1,3 +1,4 @@
+using Rexi.Application.Residential.Residents;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -11,6 +12,7 @@ namespace Rexi.Application.Vehicles;
 public static class VehicleErrors
 {
     public static readonly Error NoUnit = new(ErrorKind.NotFound, "Aún no tienes una unidad vinculada.");
+    public static readonly Error NotLiving = new(ErrorKind.Forbidden, "Solo quien vive en la unidad registra vehículos");
     public static readonly Error NotFound = new(ErrorKind.NotFound, "No encontramos ese vehículo.");
     public static readonly Error RepeatedPlate = new(ErrorKind.Conflict, "Ya registraste esta placa",
         Extensions: new Dictionary<string, object?> { ["field"] = "plate" });
@@ -31,13 +33,14 @@ internal static class VehicleResidency
 /// <summary>CU-1.03.02: vehículos de la unidad del residente, lo más reciente arriba.</summary>
 public sealed record GetMyVehiclesQuery : IRequest<Result<MyVehiclesDto>>;
 
-public sealed class GetMyVehiclesHandler(IResidentialRepository repo, IVehicleRepository vehicles, ICurrentUser user)
+public sealed class GetMyVehiclesHandler(IResidentialRepository repo, IVehicleRepository vehicles, IResidentRepository residents, ICurrentUser user)
     : IRequestHandler<GetMyVehiclesQuery, Result<MyVehiclesDto>>
 {
     public async Task<Result<MyVehiclesDto>> Handle(GetMyVehiclesQuery request, CancellationToken ct)
     {
         var home = await VehicleResidency.LoadAsync(repo, user, ct);
         if (home is null) return Result.Failure<MyVehiclesDto>(VehicleErrors.NoUnit);
+        if (!await ResidentRole.LivesThereAsync(residents, user.UserId!.Value, home.UnitId, ct)) return Result.Failure<MyVehiclesDto>(VehicleErrors.NotLiving);
         var list = await vehicles.GetForUnitAsync(home.UnitId, ct);
         return Result.Success(new MyVehiclesDto(home.TowerName, home.Number, list.Select(v => v.ToDto()).ToList()));
     }
@@ -71,13 +74,14 @@ public sealed class RegisterVehicleValidator : AbstractValidator<RegisterVehicle
 }
 
 public sealed class RegisterVehicleHandler(
-    IResidentialRepository repo, IVehicleRepository vehicles, IStorageService storage, ICurrentUser user, TimeProvider clock, ILogger<RegisterVehicleHandler> log)
+    IResidentialRepository repo, IVehicleRepository vehicles, IResidentRepository residents, IStorageService storage, ICurrentUser user, TimeProvider clock, ILogger<RegisterVehicleHandler> log)
     : IRequestHandler<RegisterVehicleCommand, Result<VehicleDto>>
 {
     public async Task<Result<VehicleDto>> Handle(RegisterVehicleCommand request, CancellationToken ct)
     {
         var home = await VehicleResidency.LoadAsync(repo, user, ct);
         if (home is null) return Result.Failure<VehicleDto>(VehicleErrors.NoUnit);
+        if (!await ResidentRole.LivesThereAsync(residents, user.UserId!.Value, home.UnitId, ct)) return Result.Failure<VehicleDto>(VehicleErrors.NotLiving);
         var plate = Vehicle.CleanPlate(request.Plate);
         var active = await vehicles.GetActiveForComplexAsync(home.ComplexId, ct);
         // No se repite una placa activa en la misma unidad, aunque llegue sin pasar por el formulario.

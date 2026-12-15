@@ -1,3 +1,4 @@
+using Rexi.Application.Residential.Residents;
 using System.Security.Cryptography;
 using FluentValidation;
 using MediatR;
@@ -32,13 +33,13 @@ internal static class MyVisit
 /// <summary>Reglas del conjunto y cupos libres ahora, para el formulario (CU-1.04.01).</summary>
 public sealed record GetVisitorRulesQuery : IRequest<Result<VisitorRulesDto>>;
 
-public sealed class GetVisitorRulesHandler(IResidentialRepository repo, IVisitRepository visits, ICurrentUser user)
+public sealed class GetVisitorRulesHandler(IResidentialRepository repo, IVisitRepository visits, IResidentRepository residents, ICurrentUser user)
     : IRequestHandler<GetVisitorRulesQuery, Result<VisitorRulesDto>>
 {
     public async Task<Result<VisitorRulesDto>> Handle(GetVisitorRulesQuery request, CancellationToken ct)
     {
         var home = user.UserId is { } uid ? await repo.GetResidencyAsync(uid, ct) : null;
-        if (home is null) return Result.Failure<VisitorRulesDto>(VisitErrors.NoUnit);
+        if (home is null || !await ResidentRole.LivesThereAsync(residents, user.UserId!.Value, home.UnitId, ct)) return Result.Failure<VisitorRulesDto>(VisitErrors.NoUnit);
         var used = await visits.CountParkedAsync(home.ComplexId, ct);
         return Result.Success(new VisitorRulesDto(VisitorDefaults.MaxHours, VisitorDefaults.ParkingTotal, used, VisitorDefaults.RequireDocument));
     }
@@ -47,13 +48,13 @@ public sealed class GetVisitorRulesHandler(IResidentialRepository repo, IVisitRe
 /// <summary>CU-1.04.07: visitas de la unidad, por grupo, de la más reciente a la más antigua.</summary>
 public sealed record GetMyVisitsQuery(VisitGroup? Group) : IRequest<Result<IReadOnlyList<VisitDto>>>;
 
-public sealed class GetMyVisitsHandler(IResidentialRepository repo, IVisitRepository visits, ICurrentUser user, TimeProvider clock)
+public sealed class GetMyVisitsHandler(IResidentialRepository repo, IVisitRepository visits, IResidentRepository residents, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetMyVisitsQuery, Result<IReadOnlyList<VisitDto>>>
 {
     public async Task<Result<IReadOnlyList<VisitDto>>> Handle(GetMyVisitsQuery request, CancellationToken ct)
     {
         var home = user.UserId is { } uid ? await repo.GetResidencyAsync(uid, ct) : null;
-        if (home is null) return Result.Failure<IReadOnlyList<VisitDto>>(VisitErrors.NoUnit);
+        if (home is null || !await ResidentRole.LivesThereAsync(residents, user.UserId!.Value, home.UnitId, ct)) return Result.Failure<IReadOnlyList<VisitDto>>(VisitErrors.NoUnit);
         var now = clock.GetUtcNow();
         var list = (await visits.GetForUnitAsync(home.UnitId, ct)).Select(v => v.ToDto(now));
         if (request.Group is { } g) list = list.Where(v => v.Group == g);
@@ -117,7 +118,7 @@ public sealed class CreateVisitValidator : AbstractValidator<CreateVisitCommand>
     private static string Now(TimeProvider clock) => Colombia.Local(clock.GetUtcNow()).ToString("HH:mm");
 }
 
-public sealed class CreateVisitHandler(IResidentialRepository repo, IVisitRepository visits, ICurrentUser user, TimeProvider clock)
+public sealed class CreateVisitHandler(IResidentialRepository repo, IVisitRepository visits, IResidentRepository residents, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<CreateVisitCommand, Result<VisitDto>>
 {
     /// <summary>Sin O, 0, I ni 1, que se confunden al dictarlos en portería.</summary>
@@ -127,6 +128,8 @@ public sealed class CreateVisitHandler(IResidentialRepository repo, IVisitReposi
     {
         var home = user.UserId is { } uid ? await repo.GetResidencyAsync(uid, ct) : null;
         if (home is null) return Result.Failure<VisitDto>(VisitErrors.NoUnit);
+        // CU-1.06.12: el propietario que no vive en la unidad no registra visitantes.
+        if (!await ResidentRole.LivesThereAsync(residents, user.UserId!.Value, home.UnitId, ct)) return Result.Failure<VisitDto>(VisitErrors.NoUnit);
         // Dato pendiente: el bloqueo de visitantes por mora (CU-1.04.03) llega con las reglas del conjunto (E09); apagado por defecto.
         var now = clock.GetUtcNow();
         var oneTime = r.Kind == VisitKind.OneTime;

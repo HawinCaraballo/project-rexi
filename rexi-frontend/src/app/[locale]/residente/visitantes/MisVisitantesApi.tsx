@@ -42,7 +42,7 @@ export function MisVisitantesApi() {
   const [hoy] = useState(hoyBogota);
 
   // E6: el propietario que no vive en la unidad no registra visitantes (F6); la API responde 403.
-  if ((q.error as ApiError | null)?.status === 403) return <SinAccesoRol titulo="Solo quien vive en la unidad registra visitantes" />;
+  if ((q.error as ApiError | null)?.status === 403) return <SinAccesoRol titulo="Solo quien vive en la unidad registra visitantes" volver="/residente/inicio" />;
   if (q.isError && !q.data)
     return (
       <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>Reintentar</Button>}>

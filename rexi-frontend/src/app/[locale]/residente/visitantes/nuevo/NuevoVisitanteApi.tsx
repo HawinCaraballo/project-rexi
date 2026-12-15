@@ -21,7 +21,7 @@ export function NuevoVisitanteApi() {
   const crear = useCreateVisit();
   const [ahora] = useState(() => ({ hoy: hoyBogota(), hora: enBogota(Date.now()).slice(11, 16) }));
 
-  if ((reglas.error as ApiError | null)?.status === 403) return <SinAccesoRol titulo="Solo quien vive en la unidad registra visitantes" />;
+  if ((reglas.error as ApiError | null)?.status === 403) return <SinAccesoRol titulo="Solo quien vive en la unidad registra visitantes" volver="/residente/inicio" />;
   if (reglas.isError && !reglas.data)
     return (
       <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void reglas.refetch()}>Reintentar</Button>}>

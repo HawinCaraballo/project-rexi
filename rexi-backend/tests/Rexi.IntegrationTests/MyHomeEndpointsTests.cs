@@ -119,6 +119,14 @@ public class MyHomeEndpointsTests(RexiApiFactory factory)
 
         // Quien no vive no agrega núcleo familiar.
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync($"{url}/family", new { name = "A", document = "CC 3", authorized = true })).StatusCode);
+        // CU-1.06.12: ni vehículos ni visitantes.
+        var vehiculos = await owner.GetAsync("/api/v1/me/vehicles");
+        Assert.Equal(HttpStatusCode.Forbidden, vehiculos.StatusCode);
+        Assert.Equal("Solo quien vive en la unidad registra vehículos", (await vehiculos.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync("/api/v1/me/visits")).StatusCode);
+        var visita = await owner.PostAsJsonAsync("/api/v1/me/visits", new { kind = "oneTime", visitorName = "Visita Prueba", date = Dia(1), time = "10:00", durationHours = 4 });
+        Assert.Equal(HttpStatusCode.Forbidden, visita.StatusCode);
+        Assert.Equal("Solo quien vive en la unidad registra visitantes", (await visita.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
 
         var vacio = await owner.PostAsJsonAsync($"{url}/tenant", new { name = "", document = "", email = "malo", start = (string?)null, end = (string?)null });
         var e = (await vacio.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");

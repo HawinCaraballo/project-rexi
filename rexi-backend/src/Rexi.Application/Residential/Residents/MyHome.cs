@@ -433,3 +433,16 @@ public sealed class ReviewTenantContractsHandler(IResidentRepository residents, 
         return Result.Success(closed);
     }
 }
+
+/// <summary>
+/// CU-1.06.12: el propietario que no vive en la unidad solo ve cuotas y arrendatarios; no registra vehículos ni visitantes.
+/// Sin registro de residente (cuentas anteriores a E06) se toma como quien vive ahí.
+/// </summary>
+internal static class ResidentRole
+{
+    public static async Task<bool> LivesThereAsync(IResidentRepository residents, Guid userId, Guid unitId, CancellationToken ct)
+    {
+        var mine = (await residents.OfUserAsync(userId, ct)).Where(r => r.UnitId == unitId && r.Account == ResidentAccount.Active).ToList();
+        return mine.Count == 0 || mine.Any(r => r.Relation == ResidentRelation.Tenant || r.LivesInUnit);
+    }
+}

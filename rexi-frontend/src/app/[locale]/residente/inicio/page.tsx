@@ -5,6 +5,7 @@ import { StateBar, param, sinConexion, tiempoAgotado, type SearchParams } from "
 import { primerNombre } from "../../administradora/residentes/datos";
 import { escenarioDe, escenarios, hogarDe } from "../hogar/hogar";
 import { SelectorUnidad } from "../hogar/SelectorUnidad";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { Inicio } from "./Inicio";
 
 export const metadata = { title: "Inicio | Rexi" };
@@ -21,7 +22,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
       surface="residente"
       current={path}
       states={
-        <>
+        USE_DEMO_DATA && <>
           <StateBar path={path} name="escenario" label="Escenario" current={escenario} options={escenarios} />
           <StateBar
             path={path}
@@ -41,13 +42,13 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      <PageTitle title={`Hola, ${primerNombre(h.yo.nombre)}`} description={
+      {USE_DEMO_DATA && <PageTitle title={`Hola, ${primerNombre(h.yo.nombre)}`} description={
           <span className="inline-flex items-center gap-2">
             <Buildings size={20} aria-hidden />
             Unidad {h.unidad}
           </span>
-        } aside={h.otras.length > 0 ? <SelectorUnidad actual={h.unidad} otras={h.otras} /> : undefined} />
-      <Inicio key={`${escenario}-${estado}`} escenario={escenario} estado={estado} nuevo={param(p, "nuevo") === "1"} />
+        } aside={h.otras.length > 0 ? <SelectorUnidad actual={h.unidad} otras={h.otras} /> : undefined} />}
+      <Inicio key={`${escenario}-${estado}`} escenario={escenario} estado={estado} nuevo={param(p, "nuevo") === "1"} unidad={param(p, "unidad")} />
     </Shell>
   );
 }
