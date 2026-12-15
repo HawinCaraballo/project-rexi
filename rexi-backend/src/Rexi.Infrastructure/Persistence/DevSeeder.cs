@@ -41,6 +41,7 @@ public static class DevSeeder
         if (!development) return;
         await SeedDemoComplexAsync(db, ct);
         await SeedDemoResidentsAsync(db, ct);
+        await SeedDemoParcelsAsync(db, ct);
         var password = sp.GetRequiredService<IConfiguration>()["Seed:DevPassword"];
         var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DevSeeder));
         if (string.IsNullOrWhiteSpace(password))
@@ -199,6 +200,50 @@ public static class DevSeeder
                 InviteExpiresAt = p.Account == ResidentAccount.Invited ? at.AddDays(7) : null,
                 CreatedAt = at, UpdatedAt = at,
             });
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Encomiendas de ejemplo del ticket E07 (todo inventado), con horas relativas a hoy. Códigos de retiro del prototipo:
+    /// A-103 4821, B-101 7360, A-404 1597, B-302 2684.
+    /// </summary>
+    private static async Task SeedDemoParcelsAsync(RexiDbContext db, CancellationToken ct)
+    {
+        if (await db.Parcels.AnyAsync(p => p.ComplexId == DemoComplexId, ct)) return;
+        var now = DateTimeOffset.UtcNow;
+        async Task<Guid?> Unit(string tower, string number) => (await UnitAsync(db, tower, number, ct))?.Id;
+        var codes = new[] { ("A", "103", "4821"), ("B", "101", "7360"), ("A", "404", "1597"), ("B", "302", "2684") };
+        foreach (var (tower, number, code) in codes)
+            if (await Unit(tower, number) is { } id)
+                db.ParcelPickupCodes.Add(new Rexi.Domain.Parcels.ParcelPickupCode { UnitId = id, ComplexId = DemoComplexId, Code = code, CreatedAt = now });
+
+        void Add(Guid? unit, Rexi.Domain.Parcels.ParcelKind kind, string sender, TimeSpan ago, string? recipient = null, bool reminded = false, Guid? delivery = null) =>
+            db.Parcels.Add(new Rexi.Domain.Parcels.Parcel
+            {
+                ComplexId = DemoComplexId, UnitId = unit, Kind = kind, Sender = sender, Recipient = recipient, ArrivedAt = now - ago,
+                ReminderSentAt = reminded ? now.AddDays(-1) : null, DeliveryId = delivery,
+            });
+        Add(await Unit("A", "103"), Rexi.Domain.Parcels.ParcelKind.Package, "Tienda Ejemplo", TimeSpan.FromHours(2));
+        Add(await Unit("A", "103"), Rexi.Domain.Parcels.ParcelKind.Envelope, "Banco Ficticio", TimeSpan.FromHours(18));
+        Add(await Unit("B", "101"), Rexi.Domain.Parcels.ParcelKind.Package, "Mensajería Ejemplo", TimeSpan.FromMinutes(20));
+        Add(await Unit("A", "404"), Rexi.Domain.Parcels.ParcelKind.Document, "Notaría de Ejemplo", TimeSpan.FromDays(4), reminded: true);
+        Add(null, Rexi.Domain.Parcels.ParcelKind.Package, "Tienda Ejemplo", TimeSpan.FromHours(2.5), recipient: "Laura M.");
+        if (await Unit("B", "302") is { } b302)
+        {
+            var log = new Rexi.Domain.Gate.GateEvent
+            {
+                ComplexId = DemoComplexId, UnitId = b302, Kind = Rexi.Domain.Gate.GateEventKind.Parcel, Who = "Sofía Castro | Con código",
+                UnitLabel = "B-302", Note = "1 encomienda entregada", At = now.AddMinutes(-30),
+            };
+            var d = new Rexi.Domain.Parcels.ParcelDelivery
+            {
+                ComplexId = DemoComplexId, UnitId = b302, ReceivedBy = "Sofía Castro", Method = Rexi.Domain.Parcels.ParcelDeliveryMethod.Code,
+                At = log.At, GateEventId = log.Id,
+            };
+            db.GateEvents.Add(log);
+            db.ParcelDeliveries.Add(d);
+            Add(b302, Rexi.Domain.Parcels.ParcelKind.Package, "Tienda Ejemplo", TimeSpan.FromHours(22), delivery: d.Id);
         }
         await db.SaveChangesAsync(ct);
     }

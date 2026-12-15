@@ -231,14 +231,14 @@ public sealed class GetGateUnitHandler(IGateRepository repo, ICurrentUser user, 
 /// <summary>Resumen del turno: visitantes adentro y cupos (las encomiendas llegan con E07).</summary>
 public sealed record GetGateSummaryQuery : IRequest<Result<GateSummaryDto>>;
 
-public sealed class GetGateSummaryHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock) : IRequestHandler<GetGateSummaryQuery, Result<GateSummaryDto>>
+public sealed class GetGateSummaryHandler(IGateRepository repo, Rexi.Application.Parcels.IParcelRepository parcels, ICurrentUser user, TimeProvider clock) : IRequestHandler<GetGateSummaryQuery, Result<GateSummaryDto>>
 {
     public async Task<Result<GateSummaryDto>> Handle(GetGateSummaryQuery request, CancellationToken ct)
     {
         var ctx = new GateContext(repo, user, clock);
         if (ctx.Load() is { } error) return Result.Failure<GateSummaryDto>(error);
         var (inside, parked) = await repo.CountInsideAsync(ctx.ComplexId, ct);
-        return Result.Success(new GateSummaryDto(inside, parked, VisitorDefaults.ParkingTotal));
+        return Result.Success(new GateSummaryDto(inside, parked, VisitorDefaults.ParkingTotal, await parcels.CountPendingAsync(ctx.ComplexId, ct)));
     }
 }
 

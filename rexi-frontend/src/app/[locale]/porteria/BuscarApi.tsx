@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Car, MagnifyingGlass, PencilSimple, Phone, UsersThree } from "@phosphor-icons/react";
+import { Car, MagnifyingGlass, Package, PencilSimple, Phone, UsersThree } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
@@ -607,16 +607,17 @@ function CorregirApi({ listo, onHecho, onCancelar }: { listo: boolean; onHecho: 
   );
 }
 
-/** Lectura rápida del turno con la API. Dato pendiente: las encomiendas llegan con E07. */
+/** Lectura rápida del turno con la API: visitantes, cupos y encomiendas por entregar (con y sin unidad). */
 export function ResumenTurnoApi() {
   const listo = useRequireSession();
   const q = useGateSummary(listo);
   const datos = [
     { label: "Visitantes adentro", valor: q.data ? String(q.data.visitorsInside) : "–", icon: UsersThree },
     { label: "Cupos de visitantes", valor: q.data ? `${q.data.parkingUsed} de ${q.data.parkingTotal}` : "–", icon: Car },
+    { label: "Encomiendas por entregar", valor: q.data ? String(q.data.parcelsPending) : "–", icon: Package },
   ];
   return (
-    <dl aria-label="Ahora en el conjunto" aria-busy={!q.data} className="grid grid-cols-1 divide-y-2 divide-divider rounded-lg bg-surface shadow-card tablet:grid-cols-2 tablet:divide-x-2 tablet:divide-y-0">
+    <dl aria-label="Ahora en el conjunto" aria-busy={!q.data} className="grid grid-cols-1 divide-y-2 divide-divider rounded-lg bg-surface shadow-card tablet:grid-cols-3 tablet:divide-x-2 tablet:divide-y-0">
       {datos.map((d) => {
         const Icono = d.icon;
         return (
