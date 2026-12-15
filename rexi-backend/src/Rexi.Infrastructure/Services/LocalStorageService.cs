@@ -19,6 +19,13 @@ public sealed class LocalStorageService(IConfiguration config) : IStorageService
         return path.StartsWith(root, StringComparison.Ordinal) && File.Exists(path) ? File.OpenRead(path) : null;
     }
 
+    public void Delete(string key)
+    {
+        var root = Path.GetFullPath(Root);
+        var path = Path.GetFullPath(Path.Combine(root, key));
+        if (path.StartsWith(root, StringComparison.Ordinal) && File.Exists(path)) File.Delete(path);
+    }
+
     public async Task<string> SaveAsync(Stream content, string folder, string extension, CancellationToken ct)
     {
         var root = Root;

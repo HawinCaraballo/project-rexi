@@ -1,0 +1,49 @@
+using Rexi.Domain.Vehicles;
+
+namespace Rexi.Application.Vehicles;
+
+public interface IVehicleRepository
+{
+    /// <summary>Vehículos de una unidad, del más reciente al más antiguo (Mis vehículos).</summary>
+    Task<IReadOnlyList<Vehicle>> GetForUnitAsync(Guid unitId, CancellationToken ct);
+    /// <summary>Vehículos por aprobar o aprobados del conjunto (para calcular las alertas).</summary>
+    Task<IReadOnlyList<Vehicle>> GetActiveForComplexAsync(Guid complexId, CancellationToken ct);
+    Task<Vehicle?> GetAsync(Guid vehicleId, CancellationToken ct);
+    void Add(Vehicle vehicle);
+    void Remove(Vehicle vehicle);
+    Task SaveChangesAsync(CancellationToken ct);
+}
+
+/// <summary>Vehículo como lo ve el residente. <c>Alerts</c> no se muestran al residente; las usa la administradora.</summary>
+public sealed record VehicleDto(
+    Guid Id, VehicleType Type, string Plate, string Brand, string Color, VehicleStatus Status,
+    string? RejectionReason, DateTimeOffset RegisteredAt, IReadOnlyList<VehicleAlert> Alerts);
+
+/// <summary>Mis vehículos: la unidad del residente y sus vehículos, lo más reciente arriba.</summary>
+public sealed record MyVehiclesDto(string TowerName, string Number, IReadOnlyList<VehicleDto> Vehicles);
+
+public static class VehicleMapping
+{
+    public static VehicleDto ToDto(this Vehicle v) =>
+        new(v.Id, v.Type, v.Plate, v.Brand, v.Color, v.Status, v.RejectionReason, v.CreatedAt, v.Alerts);
+}
+
+/// <summary>Alertas de un vehículo contra los activos del conjunto (CU-1.03.10). Informan y no bloquean.</summary>
+public static class VehicleAlerts
+{
+    /// <summary>
+    /// La alerta de más vehículos que parqueaderos depende de una regla del conjunto (A8, E09) que aún no existe:
+    /// mientras tanto se calcula siempre, como en el prototipo (*Supuesto*). La de tarjeta a otro nombre es *Dato pendiente*.
+    /// </summary>
+    public static List<VehicleAlert> For(Vehicle vehicle, int assignedParking, IEnumerable<Vehicle> activeInComplex)
+    {
+        var others = activeInComplex.Where(x => x.Id != vehicle.Id && x.IsActive).ToList();
+        var inUnit = others.Count(x => x.UnitId == vehicle.UnitId) + 1;
+        var alerts = new List<VehicleAlert>();
+        if (others.Any(x => x.Plate == vehicle.Plate && x.UnitId != vehicle.UnitId)) alerts.Add(VehicleAlert.PlateInOtherUnit);
+        if (assignedParking > 0 && inUnit > assignedParking) alerts.Add(VehicleAlert.MoreVehiclesThanParking);
+        if (assignedParking == 0) alerts.Add(VehicleAlert.NoParking);
+        if (vehicle.OtherFormat || !Vehicle.IsValidPlate(vehicle.Type, vehicle.Plate)) alerts.Add(VehicleAlert.OtherFormat);
+        return alerts;
+    }
+}
