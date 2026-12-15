@@ -21,7 +21,8 @@ const escenarios = [
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const p = await searchParams;
-  const residente = residentePorId(param(p, "id") ?? "") ?? residentePorId("res-p-B-503")!;
+  const pedido = param(p, "id");
+  const residente = residentePorId(pedido ?? "") ?? residentePorId("res-p-B-503")!;
   const estado = param(p, "estado") ?? "normal";
   return (
     <Shell
@@ -35,7 +36,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      <Ficha key={`${residente.id}-${estado}`} residente={residente} estado={estado} creado={param(p, "creado") === "1"} agregada={param(p, "agregada")} />
+      <Ficha key={`${pedido ?? residente.id}-${estado}`} id={pedido ?? residente.id} residente={residente} estado={estado} creado={param(p, "creado") === "1"} agregada={param(p, "agregada")} />
     </Shell>
   );
 }

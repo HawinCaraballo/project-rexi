@@ -13,7 +13,9 @@ import { Field } from "@/components/ui/Field";
 import { TiempoAgotado } from "@/components/ui/Estados";
 import { Pagination, pagina } from "@/components/ui/Pagination";
 import { PageTitle } from "@/app/_wireframes/Shell";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { cuentaDe, directorio, textoCuenta, textoRol, type Cuenta } from "./datos";
+import { DirectorioApi } from "./DirectorioApi";
 
 const POR_PAGINA = 20;
 
@@ -44,7 +46,13 @@ const columnas: Column<Residente>[] = [
 
 const normal = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-export function Directorio({ estado, enviada, cambio, sinCorreo }: { estado: string; enviada?: string; cambio?: string; sinCorreo?: boolean }) {
+type Props = { estado: string; enviada?: string; cambio?: string; sinCorreo?: boolean };
+
+export function Directorio(props: Props) {
+  return USE_DEMO_DATA ? <DirectorioDemo {...props} /> : <DirectorioApi enviada={props.enviada} />;
+}
+
+function DirectorioDemo({ estado, enviada, cambio, sinCorreo }: Props) {
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [pag, setPag] = useState(1);

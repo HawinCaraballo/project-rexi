@@ -44,7 +44,7 @@ const colCuotas: Column<Cuota>[] = [
 
 /** Con API, el estado de cuenta de las unidades del conjunto activo; sin ella, la demo con sus escenarios. */
 export function EstadoDeCuenta(props: { estado: string; unidadInicial?: string }) {
-  return USE_DEMO_DATA ? <EstadoDeCuentaDemo {...props} /> : <EstadoDeCuentaApi />;
+  return USE_DEMO_DATA ? <EstadoDeCuentaDemo {...props} /> : <EstadoDeCuentaApi unidadInicial={props.unidadInicial} />;
 }
 
 function EstadoDeCuentaDemo({ estado, unidadInicial }: { estado: string; unidadInicial?: string }) {

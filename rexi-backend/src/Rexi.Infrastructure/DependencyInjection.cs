@@ -56,6 +56,8 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Finance.IFinanceRepository, Rexi.Infrastructure.Finance.FinanceRepository>();
         services.AddScoped<Rexi.Application.Vehicles.IVehicleRepository, Rexi.Infrastructure.Vehicles.VehicleRepository>();
         services.AddScoped<Rexi.Application.Visitors.IVisitRepository, Rexi.Infrastructure.Visitors.VisitRepository>();
+        services.AddScoped<Rexi.Application.Residential.Residents.IResidentRepository, Rexi.Infrastructure.Residential.ResidentRepository>();
+        services.AddScoped<Rexi.Application.Residential.Residents.IInvitationSender, Rexi.Infrastructure.Residential.LogInvitationSender>();
         services.AddScoped<Rexi.Application.Visitors.IVisitNotifier, Rexi.Infrastructure.Visitors.LogVisitNotifier>();
         services.AddHostedService<Rexi.Infrastructure.Visitors.OverdueVisitsWorker>();
         services.AddScoped<Rexi.Application.Gate.IGateRepository, Rexi.Infrastructure.Gate.GateRepository>();

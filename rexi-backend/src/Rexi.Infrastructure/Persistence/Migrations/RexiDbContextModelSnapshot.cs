@@ -588,6 +588,127 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("complex_managers", "residential");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Residential.Resident", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Account")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("account");
+
+                    b.Property<DateTimeOffset>("AccountAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("account_at");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateOnly?>("ContractEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("contract_end");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("document");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("full_name");
+
+                    b.Property<DateTimeOffset?>("InviteExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invite_expires_at");
+
+                    b.Property<string>("InviteTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("invite_token_hash");
+
+                    b.Property<bool>("LivesInUnit")
+                        .HasColumnType("boolean")
+                        .HasColumnName("lives_in_unit");
+
+                    b.Property<string>("NoAccountReason")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("no_account_reason");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Relation")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("relation");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_residents");
+
+                    b.HasIndex("InviteTokenHash")
+                        .HasDatabaseName("ix_residents_invite_token_hash");
+
+                    b.HasIndex("UnitId")
+                        .HasDatabaseName("ix_residents_unit_id");
+
+                    b.HasIndex("ComplexId", "Email")
+                        .HasDatabaseName("ix_residents_complex_id_email");
+
+                    b.HasIndex("ComplexId", "RequestId")
+                        .HasDatabaseName("ix_residents_complex_id_request_id");
+
+                    b.HasIndex("ComplexId", "UnitId")
+                        .HasDatabaseName("ix_residents_complex_id_unit_id");
+
+                    b.ToTable("residents", "residential");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Residential.StructureImport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1379,6 +1500,16 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_complex_managers_complexes_complex_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Residential.Resident", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_residents_units_unit_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Residential.StructureImport", b =>
