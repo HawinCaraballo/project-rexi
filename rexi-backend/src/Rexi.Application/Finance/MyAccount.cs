@@ -31,7 +31,44 @@ public sealed record AccountFeeDto(
 public sealed record AccountDto(
     Guid UnitId, string TowerName, string Number, ResidentRelation Relation,
     AccountStatus Status, decimal BalanceDue, int OverdueCount, IReadOnlyList<AccountFeeDto> Fees,
-    decimal ValidatingAmount, RejectedReceiptDto? LastRejected);
+    decimal ValidatingAmount, RejectedReceiptDto? LastRejected, decimal CreditBalance = 0);
+
+/// <summary>
+/// Cuenta de una unidad a partir de sus cuotas enviadas y sus pagos. Lo aplicado se reparte de la cuota más antigua
+/// a la más reciente y lo que sobra es saldo a favor; lo que está en validación no cambia el saldo.
+/// </summary>
+public static class AccountBuilder
+{
+    public static AccountDto Build(
+        Guid unitId, string towerName, string number, ResidentRelation relation, IReadOnlyList<Fee> sent, IReadOnlyList<Payment> payments, DateOnly today)
+    {
+        var available = payments.Where(p => p.Status == PaymentStatus.Applied).Sum(p => p.Amount);
+        var pending = new Dictionary<Guid, decimal>();
+        foreach (var f in sent.OrderBy(f => f.Period))
+        {
+            var paid = Math.Min(available, f.Total);
+            available -= paid;
+            pending[f.Id] = f.Total - paid;
+        }
+        var fees = sent
+            .OrderByDescending(f => f.Period)
+            .Select(f => new AccountFeeDto(
+                f.Id, f.Period, f.DueDate, f.BaseAmount, f.ParkingAmount, f.StorageAmount, f.ExtraordinaryAmount, f.LateInterest, f.CreditApplied,
+                f.Total, pending[f.Id], pending[f.Id] > 0 && f.DueDate < today))
+            .ToList();
+        var balance = fees.Sum(f => f.Pending);
+        var overdue = fees.Count(f => f.Overdue);
+        var validating = payments.Where(p => p.Status == PaymentStatus.InValidation).Sum(p => p.Amount);
+        var status = validating > 0 ? AccountStatus.InValidation
+            : overdue > 0 ? AccountStatus.Overdue
+            : balance > 0 ? AccountStatus.Pending
+            : AccountStatus.Paid;
+        // El rechazo solo se muestra si es lo último que pasó con sus comprobantes (si volvió a subir, manda el nuevo).
+        var last = payments.LastOrDefault(p => p.Origin == PaymentOrigin.ResidentReceipt);
+        var rejected = last is { Status: PaymentStatus.Rejected } ? new RejectedReceiptDto(last.Amount, last.RejectionReason ?? "") : null;
+        return new AccountDto(unitId, towerName, number, relation, status, balance, overdue, fees, validating, rejected, available);
+    }
+}
 
 public static class AccountErrors
 {
@@ -56,31 +93,7 @@ public sealed class GetMyAccountHandler(IResidentialRepository repo, IFinanceRep
         var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Colombia).DateTime);
         var sent = await finance.GetSentFeesForUnitAsync(home.UnitId, ct);
         var payments = await finance.GetPaymentsForUnitAsync(home.UnitId, ct);
-        // Lo aplicado se reparte de la cuota más antigua a la más reciente; lo que está en validación no cambia el saldo.
-        var available = payments.Where(p => p.Status == PaymentStatus.Applied).Sum(p => p.Amount);
-        var pending = new Dictionary<Guid, decimal>();
-        foreach (var f in sent.OrderBy(f => f.Period))
-        {
-            var paid = Math.Min(available, f.Total);
-            available -= paid;
-            pending[f.Id] = f.Total - paid;
-        }
-        var fees = sent
-            .Select(f => new AccountFeeDto(
-                f.Id, f.Period, f.DueDate, f.BaseAmount, f.ParkingAmount, f.StorageAmount, f.ExtraordinaryAmount, f.LateInterest, f.CreditApplied,
-                f.Total, pending[f.Id], pending[f.Id] > 0 && f.DueDate < today))
-            .ToList();
-        var balance = fees.Sum(f => f.Pending);
-        var overdue = fees.Count(f => f.Overdue);
-        var validating = payments.Where(p => p.Status == PaymentStatus.InValidation).Sum(p => p.Amount);
-        var status = validating > 0 ? AccountStatus.InValidation
-            : overdue > 0 ? AccountStatus.Overdue
-            : balance > 0 ? AccountStatus.Pending
-            : AccountStatus.Paid;
-        // El rechazo solo se muestra si es lo último que pasó con sus comprobantes (si volvió a subir, manda el nuevo).
-        var last = payments.LastOrDefault(p => p.Origin == PaymentOrigin.ResidentReceipt);
-        var rejected = last is { Status: PaymentStatus.Rejected } ? new RejectedReceiptDto(last.Amount, last.RejectionReason ?? "") : null;
-        return Result.Success(new AccountDto(home.UnitId, home.TowerName, home.Number, home.Relation, status, balance, overdue, fees, validating, rejected));
+        return Result.Success(AccountBuilder.Build(home.UnitId, home.TowerName, home.Number, home.Relation, sent, payments, today));
     }
 }
 

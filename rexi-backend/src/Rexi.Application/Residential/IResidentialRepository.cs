@@ -33,6 +33,8 @@ public interface IResidentialRepository
     Task<Unit?> GetUnitAsync(Guid unitId, CancellationToken ct);
     /// <summary>Unidad del residente; null si aún no tiene una vinculada.</summary>
     Task<ResidencyRow?> GetResidencyAsync(Guid userId, CancellationToken ct);
+    /// <summary>Nombre del propietario de cada unidad del conjunto que tiene uno vinculado.</summary>
+    Task<Dictionary<Guid, string>> GetOwnerNamesAsync(Guid complexId, CancellationToken ct);
     Task<bool> UnitExistsAsync(Guid towerId, string number, CancellationToken ct);
     void AddUnit(Unit unit);
 

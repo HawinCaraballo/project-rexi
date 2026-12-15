@@ -80,6 +80,13 @@ public sealed class ResidentialRepository(RexiDbContext db) : IResidentialReposi
     public Task<Unit?> GetUnitAsync(Guid unitId, CancellationToken ct) =>
         db.Units.FirstOrDefaultAsync(u => u.Id == unitId && u.IsActive, ct);
 
+    public async Task<Dictionary<Guid, string>> GetOwnerNamesAsync(Guid complexId, CancellationToken ct) =>
+        (await (from r in db.UnitResidents
+                join u in db.Users on r.UserId equals u.Id
+                where r.ComplexId == complexId && r.Relation == ResidentRelation.Owner
+                select new { r.UnitId, u.FullName }).ToListAsync(ct))
+            .GroupBy(x => x.UnitId).ToDictionary(g => g.Key, g => g.First().FullName);
+
     public Task<ResidencyRow?> GetResidencyAsync(Guid userId, CancellationToken ct) =>
         (from r in db.UnitResidents
          join u in db.Units on r.UnitId equals u.Id

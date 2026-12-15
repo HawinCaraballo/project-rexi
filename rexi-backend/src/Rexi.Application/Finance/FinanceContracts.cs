@@ -13,6 +13,8 @@ public interface IFinanceRepository
     /// <summary>Pagos de una unidad que no están anulados, del más antiguo al más reciente.</summary>
     Task<IReadOnlyList<Payment>> GetPaymentsForUnitAsync(Guid unitId, CancellationToken ct);
     void AddPayment(Payment payment);
+    /// <summary>Todos los pagos de una unidad, también los anulados (historial del estado de cuenta).</summary>
+    Task<IReadOnlyList<Payment>> GetAllPaymentsForUnitAsync(Guid unitId, CancellationToken ct);
     /// <summary>Comprobantes en validación del conjunto, del más antiguo al más reciente.</summary>
     Task<IReadOnlyList<Payment>> GetPaymentsInValidationAsync(Guid complexId, CancellationToken ct);
     Task<Payment?> GetPaymentAsync(Guid complexId, Guid paymentId, CancellationToken ct);
