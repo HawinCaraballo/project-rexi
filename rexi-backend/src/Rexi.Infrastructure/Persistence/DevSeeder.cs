@@ -81,6 +81,90 @@ public static class DevSeeder
             if (role == Roles.Admin) await LinkManagerAsync(db, user.Id, ct);
             await LinkResidentAsync(db, user.Id, role, ct);
         }
+        await SeedDemoPqrsAsync(db, ct);
+    }
+
+    /// <summary>
+    /// PQRS de ejemplo del prototipo (E08, todo inventado), con días hábiles relativos a hoy para ver cada plazo:
+    /// vencida, por vencer, a tiempo, respondida, reabierta y las tres formas de cierre. Las de A-103 son de la arrendataria.
+    /// </summary>
+    private static async Task SeedDemoPqrsAsync(RexiDbContext db, CancellationToken ct)
+    {
+        if (await db.PqrsCases.AnyAsync(p => p.ComplexId == DemoComplexId, ct)) return;
+        var now = DateTimeOffset.UtcNow;
+        var today = Rexi.Domain.Pqrs.PqrsRules.Day(now);
+        DateOnly Back(int businessDays)
+        {
+            var d = today;
+            for (var k = 0; k < businessDays;)
+            {
+                d = d.AddDays(-1);
+                if (Rexi.Domain.Pqrs.ColombiaHolidays.IsBusinessDay(d)) k++;
+            }
+            return d;
+        }
+        DateTimeOffset At(DateOnly d, int hour) => new DateTimeOffset(d.ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(-5)).ToUniversalTime();
+        var people = await db.Residents.Where(r => r.ComplexId == DemoComplexId).ToListAsync(ct);
+        async Task<Resident?> Who(string tower, string number, ResidentRelation? relation = null)
+        {
+            var unit = await UnitAsync(db, tower, number, ct);
+            return unit is null ? null : people.FirstOrDefault(r => r.UnitId == unit.Id && (relation is null || r.Relation == relation));
+        }
+        Rexi.Domain.Pqrs.PqrsCase? Add(Resident? r, int seq, Rexi.Domain.Pqrs.PqrsType type, Rexi.Domain.Pqrs.PqrsCategory cat, string text, DateTimeOffset at,
+            Rexi.Domain.Pqrs.PqrsStatus status = Rexi.Domain.Pqrs.PqrsStatus.Received)
+        {
+            if (r is null) return null;
+            var p = new Rexi.Domain.Pqrs.PqrsCase
+            {
+                ComplexId = DemoComplexId, Year = today.Year, Sequence = seq, UnitId = r.UnitId, AuthorResidentId = r.Id, AuthorUserId = r.UserId ?? Guid.Empty,
+                AuthorName = r.FullName, Type = type, Category = cat, Text = text, Status = status, CreatedAt = at, DeadlineFrom = at,
+            };
+            Ev(p, Rexi.Domain.Pqrs.PqrsEventKind.Filed, r.FullName, null, at);
+            db.PqrsCases.Add(p);
+            return p;
+        }
+        static void Ev(Rexi.Domain.Pqrs.PqrsCase? p, Rexi.Domain.Pqrs.PqrsEventKind kind, string by, string? text, DateTimeOffset at) =>
+            p?.Events.Add(new Rexi.Domain.Pqrs.PqrsEvent { CaseId = p.Id, Kind = kind, By = by, Text = text, At = at });
+        const string admin1 = "Carolina Ruiz", admin2 = "Andrés Lora";
+        var laura = await Who("A", "103", ResidentRelation.Tenant);
+
+        Add(laura, 41, Rexi.Domain.Pqrs.PqrsType.Complaint, Rexi.Domain.Pqrs.PqrsCategory.Noise,
+            "Desde hace dos semanas hay música alta después de las 23:00 los fines de semana, del piso de arriba.", At(Back(2), 21));
+
+        var p36 = Add(laura, 36, Rexi.Domain.Pqrs.PqrsType.Petition, Rexi.Domain.Pqrs.PqrsCategory.Maintenance,
+            "La lámpara del pasillo del primer piso de la Torre A está fundida.", At(Back(12), 8), Rexi.Domain.Pqrs.PqrsStatus.Answered);
+        Ev(p36, Rexi.Domain.Pqrs.PqrsEventKind.Note, admin1, "Ya pedimos el repuesto al proveedor.", At(Back(10), 10));
+        Ev(p36, Rexi.Domain.Pqrs.PqrsEventKind.Answer, admin2, "Cambiamos la lámpara. Gracias por avisar.", At(today.AddDays(-2), 15));
+        if (p36 is not null) p36.AnsweredAt = At(today.AddDays(-2), 15);
+
+        var p30 = Add(laura, 30, Rexi.Domain.Pqrs.PqrsType.Claim, Rexi.Domain.Pqrs.PqrsCategory.Billing,
+            "En la cuota del mes pasado me cobraron el parqueadero dos veces.", At(Back(20), 9), Rexi.Domain.Pqrs.PqrsStatus.InProgress);
+        Ev(p30, Rexi.Domain.Pqrs.PqrsEventKind.Answer, admin1, "Revisamos y el cobro es correcto: son dos parqueaderos asignados.", At(Back(15), 11));
+        Ev(p30, Rexi.Domain.Pqrs.PqrsEventKind.Reopened, laura?.FullName ?? "", "Solo tengo un parqueadero. El segundo es de la unidad A-104.", At(Back(5), 19));
+        Ev(p30, Rexi.Domain.Pqrs.PqrsEventKind.Note, admin1, "Lo estamos revisando con el contador.", At(Back(3), 9));
+        if (p30 is not null) { p30.Reopened = true; p30.DeadlineFrom = At(Back(5), 19); }
+
+        var p22 = Add(laura, 22, Rexi.Domain.Pqrs.PqrsType.Suggestion, Rexi.Domain.Pqrs.PqrsCategory.Other,
+            "Sería útil un bicicletero cubierto cerca de la portería.", At(today.AddDays(-60), 18), Rexi.Domain.Pqrs.PqrsStatus.Closed);
+        Ev(p22, Rexi.Domain.Pqrs.PqrsEventKind.Answer, admin1, "Lo llevamos al consejo. Queda en el presupuesto del próximo año.", At(today.AddDays(-54), 10));
+        Ev(p22, Rexi.Domain.Pqrs.PqrsEventKind.Closed, "Cierre automático", null, At(today.AddDays(-49), 10));
+        if (p22 is not null) { p22.AnsweredAt = At(today.AddDays(-54), 10); p22.Closure = Rexi.Domain.Pqrs.PqrsClosure.Automatic; p22.ClosedAt = At(today.AddDays(-49), 10); }
+
+        Add(await Who("A", "404"), 28, Rexi.Domain.Pqrs.PqrsType.Petition, Rexi.Domain.Pqrs.PqrsCategory.Maintenance,
+            "Hay una filtración en el techo del parqueadero, sobre el puesto 18.", At(Back(18), 7));
+        var veronica = await Who("B", "503");
+        var p33 = Add(veronica, 33, Rexi.Domain.Pqrs.PqrsType.Complaint, Rexi.Domain.Pqrs.PqrsCategory.Security,
+            "La puerta peatonal queda abierta de noche porque el brazo hidráulico está dañado.", At(Back(14), 22), Rexi.Domain.Pqrs.PqrsStatus.InProgress);
+        Ev(p33, Rexi.Domain.Pqrs.PqrsEventKind.Note, admin2, "Pedimos cotización para cambiar el brazo.", At(Back(12), 9));
+        Add(veronica, 35, Rexi.Domain.Pqrs.PqrsType.Complaint, Rexi.Domain.Pqrs.PqrsCategory.Noise,
+            "El perro de un vecino ladra toda la mañana cuando quedan solos.", At(Back(13), 8));
+        Add(await Who("A", "503"), 40, Rexi.Domain.Pqrs.PqrsType.Petition, Rexi.Domain.Pqrs.PqrsCategory.Other,
+            "Necesito el paz y salvo para vender el apartamento.", At(Back(1), 12));
+        var p25 = Add(await Who("A", "504", ResidentRelation.Tenant), 25, Rexi.Domain.Pqrs.PqrsType.Petition, Rexi.Domain.Pqrs.PqrsCategory.Other,
+            "Necesito un certificado de residencia para un trámite.", At(today.AddDays(-30), 9), Rexi.Domain.Pqrs.PqrsStatus.Closed);
+        Ev(p25, Rexi.Domain.Pqrs.PqrsEventKind.Closed, "Cierre por fin de contrato", null, At(today.AddDays(-15), 23));
+        if (p25 is not null) { p25.Closure = Rexi.Domain.Pqrs.PqrsClosure.ContractEnded; p25.ClosedAt = At(today.AddDays(-15), 23); }
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>

@@ -4,6 +4,8 @@ import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
 import { pqrsPorId } from "../datos";
 import { SinAccesoRol, rolDe, roles, viveAhi } from "../../rol";
 import { NuevaPqrs } from "./NuevaPqrs";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { NuevaPqrsApi } from "./NuevaPqrsApi";
 
 export const metadata = { title: "Nueva PQRS | Rexi" };
 
@@ -28,7 +30,13 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
     >
       <PageTitle title="Nueva PQRS" />
       {/* E6: las PQRS son de quien vive en la unidad (F6). */}
-      {viveAhi(rol) ? <NuevaPqrs key={estado} estado={estado} anterior={anterior} /> : <SinAccesoRol titulo="Solo quien vive en la unidad crea PQRS" />}
+      {!USE_DEMO_DATA ? (
+        <NuevaPqrsApi enlazada={param(p, "enlazada")} />
+      ) : viveAhi(rol) ? (
+        <NuevaPqrs key={estado} estado={estado} anterior={anterior} />
+      ) : (
+        <SinAccesoRol titulo="Solo quien vive en la unidad crea PQRS" />
+      )}
     </Shell>
   );
 }
