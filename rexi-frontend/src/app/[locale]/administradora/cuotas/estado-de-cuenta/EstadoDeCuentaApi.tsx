@@ -56,12 +56,13 @@ const colPagos: Column<PaymentRow>[] = [
 ];
 
 /** A5 Estado de cuenta contra la API (CU-1.02.09): saldo, cuotas y pagos de una unidad, y registrar un pago directo. */
-export function EstadoDeCuentaApi() {
+/** `unidadInicial`: id de la unidad, cuando se llega desde la ficha del residente. */
+export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string }) {
   const listo = useRequireSession();
   const activo = useActiveComplexId();
   const complexId = listo ? activo.id : null;
   const unidades = useAccountUnits(complexId);
-  const [elegida, setElegida] = useState<string | null>(null);
+  const [elegida, setElegida] = useState<string | null>(unidadInicial ?? null);
   const unitId = elegida ?? unidades.data?.[0]?.unitId ?? null;
   const q = useUnitAccount(complexId, unitId);
   const registrar = useRegisterPayment(complexId, unitId);

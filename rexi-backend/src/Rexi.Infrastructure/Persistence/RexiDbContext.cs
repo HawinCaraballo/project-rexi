@@ -26,6 +26,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Complex> Complexes => Set<Complex>();
     public DbSet<ComplexManager> ComplexManagers => Set<ComplexManager>();
     public DbSet<UnitResident> UnitResidents => Set<UnitResident>();
+    public DbSet<Resident> Residents => Set<Resident>();
     public DbSet<Tower> Towers => Set<Tower>();
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<StructureImport> StructureImports => Set<StructureImport>();
@@ -88,6 +89,25 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasKey(m => new { m.ComplexId, m.UserId });
             b.HasIndex(m => m.UserId);
             b.HasOne<Complex>().WithMany().HasForeignKey(m => m.ComplexId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Resident>(b =>
+        {
+            b.ToTable("residents", ResidentialSchema);
+            b.HasKey(r => r.Id);
+            b.HasIndex(r => new { r.ComplexId, r.UnitId });
+            b.HasIndex(r => new { r.ComplexId, r.Email });
+            b.HasIndex(r => r.InviteTokenHash);
+            b.HasIndex(r => new { r.ComplexId, r.RequestId });
+            b.Property(r => r.Relation).HasConversion<string>().HasMaxLength(10);
+            b.Property(r => r.Account).HasConversion<string>().HasMaxLength(12);
+            b.Property(r => r.NoAccountReason).HasConversion<string>().HasMaxLength(20);
+            b.Property(r => r.FullName).HasMaxLength(120).IsRequired();
+            b.Property(r => r.Document).HasMaxLength(30).IsRequired();
+            b.Property(r => r.Phone).HasMaxLength(30).IsRequired();
+            b.Property(r => r.Email).HasMaxLength(254);
+            b.Property(r => r.InviteTokenHash).HasMaxLength(64);
+            b.HasOne<Unit>().WithMany().HasForeignKey(r => r.UnitId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<UnitResident>(b =>

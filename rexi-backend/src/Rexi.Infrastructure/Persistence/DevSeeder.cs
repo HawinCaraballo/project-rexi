@@ -40,6 +40,7 @@ public static class DevSeeder
 
         if (!development) return;
         await SeedDemoComplexAsync(db, ct);
+        await SeedDemoResidentsAsync(db, ct);
         var password = sp.GetRequiredService<IConfiguration>()["Seed:DevPassword"];
         var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DevSeeder));
         if (string.IsNullOrWhiteSpace(password))
@@ -131,12 +132,26 @@ public static class DevSeeder
     private static async Task LinkResidentAsync(RexiDbContext db, Guid userId, string role, CancellationToken ct)
     {
         if (role != Roles.Owner && role != Roles.Tenant) return;
-        if (await db.UnitResidents.AnyAsync(r => r.UserId == userId, ct)) return;
-        var unit = await db.Units
-            .Where(u => u.ComplexId == DemoComplexId && u.Number == "103")
-            .Join(db.Towers.Where(t => t.Name == "Torre A"), u => u.TowerId, t => t.Id, (u, _) => u)
-            .FirstOrDefaultAsync(ct);
+        var unit = await UnitAsync(db, "A", "103", ct);
         if (unit is null) return;
+        // Su fila en el directorio de residentes (E06), con la cuenta activa.
+        if (!await db.Residents.AnyAsync(r => r.UserId == userId, ct))
+        {
+            var owner = role == Roles.Owner;
+            db.Residents.Add(new Resident
+            {
+                ComplexId = DemoComplexId, UnitId = unit.Id, UserId = userId,
+                Relation = owner ? ResidentRelation.Owner : ResidentRelation.Tenant,
+                FullName = owner ? "Alejandro Sierra Banda" : "Laura Méndez Ortiz",
+                Document = owner ? "CC 9900000103" : "CC 9900000113",
+                Phone = owner ? "+57 300 000 0103" : "+57 300 000 0113",
+                Email = owner ? "propietario@ejemplo.test" : "arrendatario@ejemplo.test",
+                Account = ResidentAccount.Active, AccountAt = DateTimeOffset.UtcNow,
+                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync(ct);
+        }
+        if (await db.UnitResidents.AnyAsync(r => r.UserId == userId, ct)) return;
         db.UnitResidents.Add(new UnitResident
         {
             ComplexId = DemoComplexId,
@@ -144,6 +159,44 @@ public static class DevSeeder
             UserId = userId,
             Relation = role == Roles.Owner ? ResidentRelation.Owner : ResidentRelation.Tenant,
         });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static Task<Unit?> UnitAsync(RexiDbContext db, string tower, string number, CancellationToken ct) =>
+        db.Units.Where(u => u.ComplexId == DemoComplexId && u.Number == number)
+            .Join(db.Towers.Where(t => t.Name == $"Torre {tower}"), u => u.TowerId, t => t.Id, (u, _) => u)
+            .FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// Residentes de ejemplo sin acceso, para ver cada estado del directorio (inventados, como en el prototipo):
+    /// invitado, enlace vencido, sin cuenta y retirado. Sus enlaces no sirven: nadie conoce el token.
+    /// </summary>
+    private static async Task SeedDemoResidentsAsync(RexiDbContext db, CancellationToken ct)
+    {
+        if (await db.Residents.AnyAsync(r => r.ComplexId == DemoComplexId && r.UserId == null, ct)) return;
+        var now = DateTimeOffset.UtcNow;
+        var people = new (string Tower, string Number, ResidentRelation Relation, string Name, string Doc, string? Email, ResidentAccount Account, int DaysAgo)[]
+        {
+            ("A", "404", ResidentRelation.Owner, "Tomás Galeano Peña", "CC 9900000404", "tomas.galeano@example.com", ResidentAccount.Invited, 2),
+            ("B", "503", ResidentRelation.Owner, "Verónica Alean Medina", "CC 9900000503", "veronica.alean@example.com", ResidentAccount.Invited, 10),
+            ("A", "503", ResidentRelation.Owner, "Emilio Paternina Cruz", "CC 9900000513", null, ResidentAccount.NoAccount, 25),
+            ("A", "504", ResidentRelation.Tenant, "Paola Andrea Cantillo", "CC 9900000524", "paola.cantillo@example.com", ResidentAccount.Retired, 15),
+        };
+        foreach (var p in people)
+        {
+            var unit = await UnitAsync(db, p.Tower, p.Number, ct);
+            if (unit is null) continue;
+            var at = now.AddDays(-p.DaysAgo);
+            db.Residents.Add(new Resident
+            {
+                ComplexId = DemoComplexId, UnitId = unit.Id, Relation = p.Relation, FullName = p.Name, Document = p.Doc,
+                Phone = $"+57 300 000 0{p.Number}", Email = p.Email, LivesInUnit = true, Account = p.Account, AccountAt = at,
+                NoAccountReason = p.Account == ResidentAccount.NoAccount ? NoAccountReason.NoEmail : null,
+                InviteTokenHash = p.Account == ResidentAccount.Invited ? Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)) : null,
+                InviteExpiresAt = p.Account == ResidentAccount.Invited ? at.AddDays(7) : null,
+                CreatedAt = at, UpdatedAt = at,
+            });
+        }
         await db.SaveChangesAsync(ct);
     }
 

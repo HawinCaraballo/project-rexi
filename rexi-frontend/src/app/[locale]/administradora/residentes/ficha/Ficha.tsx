@@ -18,6 +18,8 @@ import { Datum, PageTitle, Panel } from "@/app/_wireframes/Shell";
 import { textoEstado as textoEstadoVehiculo, vehiculosDeUnidad } from "../../vehiculos/datos";
 import { AVISO_CONTRATO, GRACIA_CONTRATO, cuentaDe, fechaCuenta, finContratoDe, loQueSeCierra, motivoSinCuentaDe, primerNombre, textoCuenta, textoRol, type Cuenta } from "../datos";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { FichaApi } from "./FichaApi";
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -77,7 +79,13 @@ function detalleCuenta(r: Residente, c: Cuenta, enviadaHoy: boolean): string {
   }
 }
 
-export function Ficha({ residente, estado, creado, agregada }: { residente: Residente; estado: string; creado: boolean; agregada?: string }) {
+type Props = { id: string; residente: Residente; estado: string; creado: boolean; agregada?: string };
+
+export function Ficha({ id, ...props }: Props) {
+  return USE_DEMO_DATA ? <FichaDemo {...props} /> : <FichaApi id={id} creado={props.creado} agregada={props.agregada} />;
+}
+
+function FichaDemo({ residente, estado, creado, agregada }: Omit<Props, "id">) {
   const [correo, setCorreo] = useState(residente.correo);
   const [cuenta, setCuenta] = useState<Cuenta>(cuentaDe(residente));
   const [enviadaHoy, setEnviadaHoy] = useState(false);
