@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
-import { PencilSimple } from "@phosphor-icons/react";
+import { CheckCircle, PencilSimple } from "@phosphor-icons/react";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -10,22 +10,22 @@ import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable, EmptyState, Skeleton } from "@/components/ui/DataTable";
 import { Dialog, DialogClose } from "@/components/ui/Dialog";
-import { ErrorAccion, ResultadoIncierto } from "@/components/ui/Estados";
+import { ErrorAccion, Progreso, ResultadoIncierto } from "@/components/ui/Estados";
 import { Field, Select } from "@/components/ui/Field";
 import { Steps } from "@/components/ui/Steps";
 import { formatCOP } from "@/lib/format";
 import { fechaConAnio, nombrePeriodo } from "@/lib/fechas";
 import { Datum, Panel } from "@/app/_wireframes/Shell";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
-import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
+import { useActiveComplexId, useComplex } from "@/modules/residential/hooks/useResidential";
 import { unitLabel } from "@/modules/residential/types";
-import { useFeePreview, useFeeRequirements, useFees, useGenerateFees, useVoidFeeDraft } from "@/modules/finance/hooks/useFees";
+import { useCancelDispatch, useFeePreview, useFeeRequirements, useFees, useGenerateFees, useReceiptDispatch, useSendReceipts, useVoidFeeDraft } from "@/modules/finance/hooks/useFees";
 import { FEES_BLOCKED, type FeeFix, type FeeRequirement } from "@/modules/finance/types";
 import type { ApiError } from "@/types/api";
 import { AjusteDialog, columnas, pasos, type Fila } from "./GenerarCuotas";
 
-type Paso = "periodo" | "vista" | "borrador" | "anulada";
-const indice: Record<Paso, number> = { periodo: 0, vista: 1, borrador: 3, anulada: 2 };
+type Paso = "periodo" | "vista" | "borrador" | "enviando" | "enviada" | "anulada";
+const indice: Record<Paso, number> = { periodo: 0, vista: 1, borrador: 3, enviando: 3, enviada: 4, anulada: 2 };
 
 /** Dónde se corrige cada requisito que falta (`fix` de la API). */
 const correccion: Record<FeeFix, { href: string; etiqueta: string }> = {
@@ -76,12 +76,34 @@ export function GenerarCuotasApi() {
   const [ajustes, setAjustes] = useState<Record<string, { total: number; motivo: string }>>({});
   const [editando, setEditando] = useState<Fila | null>(null);
   const [anular, setAnular] = useState(false);
+  const [envio, setEnvio] = useState(false);
+  // A los 10 s de envío se avisa que sigue y aparece «Cancelar envío».
+  const [lento, setLento] = useState(false);
+  const [cancelado, setCancelado] = useState<{ enviados: number; total: number } | null>(null);
 
   const req = useFeeRequirements(id);
   const vista = useFeePreview(id, periodo, limite, paso === "vista");
   const cuotas = useFees(id, periodo, paso === "borrador");
   const generar = useGenerateFees(id ?? "");
   const anulacion = useVoidFeeDraft(id ?? "");
+  const conjunto = useComplex(id);
+  const envios = useReceiptDispatch(id, periodo, paso === "enviando");
+  const enviar = useSendReceipts(id ?? "");
+  const cancelar = useCancelDispatch(id ?? "");
+  const avance = envios.data;
+
+  // Avance del envío: aviso a los 10 s y paso a «Recibos enviados» al terminar.
+  useEffect(() => {
+    if (paso !== "enviando") return;
+    const aviso = setTimeout(() => setLento(true), 10_000);
+    return () => clearTimeout(aviso);
+  }, [paso]);
+  useEffect(() => {
+    if (paso === "enviando" && avance?.status === "completed") {
+      const fin = setTimeout(() => setPaso("enviada"), 300);
+      return () => clearTimeout(fin);
+    }
+  }, [paso, avance?.status]);
 
   // Sin conjuntos todavía: a «Mis conjuntos», donde se crea el primero.
   useEffect(() => {
@@ -112,6 +134,9 @@ export function GenerarCuotasApi() {
   const borradores = (cuotas.data ?? []).filter((c) => c.status === "draft");
   const totalConjunto = filas.reduce((s, f) => s + (f.ajuste?.total ?? f.total), 0);
   const mes = nombrePeriodo(periodo).toLowerCase();
+  const corto = (conjunto.data?.name ?? "").replace("Conjunto Residencial ", "");
+  const totalBorrador = borradores.reduce((s, c) => s + c.total, 0);
+  const errorEnviar = enviar.error as ErrorCuotas | null;
   // La API no trae el propietario en la vista previa: la columna se omite.
   const cols = columnas().filter((c) => c.key !== "propietario");
 
@@ -145,6 +170,30 @@ export function GenerarCuotasApi() {
       },
       { onSuccess: () => setPaso("borrador") },
     );
+  }
+
+  function onEnviar() {
+    enviar.mutate(periodo, {
+      onSuccess: (d) => {
+        setEnvio(false);
+        setCancelado(null);
+        setLento(false);
+        setPaso(d.status === "completed" ? "enviada" : "enviando");
+      },
+      // Sin respuesta: no se sabe si salió. Se cierra el diálogo y se manda a revisar.
+      onError: (e) => {
+        if ((e as unknown as ErrorCuotas).status === 0) setEnvio(false);
+      },
+    });
+  }
+
+  function onCancelar() {
+    cancelar.mutate(periodo, {
+      onSuccess: (d) => {
+        setCancelado({ enviados: d.sent, total: d.total });
+        setPaso("borrador");
+      },
+    });
   }
 
   function regenerar() {
@@ -283,7 +332,13 @@ export function GenerarCuotasApi() {
             <Skeleton className="h-12 w-full" />
           ) : (
             <Banner tone="info">
-              Cuotas de {mes} en borrador para {borradores.length} {borradores.length === 1 ? "unidad" : "unidades"}, por {formatCOP(borradores.reduce((s, c) => s + c.total, 0))}. Los residentes aún no las ven.
+              Cuotas de {mes} en borrador para {borradores.length} {borradores.length === 1 ? "unidad" : "unidades"}, por {formatCOP(totalBorrador)}. Los residentes aún no las ven.
+            </Banner>
+          )}
+          {cancelado && (
+            // Supuesto (E02): cancelar detiene lo que falta; lo ya enviado no se devuelve.
+            <Banner tone="warning">
+              Envío cancelado: {cancelado.enviados} de {cancelado.total} recibos alcanzaron a salir. Los demás siguen sin enviar.
             </Banner>
           )}
           {anulacion.isError && <ErrorAccion que="anular el borrador" />}
@@ -291,9 +346,13 @@ export function GenerarCuotasApi() {
             <p className="type-body text-text-secondary">
               Cada unidad recibe su recibo en PDF y un aviso. Después de enviarlos, una cuota solo se corrige con una nota de ajuste.
             </p>
-            {/* Dato pendiente: el envío de recibos (CU-1.02.05) aún no está en la API. */}
+            {errorEnviar?.status === 0 ? (
+              <ResultadoIncierto revisar="los recibos en el estado de cuenta" href="/administradora/cuotas/estado-de-cuenta" etiqueta="Ver estado de cuenta" />
+            ) : (
             <ButtonGroup>
-              <Button disabled>Enviar recibos</Button>
+              <Button onClick={() => (enviar.reset(), setEnvio(true))} disabled={!borradores.length}>
+                Enviar recibos
+              </Button>
               <Button variant="ghost" onClick={regenerar} loading={anulacion.isPending && !anular}>
                 Revisar y regenerar
               </Button>
@@ -301,9 +360,44 @@ export function GenerarCuotasApi() {
                 Anular borrador
               </Button>
             </ButtonGroup>
-            <p className="type-body-sm text-text-tertiary">El envío de recibos se habilita en la siguiente entrega.</p>
+            )}
           </Panel>
         </>
+      )}
+
+      {paso === "enviando" && (
+        <Panel title="Enviando recibos">
+          <Progreso texto="Recibos enviados" actual={avance?.sent ?? 0} total={avance?.total ?? borradores.length} />
+          {cancelar.isError && <ErrorAccion que="cancelar el envío" />}
+          {lento && (
+            <div className="flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between">
+              <p className="type-body-sm text-text-secondary">Sigue enviándose. Puedes salir de esta pantalla; te avisamos al terminar.</p>
+              <Button variant="ghost" onClick={onCancelar} loading={cancelar.isPending}>
+                Cancelar envío
+              </Button>
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {paso === "enviada" && (
+        <Panel>
+          <div className="flex items-start gap-3">
+            <CheckCircle size={32} aria-hidden className="shrink-0 text-secondary" />
+            <div className="flex flex-col gap-1">
+              <h2 className="type-title-3">Recibos enviados</h2>
+              <p className="type-body text-text-secondary">
+                {avance?.sent ?? borradores.length} unidades de {corto} recibieron el recibo de {mes}. Los recordatorios salen antes del vencimiento y el{" "}
+                {borradores[0] ? fechaConAnio(borradores[0].dueDate) : p ? fechaConAnio(p.dueDate) : ""}.
+              </p>
+            </div>
+          </div>
+          <div>
+            <ButtonLink href="/administradora/cuotas/comprobantes" variant="secondary" block>
+              Ver comprobantes por validar
+            </ButtonLink>
+          </div>
+        </Panel>
       )}
 
       {paso === "anulada" && (
@@ -325,6 +419,25 @@ export function GenerarCuotasApi() {
           setEditando(null);
         }}
       />
+
+      <Dialog
+        open={envio}
+        onOpenChange={setEnvio}
+        title={`¿Enviar ${borradores.length} recibos?`}
+        description={`${corto}, ${mes}. Total ${formatCOP(totalBorrador)}. Los residentes reciben el recibo y el aviso ahora.`}
+        footer={
+          <>
+            <Button onClick={onEnviar} loading={enviar.isPending}>
+              Enviar {borradores.length} recibos
+            </Button>
+            <DialogClose asChild>
+              <Button variant="ghost">Cancelar</Button>
+            </DialogClose>
+          </>
+        }
+      >
+        {errorEnviar && errorEnviar.status !== 0 && <ErrorAccion que="enviar los recibos" />}
+      </Dialog>
 
       <Dialog
         open={anular}

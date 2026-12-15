@@ -9,6 +9,7 @@ export const feeKeys = {
   requirements: (complexId: string) => ["complexes", complexId, "fees", "requirements"] as const,
   preview: (complexId: string, period: string, dueDate: string) => ["complexes", complexId, "fees", "preview", period, dueDate] as const,
   list: (complexId: string, period: string) => ["complexes", complexId, "fees", "list", period] as const,
+  dispatch: (complexId: string, period: string) => ["complexes", complexId, "fees", "dispatch", period] as const,
 };
 
 export function useFeeRequirements(complexId: string | null) {
@@ -43,4 +44,33 @@ export function useGenerateFees(complexId: string) {
 export function useVoidFeeDraft(complexId: string) {
   const invalidate = useInvalidateFees(complexId);
   return useMutation({ mutationFn: (period: string) => feeService.voidDraft(complexId, period), onSuccess: () => invalidate() });
+}
+
+/** Avance del envío; mientras va, se consulta cada segundo. */
+export function useReceiptDispatch(complexId: string | null, period: string, enabled: boolean) {
+  return useQuery({
+    queryKey: feeKeys.dispatch(complexId ?? "", period),
+    queryFn: () => feeService.dispatch(complexId!, period),
+    enabled: Boolean(complexId) && enabled,
+    refetchInterval: (q) => (q.state.data?.status === "sending" ? 1000 : false),
+  });
+}
+
+export function useSendReceipts(complexId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (period: string) => feeService.send(complexId, period),
+    onSuccess: (d, period) => qc.setQueryData(feeKeys.dispatch(complexId, period), d),
+  });
+}
+
+export function useCancelDispatch(complexId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (period: string) => feeService.cancelDispatch(complexId, period),
+    onSuccess: (d, period) => {
+      qc.setQueryData(feeKeys.dispatch(complexId, period), d);
+      return qc.invalidateQueries({ queryKey: feeKeys.list(complexId, period) });
+    },
+  });
 }
