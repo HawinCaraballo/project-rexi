@@ -19,6 +19,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string ResidentialSchema = "residential";
     public const string FinanceSchema = "finance";
     public const string VehiclesSchema = "vehicles";
+    public const string VisitorsSchema = "visitors";
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Complex> Complexes => Set<Complex>();
@@ -30,6 +31,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Finance.Fee> Fees => Set<Rexi.Domain.Finance.Fee>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
+    public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -171,6 +173,26 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(v => new { v.ComplexId, v.Status });
             b.HasIndex(v => new { v.ComplexId, v.Plate });
             b.HasIndex(v => v.UnitId);
+        });
+
+        builder.Entity<Rexi.Domain.Visitors.Visit>(b =>
+        {
+            b.ToTable("visits", VisitorsSchema);
+            b.HasKey(v => v.Id);
+            b.Property(v => v.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(v => v.VisitorName).HasMaxLength(80).IsRequired();
+            b.Property(v => v.VisitorDocument).HasMaxLength(20);
+            b.Property(v => v.Plate).HasMaxLength(10);
+            b.Property(v => v.ShortCode).HasMaxLength(6).IsRequired();
+            b.Property(v => v.QrToken).HasMaxLength(40).IsRequired();
+            b.PrimitiveCollection(v => v.Days);
+            b.Ignore(v => v.IsInside);
+            b.HasOne<Unit>().WithMany().HasForeignKey(v => v.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Complex>().WithMany().HasForeignKey(v => v.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(v => v.ShortCode).IsUnique();
+            b.HasIndex(v => v.QrToken).IsUnique();
+            b.HasIndex(v => v.UnitId);
+            b.HasIndex(v => new { v.ComplexId, v.EnteredAt });
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>

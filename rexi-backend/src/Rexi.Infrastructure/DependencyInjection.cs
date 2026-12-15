@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<IResidentialRepository, ResidentialRepository>();
         services.AddScoped<Rexi.Application.Finance.IFinanceRepository, Rexi.Infrastructure.Finance.FinanceRepository>();
         services.AddScoped<Rexi.Application.Vehicles.IVehicleRepository, Rexi.Infrastructure.Vehicles.VehicleRepository>();
+        services.AddScoped<Rexi.Application.Visitors.IVisitRepository, Rexi.Infrastructure.Visitors.VisitRepository>();
         // Envío de recibos (CU-1.02.05): cola en memoria y trabajador en segundo plano.
         services.AddSingleton<Rexi.Infrastructure.Finance.ReceiptDispatcher>();
         services.AddSingleton<Rexi.Application.Finance.IReceiptDispatcher>(sp => sp.GetRequiredService<Rexi.Infrastructure.Finance.ReceiptDispatcher>());
