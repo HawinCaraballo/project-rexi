@@ -87,7 +87,7 @@ export interface ReceiptDispatch {
 }
 
 /** C2 Mi cuenta (CU-1.02.06). Espejo de rexi-backend › Finance/MyAccount.cs. */
-export type AccountStatus = "paid" | "pending" | "overdue";
+export type AccountStatus = "paid" | "pending" | "overdue" | "inValidation";
 
 export interface AccountFee {
   id: string;
@@ -113,6 +113,19 @@ export interface Account {
   balanceDue: number;
   overdueCount: number;
   fees: AccountFee[];
+  /** Suma de los comprobantes en validación (CU-1.02.07); no cambia el saldo. */
+  validatingAmount: number;
+  /** Último comprobante rechazado, si es lo último que pasó (CU-1.02.07-04). */
+  lastRejected: { amount: number; reason: string } | null;
+}
+
+export interface SubmitReceiptInput {
+  file: File;
+  amount: number;
+  /** yyyy-MM-dd */
+  paidOn: string;
+  /** Vacío: «Varias cuotas». */
+  feeId?: string;
 }
 
 /** Código del 409 cuando faltan requisitos; trae `reasons` como extensión del ProblemDetails. */

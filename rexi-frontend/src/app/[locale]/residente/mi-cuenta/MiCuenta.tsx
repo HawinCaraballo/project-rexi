@@ -275,32 +275,37 @@ export function DetalleCuota({ fila, onClose }: { fila: Fila | null; onClose: ()
   );
 }
 
-function SubirComprobante({
+export function SubirComprobante({
   open,
   fallar,
   unidad,
   pendientes,
   sugerido,
+  hoy = HOY,
   onClose,
   onSave,
 }: {
   open: boolean;
-  /** E1: el envío falla la primera vez; el diálogo no se cierra y los datos se conservan. */
-  fallar: boolean;
+  /** E1 (demo): el envío falla la primera vez; el diálogo no se cierra y los datos se conservan. */
+  fallar?: boolean;
   unidad: string;
   pendientes: Fila[];
   sugerido: number;
+  /** Fecha del pago por defecto (yyyy-mm-dd); la demo usa su día fijo. */
+  hoy?: string;
   onClose: () => void;
-  onSave: (monto: number, fecha: string) => void;
+  /** Con API devuelve una promesa: false deja el diálogo abierto con los datos y el botón en «Reintentar» (E1). */
+  onSave: (monto: number, fecha: string, extra: { cuota: string; archivo: File }) => void | Promise<boolean>;
 }) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [err, setErr] = useState<Record<string, string | undefined>>({});
   const [fallo, setFallo] = useState(false);
+  const [enviando, setEnviando] = useState(false);
   return (
     <Dialog
       footer={
         <>
-        <Button type="submit" form="form-comprobante">{fallo ? "Reintentar" : "Enviar comprobante"}</Button>
+        <Button type="submit" form="form-comprobante" loading={enviando}>{fallo ? "Reintentar" : "Enviar comprobante"}</Button>
         <DialogClose asChild>
           <Button variant="ghost">Cancelar</Button>
         </DialogClose>
@@ -322,13 +327,20 @@ function SubirComprobante({
             return;
           }
           if (fallar && !fallo) return setFallo(true);
-          onSave(monto, String(d.get("fecha")) || HOY);
+          const r = onSave(monto, String(d.get("fecha")) || hoy, { cuota: String(d.get("cuota") ?? ""), archivo: archivo! });
+          if (r instanceof Promise) {
+            setEnviando(true);
+            r.then((ok) => {
+              setEnviando(false);
+              setFallo(!ok);
+            });
+          }
         }}
       >
         {fallo && <ErrorAccion que="enviar el comprobante" />}
         <FileField label="Comprobante" name="comprobante" accept="image/*,application/pdf" onFile={setArchivo} error={err.archivo} required />
         <Field label="Monto pagado" name="monto" inputMode="numeric" defaultValue={String(sugerido)} help="En pesos, sin puntos" error={err.monto} required />
-        <Field label="Fecha del pago" name="fecha" type="date" defaultValue={HOY} error={err.fecha} required />
+        <Field label="Fecha del pago" name="fecha" type="date" defaultValue={hoy} error={err.fecha} required />
         <Select label="Cuota que pagas" name="cuota" defaultValue={pendientes[0]?.cuota.id}>
           {pendientes.map((d) => (
             <option key={d.cuota.id} value={d.cuota.id}>

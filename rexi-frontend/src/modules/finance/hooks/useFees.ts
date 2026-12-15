@@ -78,3 +78,11 @@ export function useCancelDispatch(complexId: string) {
 export function useMyAccount(enabled: boolean) {
   return useQuery({ queryKey: ["me", "account"], queryFn: accountService.mine, enabled });
 }
+
+export function useSubmitReceipt() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: accountService.submitReceipt,
+    onSuccess: (account) => qc.setQueryData(["me", "account"], account),
+  });
+}
