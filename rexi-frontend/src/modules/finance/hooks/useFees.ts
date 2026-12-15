@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { accountService, feeService } from "../services/feeService";
+import { accountService, feeService, receiptService } from "../services/feeService";
 import type { GenerateFeesInput } from "../types";
 
 export const feeKeys = {
@@ -84,5 +84,33 @@ export function useSubmitReceipt() {
   return useMutation({
     mutationFn: accountService.submitReceipt,
     onSuccess: (account) => qc.setQueryData(["me", "account"], account),
+  });
+}
+
+const receiptKeys = { list: (complexId: string) => ["receipts", complexId] as const };
+
+export function useValidatingReceipts(complexId: string | null) {
+  return useQuery({ queryKey: receiptKeys.list(complexId ?? ""), queryFn: () => receiptService.list(complexId!), enabled: Boolean(complexId) });
+}
+
+export function useReceiptFile(complexId: string | null, id: string | null) {
+  return useQuery({
+    queryKey: ["receipts", complexId, id, "file"],
+    queryFn: () => receiptService.file(complexId!, id!),
+    enabled: Boolean(complexId && id),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export type ReceiptAction = { id: string } & ({ kind: "validate" } | { kind: "hold" } | { kind: "undo" } | { kind: "reject"; reason: string });
+
+/** Validar, rechazar, dejar en espera o deshacer; al terminar, vuelve a leer la lista. */
+export function useReviewReceipt(complexId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ReceiptAction) =>
+      a.kind === "reject" ? receiptService.reject(complexId!, a.id, a.reason) : receiptService[a.kind](complexId!, a.id),
+    onSettled: () => qc.invalidateQueries({ queryKey: receiptKeys.list(complexId ?? "") }),
   });
 }

@@ -1,5 +1,5 @@
 import { apiClient } from "@/services/api";
-import type { Account, SubmitReceiptInput, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
+import type { Account, SubmitReceiptInput, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
 
 /** A5 Generar cuotas (CU-1.02.01 a .04). Endpoints de rexi-backend › FeesController. */
 export const feeService = {
@@ -31,4 +31,15 @@ export const accountService = {
     // Sin esto axios convertiría el FormData a JSON (el cliente manda JSON por defecto).
     return apiClient.post<Account>("/me/account/receipts", form, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
   },
+};
+
+/** A5 Comprobantes por validar (CU-1.02.08). Endpoints de rexi-backend › ReceiptsController. */
+export const receiptService = {
+  list: (complexId: string) => apiClient.get<ValidatingReceipt[]>(`/complexes/${complexId}/receipts`).then((r) => r.data),
+  /** El archivo llega como blob porque la petición lleva el token. */
+  file: (complexId: string, id: string) => apiClient.get<Blob>(`/complexes/${complexId}/receipts/${id}/file`, { responseType: "blob" }).then((r) => r.data),
+  validate: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/receipts/${id}/validate`),
+  reject: (complexId: string, id: string, reason: string) => apiClient.post(`/complexes/${complexId}/receipts/${id}/reject`, { reason }),
+  hold: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/receipts/${id}/hold`),
+  undo: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/receipts/${id}/undo`),
 };
