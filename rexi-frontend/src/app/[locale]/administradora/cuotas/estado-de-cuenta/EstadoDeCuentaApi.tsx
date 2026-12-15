@@ -16,10 +16,10 @@ import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
 import { unitLabel } from "@/modules/residential/types";
-import { useAccountUnits, useRegisterPayment, useUnitAccount } from "@/modules/finance/hooks/useFees";
+import { useAccountUnits, useRegisterPayment, useUnitAccount, useVoidPayment } from "@/modules/finance/hooks/useFees";
 import type { AccountFee, AccountStatus, PaymentMethod, PaymentRow, PaymentStatus } from "@/modules/finance/types";
 import type { ApiError } from "@/types/api";
-import { RegistrarPago } from "./EstadoDeCuenta";
+import { AnularPago, RegistrarPago } from "./EstadoDeCuenta";
 
 const estadoPago: Record<PaymentStatus, string> = { applied: "Aplicado", inValidation: "En validación", rejected: "Rechazado", voided: "Anulado" };
 const medio: Record<PaymentMethod, string> = { transfer: "Transferencia", consignment: "Consignación", cash: "Efectivo" };
@@ -51,7 +51,7 @@ const colPagos: Column<PaymentRow>[] = [
   { key: "ref", header: "Referencia", render: (p) => p.reference || "Sin referencia" },
   { key: "monto", header: "Monto", numeric: true, emphasis: true, render: (p) => <span className={p.status === "voided" ? "line-through" : undefined}>{formatCOP(p.amount)}</span> },
   // El motivo va en su propia columna: cada celda queda de una línea y todas las filas del mismo alto.
-  { key: "detalle", header: "Detalle", wide: true, render: (p) => p.rejectionReason ?? "" },
+  { key: "detalle", header: "Detalle", wide: true, render: (p) => p.voidReason ?? p.rejectionReason ?? "" },
 ];
 
 /** A5 Estado de cuenta contra la API (CU-1.02.09): saldo, cuotas y pagos de una unidad, y registrar un pago directo. */
@@ -65,6 +65,8 @@ export function EstadoDeCuentaApi() {
   const q = useUnitAccount(complexId, unitId);
   const registrar = useRegisterPayment(complexId, unitId);
   const [abierto, setAbierto] = useState(false);
+  const anular = useVoidPayment(complexId, unitId);
+  const [anulando, setAnulando] = useState<PaymentRow | null>(null);
   const [resultado, setResultado] = useState<string | null>(null);
 
   const c = q.data?.account;
@@ -160,7 +162,7 @@ export function EstadoDeCuentaApi() {
 
         <section className="flex flex-col gap-4">
           <h2 className="type-title-3">Pagos</h2>
-          {/* Dato pendiente: «Recibo» y «Anular» llegan con CU-1.02.10 y .11. */}
+          {/* Dato pendiente: «Recibo» llega con CU-1.02.11. */}
           <DataTable
             pageSize={20}
             caption={`Pagos de ${etiqueta}`}
@@ -168,9 +170,40 @@ export function EstadoDeCuentaApi() {
             rows={q.data?.payments ?? []}
             loading={cargando}
             rowKey={(p) => p.id}
+            actions={(p) =>
+              p.status === "applied" ? (
+                <Button size="sm" variant="ghost" onClick={() => setAnulando(p)}>
+                  Anular <span className="sr-only">pago del {fechaCorta(p.paidOn)}</span>
+                </Button>
+              ) : null
+            }
             empty={<EmptyState title="Sin pagos registrados" />}
           />
         </section>
+
+        <AnularPago
+          key={anulando?.id ?? "cerrado"}
+          pago={anulando ? { monto: anulando.amount, fecha: anulando.paidOn } : null}
+          unidad={etiqueta}
+          devuelveMora={anulando?.voidReturnsArrears ?? false}
+          onClose={() => setAnulando(null)}
+          onSave={(motivo) => {
+            const p = anulando!;
+            return anular
+              .mutateAsync({ paymentId: p.id, reason: motivo })
+              .then((r) => {
+                setAnulando(null);
+                // Dato pendiente: el aviso al residente solo se registra; los bloqueos por mora (E09) aún no existen.
+                setResultado(
+                  r.returnedToArrears
+                    ? `Pago del ${fechaCorta(p.paidOn)} anulado. ${etiqueta} volvió a quedar en mora: Los bloqueos por mora volvieron y le avisamos al residente.`
+                    : `Pago del ${fechaCorta(p.paidOn)} anulado. El saldo se recalculó y el pago queda en el historial.`,
+                );
+                return true;
+              })
+              .catch(() => false);
+          }}
+        />
 
         <RegistrarPago
           key={`${unitId}-${String(abierto)}`}

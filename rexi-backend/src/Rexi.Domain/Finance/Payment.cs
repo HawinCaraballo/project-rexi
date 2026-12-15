@@ -56,4 +56,7 @@ public sealed class Payment : AuditableEntity
     public bool OnHoldForBank { get; set; }
     /// <summary>Cuándo la administradora lo validó o rechazó; permite deshacer por un rato.</summary>
     public DateTimeOffset? ResolvedAt { get; set; }
+    /// <summary>Motivo de la anulación (CU-1.02.10). El pago nunca se borra: queda en el historial.</summary>
+    public string? VoidReason { get; set; }
+    public DateTimeOffset? VoidedAt { get; set; }
 }

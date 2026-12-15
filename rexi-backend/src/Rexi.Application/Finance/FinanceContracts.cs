@@ -10,8 +10,6 @@ public interface IFinanceRepository
     void AddFees(IEnumerable<Fee> fees);
     /// <summary>Cuotas enviadas de una unidad (las que ve el residente), de la más reciente a la más antigua.</summary>
     Task<IReadOnlyList<Fee>> GetSentFeesForUnitAsync(Guid unitId, CancellationToken ct);
-    /// <summary>Pagos de una unidad que no están anulados, del más antiguo al más reciente.</summary>
-    Task<IReadOnlyList<Payment>> GetPaymentsForUnitAsync(Guid unitId, CancellationToken ct);
     void AddPayment(Payment payment);
     /// <summary>Todos los pagos de una unidad, también los anulados (historial del estado de cuenta).</summary>
     Task<IReadOnlyList<Payment>> GetAllPaymentsForUnitAsync(Guid unitId, CancellationToken ct);

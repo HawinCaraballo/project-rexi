@@ -18,6 +18,9 @@ public enum AccountStatus
     InValidation,
 }
 
+/// <summary>Último pago anulado, si nada pasó después (CU-1.02.10-03).</summary>
+public sealed record VoidedPaymentDto(decimal Amount, DateOnly PaidOn, string Reason);
+
 /// <summary>Último comprobante rechazado, si es lo último que pasó con sus comprobantes (CU-1.02.07-04).</summary>
 public sealed record RejectedReceiptDto(decimal Amount, string Reason);
 
@@ -31,17 +34,18 @@ public sealed record AccountFeeDto(
 public sealed record AccountDto(
     Guid UnitId, string TowerName, string Number, ResidentRelation Relation,
     AccountStatus Status, decimal BalanceDue, int OverdueCount, IReadOnlyList<AccountFeeDto> Fees,
-    decimal ValidatingAmount, RejectedReceiptDto? LastRejected, decimal CreditBalance = 0);
+    decimal ValidatingAmount, RejectedReceiptDto? LastRejected, decimal CreditBalance = 0, VoidedPaymentDto? LastVoided = null);
 
 /// <summary>
 /// Cuenta de una unidad a partir de sus cuotas enviadas y sus pagos. Lo aplicado se reparte de la cuota más antigua
-/// a la más reciente y lo que sobra es saldo a favor; lo que está en validación no cambia el saldo.
+/// a la más reciente y lo que sobra es saldo a favor; lo que está en validación no cambia el saldo. Los anulados no cuentan.
 /// </summary>
 public static class AccountBuilder
 {
     public static AccountDto Build(
-        Guid unitId, string towerName, string number, ResidentRelation relation, IReadOnlyList<Fee> sent, IReadOnlyList<Payment> payments, DateOnly today)
+        Guid unitId, string towerName, string number, ResidentRelation relation, IReadOnlyList<Fee> sent, IReadOnlyList<Payment> all, DateOnly today)
     {
+        var payments = all.Where(p => p.Status != PaymentStatus.Voided).ToList();
         var available = payments.Where(p => p.Status == PaymentStatus.Applied).Sum(p => p.Amount);
         var pending = new Dictionary<Guid, decimal>();
         foreach (var f in sent.OrderBy(f => f.Period))
@@ -66,7 +70,12 @@ public static class AccountBuilder
         // El rechazo solo se muestra si es lo último que pasó con sus comprobantes (si volvió a subir, manda el nuevo).
         var last = payments.LastOrDefault(p => p.Origin == PaymentOrigin.ResidentReceipt);
         var rejected = last is { Status: PaymentStatus.Rejected } ? new RejectedReceiptDto(last.Amount, last.RejectionReason ?? "") : null;
-        return new AccountDto(unitId, towerName, number, relation, status, balance, overdue, fees, validating, rejected, available);
+        // La anulación se muestra mientras sea lo último que pasó con los pagos de la unidad.
+        var voided = all.Where(p => p.VoidedAt is not null).MaxBy(p => p.VoidedAt);
+        var lastVoided = voided is not null && payments.All(p => p.CreatedAt <= voided.VoidedAt!.Value)
+            ? new VoidedPaymentDto(voided.Amount, voided.PaidOn, voided.VoidReason ?? "")
+            : null;
+        return new AccountDto(unitId, towerName, number, relation, status, balance, overdue, fees, validating, rejected, available, lastVoided);
     }
 }
 
@@ -92,7 +101,7 @@ public sealed class GetMyAccountHandler(IResidentialRepository repo, IFinanceRep
 
         var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Colombia).DateTime);
         var sent = await finance.GetSentFeesForUnitAsync(home.UnitId, ct);
-        var payments = await finance.GetPaymentsForUnitAsync(home.UnitId, ct);
+        var payments = await finance.GetAllPaymentsForUnitAsync(home.UnitId, ct);
         return Result.Success(AccountBuilder.Build(home.UnitId, home.TowerName, home.Number, home.Relation, sent, payments, today));
     }
 }

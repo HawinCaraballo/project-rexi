@@ -30,5 +30,12 @@ public sealed class UnitAccountsController(ISender sender) : ControllerBase
     public async Task<ActionResult<RegisterPaymentResultDto>> Register(Guid complexId, Guid unitId, RegisterPaymentRequest body, CancellationToken ct) =>
         Reply(await sender.Send(new RegisterPaymentCommand(complexId, unitId, body.Amount, body.PaidOn, body.Method, body.Reference), ct));
 
+    public sealed record VoidRequest(string? Reason);
+
+    /// <summary>CU-1.02.10: anula un pago aplicado con motivo; queda en el historial.</summary>
+    [HttpPost("{unitId:guid}/payments/{paymentId:guid}/void")]
+    public async Task<ActionResult<VoidPaymentResultDto>> Void(Guid complexId, Guid unitId, Guid paymentId, VoidRequest body, CancellationToken ct) =>
+        Reply(await sender.Send(new VoidPaymentCommand(complexId, unitId, paymentId, body.Reason), ct));
+
     private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
 }

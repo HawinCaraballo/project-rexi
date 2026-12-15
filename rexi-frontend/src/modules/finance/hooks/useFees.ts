@@ -134,3 +134,11 @@ export function useRegisterPayment(complexId: string | null, unitId: string | nu
     onSuccess: (r) => qc.setQueryData(["accounts", complexId, unitId], r.account),
   });
 }
+
+export function useVoidPayment(complexId: string | null, unitId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) => unitAccountService.void(complexId!, unitId!, paymentId, reason),
+    onSuccess: (r) => qc.setQueryData(["accounts", complexId, unitId], r.account),
+  });
+}
