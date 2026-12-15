@@ -9,6 +9,9 @@ public sealed record ComplexListRow(Guid Id, string Name, string City, FeeMethod
 /// <summary>Torre con su número de unidades.</summary>
 public sealed record TowerRow(Guid Id, string Name, int Floors, int Units);
 
+/// <summary>Unidad donde vive un residente (E06), con el nombre de su torre.</summary>
+public sealed record ResidencyRow(Guid ComplexId, Guid UnitId, string TowerName, string Number, ResidentRelation Relation);
+
 /// <summary>Acceso a datos del módulo residential. Lo implementa Infrastructure con EF Core.</summary>
 public interface IResidentialRepository
 {
@@ -28,6 +31,8 @@ public interface IResidentialRepository
     Task<decimal> CoefficientSumAsync(Guid complexId, Guid? exceptUnitId, CancellationToken ct);
     Task<PagedResult<Unit>> GetUnitsPageAsync(Guid complexId, Guid? towerId, int page, int pageSize, CancellationToken ct);
     Task<Unit?> GetUnitAsync(Guid unitId, CancellationToken ct);
+    /// <summary>Unidad del residente; null si aún no tiene una vinculada.</summary>
+    Task<ResidencyRow?> GetResidencyAsync(Guid userId, CancellationToken ct);
     Task<bool> UnitExistsAsync(Guid towerId, string number, CancellationToken ct);
     void AddUnit(Unit unit);
 

@@ -572,6 +572,35 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("units", "residential");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Residential.UnitResident", b =>
+                {
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<string>("Relation")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("relation");
+
+                    b.HasKey("UnitId", "UserId")
+                        .HasName("pk_unit_residents");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_unit_residents_user_id");
+
+                    b.ToTable("unit_residents", "residential");
+                });
+
             modelBuilder.Entity("Rexi.Infrastructure.Identity.AppRole", b =>
                 {
                     b.Property<Guid>("Id")
@@ -873,6 +902,16 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_units_towers_tower_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Residential.UnitResident", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_unit_residents_units_unit_id");
                 });
 
             modelBuilder.Entity("Rexi.Infrastructure.Identity.RefreshToken", b =>

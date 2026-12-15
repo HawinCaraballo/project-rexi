@@ -36,6 +36,25 @@ public sealed class Complex : AuditableEntity
         : FixedMonthlyFee is not > 0;
 }
 
+/// <summary>Relación del residente con su unidad (E06). El arrendatario ve y paga; el paz y salvo es del propietario.</summary>
+public enum ResidentRelation
+{
+    Owner,
+    Tenant,
+}
+
+/// <summary>
+/// Quién vive en cada unidad: propietario o arrendatario (E06). *Supuesto:* vínculo mínimo para Mi cuenta (CU-1.02.06);
+/// la activación y la invitación del arrendatario (E06) lo amplían.
+/// </summary>
+public sealed class UnitResident
+{
+    public Guid ComplexId { get; init; }
+    public Guid UnitId { get; init; }
+    public Guid UserId { get; init; }
+    public ResidentRelation Relation { get; init; }
+}
+
 /// <summary>Quién administra cada conjunto. Una administradora puede llevar varios (CU-1.01.01).</summary>
 public sealed class ComplexManager
 {
