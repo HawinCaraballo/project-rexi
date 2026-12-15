@@ -86,5 +86,34 @@ export interface ReceiptDispatch {
   status: ReceiptDispatchStatus;
 }
 
+/** C2 Mi cuenta (CU-1.02.06). Espejo de rexi-backend › Finance/MyAccount.cs. */
+export type AccountStatus = "paid" | "pending" | "overdue";
+
+export interface AccountFee {
+  id: string;
+  period: string;
+  dueDate: string;
+  base: number;
+  parking: number;
+  storage: number;
+  extraordinary: number;
+  lateInterest: number;
+  creditApplied: number;
+  total: number;
+  pending: number;
+  overdue: boolean;
+}
+
+export interface Account {
+  unitId: string;
+  towerName: string;
+  number: string;
+  relation: "owner" | "tenant";
+  status: AccountStatus;
+  balanceDue: number;
+  overdueCount: number;
+  fees: AccountFee[];
+}
+
 /** Código del 409 cuando faltan requisitos; trae `reasons` como extensión del ProblemDetails. */
 export const FEES_BLOCKED = "requisitos-pendientes";
