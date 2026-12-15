@@ -81,3 +81,24 @@ export interface ResidentListParams {
   page: number;
   pageSize: number;
 }
+
+/** CU-1.06.11: lo que muestra «Cambiar propietario» de una unidad. */
+export interface OwnerChangeInfo {
+  unitId: string;
+  unit: string;
+  sellerId: string | null;
+  sellerName: string | null;
+  tenantName: string | null;
+  sellerOtherUnits: string[];
+  balanceDue: number;
+}
+
+export interface ChangeOwnerInput {
+  requestId: string;
+  saleDate: string;
+  name: string;
+  document: string;
+  phone: string;
+  email?: string;
+  noEmail: boolean;
+}

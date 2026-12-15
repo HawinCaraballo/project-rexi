@@ -235,6 +235,13 @@ export function FichaApi({ id, creado, agregada }: { id: string; creado: boolean
           <p className="type-body text-text-secondary">Nadie más registrado en esta unidad.</p>
         )}
         {r.otherUnits.length > 0 && <p className="type-body-sm text-text-secondary">También es propietario de {r.otherUnits.join(", ")}.</p>}
+        {r.relation === "owner" && r.account !== "retired" && (
+          <div>
+            <ButtonLink href={`/administradora/residentes/cambiar-propietario?unidad=${r.unitId}`} variant="secondary">
+              Cambiar propietario
+            </ButtonLink>
+          </div>
+        )}
       </Panel>
 
       <div className="grid gap-6 desktop:grid-cols-2 desktop:items-start">

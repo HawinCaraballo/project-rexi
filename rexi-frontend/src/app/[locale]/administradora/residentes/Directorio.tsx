@@ -49,7 +49,7 @@ const normal = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/
 type Props = { estado: string; enviada?: string; cambio?: string; sinCorreo?: boolean };
 
 export function Directorio(props: Props) {
-  return USE_DEMO_DATA ? <DirectorioDemo {...props} /> : <DirectorioApi enviada={props.enviada} />;
+  return USE_DEMO_DATA ? <DirectorioDemo {...props} /> : <DirectorioApi enviada={props.enviada} cambio={props.cambio} sinCorreo={props.sinCorreo} />;
 }
 
 function DirectorioDemo({ estado, enviada, cambio, sinCorreo }: Props) {

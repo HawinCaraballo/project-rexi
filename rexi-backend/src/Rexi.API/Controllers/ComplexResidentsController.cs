@@ -54,6 +54,18 @@ public sealed class ComplexResidentsController(ISender sender) : ControllerBase
     public async Task<ActionResult<InvitationSentDto>> ChangeEmail(Guid complexId, Guid id, EmailRequest body, CancellationToken ct) =>
         Reply(await sender.Send(new ChangeResidentEmailCommand(complexId, id, body.Email), ct));
 
+    /// <summary>CU-1.06.11: lo que muestra «Cambiar propietario» de la unidad.</summary>
+    [HttpGet("units/{unitId:guid}/owner-change")]
+    public async Task<ActionResult<OwnerChangeInfoDto>> OwnerChange(Guid complexId, Guid unitId, CancellationToken ct) =>
+        Reply(await sender.Send(new GetOwnerChangeQuery(complexId, unitId), ct));
+
+    public sealed record OwnerChangeRequest(Guid? RequestId, DateOnly? SaleDate, string? Name, string? Document, string? Phone, string? Email, bool NoEmail);
+
+    /// <summary>CU-1.06.11: registra la venta. Idempotente por <c>requestId</c>.</summary>
+    [HttpPost("units/{unitId:guid}/owner-change")]
+    public async Task<ActionResult<OwnerChangedDto>> ChangeOwner(Guid complexId, Guid unitId, OwnerChangeRequest body, CancellationToken ct) =>
+        Reply(await sender.Send(new ChangeOwnerCommand(complexId, unitId, body.RequestId, body.SaleDate, body.Name, body.Document, body.Phone, body.Email, body.NoEmail), ct));
+
     /// <summary>CU-1.06.10: «Revocar acceso» de un arrendatario. Se cierra todo lo suyo y se avisa al propietario.</summary>
     [HttpPost("{id:guid}/revoke")]
     public async Task<IActionResult> Revoke(Guid complexId, Guid id, CancellationToken ct)

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { unidadPorId } from "@/data";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { CambiarPropietario } from "./CambiarPropietario";
 
 export const metadata = { title: "Cambiar propietario | Rexi" };
@@ -16,7 +17,8 @@ const escenarios = [
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const p = await searchParams;
-  const unidad = unidadPorId(param(p, "unidad") ?? "") ? param(p, "unidad")! : "A-303";
+  // Con la API, `unidad` es el id de la unidad; en la demo, su etiqueta («A-303»).
+  const unidad = !USE_DEMO_DATA ? (param(p, "unidad") ?? "") : unidadPorId(param(p, "unidad") ?? "") ? param(p, "unidad")! : "A-303";
   const estado = param(p, "estado") ?? "normal";
   return (
     <Shell
@@ -36,7 +38,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      <PageTitle title={`Cambiar propietario de ${unidad}`} description="Cuando se vende la unidad. El propietario actual pierde el acceso; la deuda y el historial quedan en la unidad." />
+      {USE_DEMO_DATA && <PageTitle title={`Cambiar propietario de ${unidad}`} description="Cuando se vende la unidad. El propietario actual pierde el acceso; la deuda y el historial quedan en la unidad." />}
       <CambiarPropietario key={`${unidad}-${estado}`} unidad={unidad} estado={estado} />
     </Shell>
   );
