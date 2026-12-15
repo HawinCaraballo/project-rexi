@@ -11,6 +11,8 @@ public interface IFinanceRepository
     /// <summary>Cuotas enviadas de una unidad (las que ve el residente), de la más reciente a la más antigua.</summary>
     Task<IReadOnlyList<Fee>> GetSentFeesForUnitAsync(Guid unitId, CancellationToken ct);
     void AddPayment(Payment payment);
+    /// <summary>Siguiente consecutivo de recibo del conjunto.</summary>
+    Task<int> NextReceiptNumberAsync(Guid complexId, CancellationToken ct);
     /// <summary>Todos los pagos de una unidad, también los anulados (historial del estado de cuenta).</summary>
     Task<IReadOnlyList<Payment>> GetAllPaymentsForUnitAsync(Guid unitId, CancellationToken ct);
     /// <summary>Comprobantes en validación del conjunto, del más antiguo al más reciente.</summary>

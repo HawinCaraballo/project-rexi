@@ -1,4 +1,5 @@
 import { apiClient } from "@/services/api";
+import { guardarArchivo } from "@/lib/archivos";
 import type { Account, VoidPaymentResult, RegisterPaymentInput, RegisterPaymentResult, SubmitReceiptInput, UnitAccount, UnitOption, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
 
 /** A5 Generar cuotas (CU-1.02.01 a .04). Endpoints de rexi-backend › FeesController. */
@@ -31,6 +32,8 @@ export const accountService = {
     // Sin esto axios convertiría el FormData a JSON (el cliente manda JSON por defecto).
     return apiClient.post<Account>("/me/account/receipts", form, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
   },
+  /** CU-1.02.11: paz y salvo del propietario con saldo 0. */
+  clearance: () => apiClient.get<Blob>("/me/account/clearance", { responseType: "blob" }).then((r) => guardarArchivo(r.data, "paz-y-salvo.pdf")),
 };
 
 /** A5 Comprobantes por validar (CU-1.02.08). Endpoints de rexi-backend › ReceiptsController. */
@@ -53,4 +56,14 @@ export const unitAccountService = {
   /** CU-1.02.10: anula un pago aplicado con motivo. */
   void: (complexId: string, unitId: string, paymentId: string, reason: string) =>
     apiClient.post<VoidPaymentResult>(`/complexes/${complexId}/accounts/${unitId}/payments/${paymentId}/void`, { reason }).then((r) => r.data),
+  /** CU-1.02.11: PDF del recibo de un pago aplicado. */
+  receipt: (complexId: string, unitId: string, paymentId: string, code: string) =>
+    apiClient
+      .get<Blob>(`/complexes/${complexId}/accounts/${unitId}/payments/${paymentId}/receipt`, { responseType: "blob" })
+      .then((r) => guardarArchivo(r.data, `recibo-${code}.pdf`)),
+  resendReceipt: (complexId: string, unitId: string, paymentId: string) =>
+    apiClient.post(`/complexes/${complexId}/accounts/${unitId}/payments/${paymentId}/receipt/resend`).then(() => undefined),
+  /** CU-1.02.11: paz y salvo de una unidad con saldo 0. */
+  clearance: (complexId: string, unitId: string, unit: string) =>
+    apiClient.get<Blob>(`/complexes/${complexId}/accounts/${unitId}/clearance`, { responseType: "blob" }).then((r) => guardarArchivo(r.data, `paz-y-salvo-${unit}.pdf`)),
 };

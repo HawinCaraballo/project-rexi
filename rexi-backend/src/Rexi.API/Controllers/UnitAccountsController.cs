@@ -37,5 +37,26 @@ public sealed class UnitAccountsController(ISender sender) : ControllerBase
     public async Task<ActionResult<VoidPaymentResultDto>> Void(Guid complexId, Guid unitId, Guid paymentId, VoidRequest body, CancellationToken ct) =>
         Reply(await sender.Send(new VoidPaymentCommand(complexId, unitId, paymentId, body.Reason), ct));
 
+    /// <summary>CU-1.02.11-01: PDF del recibo de un pago aplicado.</summary>
+    [HttpGet("{unitId:guid}/payments/{paymentId:guid}/receipt")]
+    public async Task<IActionResult> Receipt(Guid complexId, Guid unitId, Guid paymentId, CancellationToken ct) =>
+        File(await sender.Send(new GetPaymentReceiptPdfQuery(complexId, unitId, paymentId), ct));
+
+    /// <summary>CU-1.02.11-01: «Reenviar al residente».</summary>
+    [HttpPost("{unitId:guid}/payments/{paymentId:guid}/receipt/resend")]
+    public async Task<IActionResult> ResendReceipt(Guid complexId, Guid unitId, Guid paymentId, CancellationToken ct)
+    {
+        var result = await sender.Send(new ResendReceiptCommand(complexId, unitId, paymentId), ct);
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+    }
+
+    /// <summary>CU-1.02.11-02: paz y salvo de una unidad con saldo 0 (409 si debe).</summary>
+    [HttpGet("{unitId:guid}/clearance")]
+    public async Task<IActionResult> Clearance(Guid complexId, Guid unitId, CancellationToken ct) =>
+        File(await sender.Send(new GetUnitClearancePdfQuery(complexId, unitId), ct));
+
+    private IActionResult File(Result<GeneratedFile> result) =>
+        result.IsSuccess ? File(result.Value!.Content, result.Value.ContentType, result.Value.FileName) : this.ToProblem(result.Error!);
+
     private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
 }

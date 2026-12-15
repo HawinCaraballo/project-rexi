@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { FilePdf, Plus } from "@phosphor-icons/react";
+import { FilePdf, Plus, Receipt } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
@@ -14,12 +14,13 @@ import type { MedioPago } from "@/data";
 import { formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
-import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
+import { useActiveComplexId, useComplex } from "@/modules/residential/hooks/useResidential";
+import { unitAccountService } from "@/modules/finance/services/feeService";
 import { unitLabel } from "@/modules/residential/types";
 import { useAccountUnits, useRegisterPayment, useUnitAccount, useVoidPayment } from "@/modules/finance/hooks/useFees";
 import type { AccountFee, AccountStatus, PaymentMethod, PaymentRow, PaymentStatus } from "@/modules/finance/types";
 import type { ApiError } from "@/types/api";
-import { AnularPago, RegistrarPago } from "./EstadoDeCuenta";
+import { AnularPago, ReciboDialog, RegistrarPago } from "./EstadoDeCuenta";
 
 const estadoPago: Record<PaymentStatus, string> = { applied: "Aplicado", inValidation: "En validación", rejected: "Rechazado", voided: "Anulado" };
 const medio: Record<PaymentMethod, string> = { transfer: "Transferencia", consignment: "Consignación", cash: "Efectivo" };
@@ -68,6 +69,11 @@ export function EstadoDeCuentaApi() {
   const anular = useVoidPayment(complexId, unitId);
   const [anulando, setAnulando] = useState<PaymentRow | null>(null);
   const [resultado, setResultado] = useState<string | null>(null);
+  const conjunto = useComplex(complexId);
+  const [recibo, setRecibo] = useState<PaymentRow | null>(null);
+  const [errorRecibo, setErrorRecibo] = useState<string | null>(null);
+  const [errorPaz, setErrorPaz] = useState(false);
+  const [bajandoPaz, setBajandoPaz] = useState(false);
 
   const c = q.data?.account;
   const etiqueta = c ? unitLabel(c) : "";
@@ -95,8 +101,20 @@ export function EstadoDeCuentaApi() {
             Registrar pago
           </Button>
           {c && c.balanceDue === 0 && c.fees.length > 0 && (
-            // Dato pendiente: el paz y salvo llega con CU-1.02.11.
-            <Button variant="secondary" icon={FilePdf} disabled block>
+            <Button
+              variant="secondary"
+              icon={FilePdf}
+              loading={bajandoPaz}
+              block
+              onClick={() => {
+                setBajandoPaz(true);
+                setErrorPaz(false);
+                unitAccountService
+                  .clearance(complexId!, unitId!, etiqueta)
+                  .catch(() => setErrorPaz(true))
+                  .finally(() => setBajandoPaz(false));
+              }}
+            >
               Paz y salvo
             </Button>
           )}
@@ -110,6 +128,7 @@ export function EstadoDeCuentaApi() {
           onChange={(v) => {
             setElegida(v);
             setResultado(null);
+            setErrorPaz(false);
           }}
           options={(unidades.data ?? []).map((u) => ({ value: u.unitId, label: unitLabel(u), hint: u.ownerName ?? "Sin nombre" }))}
         />
@@ -142,6 +161,8 @@ export function EstadoDeCuentaApi() {
         )}
 
         {resultado && <Banner tone="info" live>{resultado}</Banner>}
+        {/* Supuesto: el prototipo no trae el error de descarga; se usa el patrón de los demás errores. */}
+        {errorPaz && <Banner tone="error" live>No se pudo descargar el paz y salvo. Intenta de nuevo.</Banner>}
         {/* Dato pendiente: los bloqueos por mora (E09) aún no están en la API; solo se avisa la suspensión por comprobante. */}
         {c?.status === "inValidation" && (
           <Banner tone="warning">Hay un comprobante en validación. Los bloqueos por mora están suspendidos hasta que lo valides o lo rechaces.</Banner>
@@ -162,7 +183,6 @@ export function EstadoDeCuentaApi() {
 
         <section className="flex flex-col gap-4">
           <h2 className="type-title-3">Pagos</h2>
-          {/* Dato pendiente: «Recibo» llega con CU-1.02.11. */}
           <DataTable
             pageSize={20}
             caption={`Pagos de ${etiqueta}`}
@@ -172,14 +192,61 @@ export function EstadoDeCuentaApi() {
             rowKey={(p) => p.id}
             actions={(p) =>
               p.status === "applied" ? (
-                <Button size="sm" variant="ghost" onClick={() => setAnulando(p)}>
-                  Anular <span className="sr-only">pago del {fechaCorta(p.paidOn)}</span>
-                </Button>
+                <>
+                  {p.receiptCode && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={Receipt}
+                      onClick={() => {
+                        setErrorRecibo(null);
+                        setRecibo(p);
+                      }}
+                    >
+                      Recibo <span className="sr-only">del pago del {fechaCorta(p.paidOn)}</span>
+                    </Button>
+                  )}
+                  <Button size="sm" variant="ghost" onClick={() => setAnulando(p)}>
+                    Anular <span className="sr-only">pago del {fechaCorta(p.paidOn)}</span>
+                  </Button>
+                </>
               ) : null
             }
             empty={<EmptyState title="Sin pagos registrados" />}
           />
         </section>
+
+        <ReciboDialog
+          numero={recibo?.receiptCode ?? null}
+          conjunto={conjunto.data?.name ?? ""}
+          datos={
+            recibo && {
+              unidad: etiqueta,
+              propietario: q.data?.ownerName ?? "Sin nombre",
+              fecha: recibo.paidOn,
+              medio: recibo.method ? medio[recibo.method] : "",
+              referencia: recibo.reference || "Sin referencia",
+              aplicadoA: recibo.periods,
+              monto: recibo.amount,
+            }
+          }
+          error={errorRecibo}
+          onClose={() => setRecibo(null)}
+          // Supuesto: el prototipo no trae los textos de error ni la confirmación del reenvío.
+          onDescargar={() =>
+            unitAccountService.receipt(complexId!, unitId!, recibo!.id, recibo!.receiptCode!).catch(() => setErrorRecibo("No se pudo descargar el PDF. Intenta de nuevo."))
+          }
+          onReenviar={() =>
+            unitAccountService
+              .resendReceipt(complexId!, unitId!, recibo!.id)
+              .then(() => {
+                // Dato pendiente: el envío real; hoy la API lo registra.
+                setRecibo(null);
+                setResultado(`Recibo ${recibo!.receiptCode} reenviado al residente.`);
+              })
+              .catch(() => setErrorRecibo("No se pudo reenviar el recibo. Intenta de nuevo."))
+          }
+        />
 
         <AnularPago
           key={anulando?.id ?? "cerrado"}

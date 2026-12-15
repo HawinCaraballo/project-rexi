@@ -138,6 +138,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(p => p.Method).HasConversion<string>().HasMaxLength(20);
             b.Property(p => p.Reference).HasMaxLength(60);
             b.Property(p => p.VoidReason).HasMaxLength(200);
+            b.Ignore(p => p.ReceiptCode);
+            // Un consecutivo por conjunto: dos pagos aplicados a la vez no comparten número (el segundo falla y se reintenta).
+            b.HasIndex(p => new { p.ComplexId, p.ReceiptNumber }).IsUnique().HasFilter("receipt_number IS NOT NULL");
             b.HasOne<Unit>().WithMany().HasForeignKey(p => p.UnitId).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(p => new { p.ComplexId, p.Status });
             b.HasIndex(p => p.UnitId);

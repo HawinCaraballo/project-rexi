@@ -141,6 +141,8 @@ public sealed class ReviewReceiptHandler(
                 else
                 {
                     p.Status = request.Decision == ReceiptDecision.Validate ? PaymentStatus.Applied : PaymentStatus.Rejected;
+                    // Cada pago aplicado tiene recibo; si se deshace y se vuelve a validar, conserva su número.
+                    if (p.Status == PaymentStatus.Applied) p.ReceiptNumber ??= await finance.NextReceiptNumberAsync(request.ComplexId, ct);
                     p.RejectionReason = request.Decision == ReceiptDecision.Reject ? request.Reason!.Trim() : null;
                     p.OnHoldForBank = false;
                     p.ResolvedAt = now;

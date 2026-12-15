@@ -16,7 +16,7 @@ public sealed record UnitOptionDto(Guid UnitId, string TowerName, string Number,
 /// <c>VoidReturnsArrears</c>: anular este pago aplicado deja la unidad en mora (CU-1.02.10-02).
 public sealed record PaymentRowDto(
     Guid Id, DateOnly PaidOn, PaymentStatus Status, PaymentOrigin Origin, PaymentMethod? Method, string? Reference, decimal Amount,
-    string? RejectionReason, IReadOnlyList<string> Periods, string? VoidReason = null, bool VoidReturnsArrears = false);
+    string? RejectionReason, IReadOnlyList<string> Periods, string? VoidReason = null, bool VoidReturnsArrears = false, string? ReceiptCode = null);
 
 /// <summary>A5 Estado de cuenta de una unidad (CU-1.02.09).</summary>
 public sealed record UnitAccountDto(AccountDto Account, string? OwnerName, IReadOnlyList<PaymentRowDto> Payments);
@@ -85,7 +85,7 @@ public sealed class GetUnitAccountHandler(IResidentialRepository repo, IFinanceR
         var periods = sent.ToDictionary(f => f.Id, f => f.Period);
         var rows = all.OrderByDescending(p => p.PaidOn).ThenByDescending(p => p.CreatedAt)
             .Select(p => new PaymentRowDto(p.Id, p.PaidOn, p.Status, p.Origin, p.Method, p.Reference, p.Amount, p.RejectionReason,
-                p.FeeIds.Where(periods.ContainsKey).Select(id => periods[id]).Order().ToList(), p.VoidReason, ReturnsArrears(p)))
+                p.FeeIds.Where(periods.ContainsKey).Select(id => periods[id]).Order().ToList(), p.VoidReason, ReturnsArrears(p), p.ReceiptCode))
             .ToList();
         return Result.Success(new UnitAccountDto(account, owners.GetValueOrDefault(unit.Id), rows));
     }
@@ -131,6 +131,7 @@ public sealed class RegisterPaymentHandler(
             PaidOn = request.PaidOn!.Value,
             Origin = PaymentOrigin.Direct,
             Status = PaymentStatus.Applied,
+            ReceiptNumber = await finance.NextReceiptNumberAsync(request.ComplexId, ct),
             Method = request.Method,
             Reference = string.IsNullOrWhiteSpace(request.Reference) ? null : request.Reference.Trim(),
             FeeIds = account.Fees.Where(f => f.Pending > 0).OrderBy(f => f.Period).Select(f => f.Id).ToList(),

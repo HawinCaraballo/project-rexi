@@ -1,15 +1,6 @@
 import { apiClient } from "@/services/api";
+import { guardarArchivo } from "@/lib/archivos";
 import type { ImportPreview } from "../types";
-
-/** Descarga un archivo que la API devuelve como blob, con el nombre dado. */
-function guardarArchivo(blob: Blob, nombre: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nombre;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 /** Importar la estructura desde Excel o CSV. Endpoints de rexi-backend › ImportsController. */
 export const importService = {
