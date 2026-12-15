@@ -21,4 +21,6 @@ public interface IIdentityService
     /// <summary>Devuelve los errores; vacío si se cambió.</summary>
     Task<IReadOnlyList<string>> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken ct);
     Task<IReadOnlyList<string>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken ct);
+    /// <summary>Crea la cuenta del residente al activar (E06 › CU-1.06.04). Devuelve el id, o los errores.</summary>
+    Task<(Guid? Id, IReadOnlyList<string> Errors)> CreateUserAsync(string email, string fullName, string role, Guid complexId, string password, CancellationToken ct);
 }

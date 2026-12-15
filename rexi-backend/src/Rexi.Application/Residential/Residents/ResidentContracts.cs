@@ -13,6 +13,8 @@ public interface IResidentRepository
 {
     Task<IReadOnlyList<Resident>> ListAsync(Guid complexId, CancellationToken ct);
     Task<Resident?> GetAsync(Guid id, CancellationToken ct);
+    /// <summary>Filas con ese enlace de invitación, de cualquier conjunto.</summary>
+    Task<IReadOnlyList<Resident>> ByTokenHashAsync(string hash, CancellationToken ct);
     Task<IReadOnlyList<Resident>> ByRequestAsync(Guid complexId, Guid requestId, CancellationToken ct);
     /// <summary>Unidades activas del conjunto con su etiqueta corta («A-101»).</summary>
     Task<IReadOnlyList<ResidentUnitRow>> UnitsAsync(Guid complexId, CancellationToken ct);

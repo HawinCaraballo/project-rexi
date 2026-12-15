@@ -16,6 +16,9 @@ public sealed class ResidentRepository(RexiDbContext db) : IResidentRepository
 
     public Task<Resident?> GetAsync(Guid id, CancellationToken ct) => db.Residents.FirstOrDefaultAsync(r => r.Id == id, ct);
 
+    public async Task<IReadOnlyList<Resident>> ByTokenHashAsync(string hash, CancellationToken ct) =>
+        await db.Residents.Where(r => r.InviteTokenHash == hash).OrderBy(r => r.CreatedAt).ToListAsync(ct);
+
     public async Task<IReadOnlyList<Resident>> ByRequestAsync(Guid complexId, Guid requestId, CancellationToken ct) =>
         await db.Residents.AsNoTracking().Where(r => r.ComplexId == complexId && r.RequestId == requestId).OrderBy(r => r.CreatedAt).ToListAsync(ct);
 

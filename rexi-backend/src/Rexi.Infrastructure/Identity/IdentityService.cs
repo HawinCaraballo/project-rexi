@@ -58,6 +58,15 @@ public sealed class IdentityService(UserManager<AppUser> users) : IIdentityServi
         return Errors(await users.ChangePasswordAsync(user, currentPassword, newPassword));
     }
 
+    public async Task<(Guid? Id, IReadOnlyList<string> Errors)> CreateUserAsync(string email, string fullName, string role, Guid complexId, string password, CancellationToken ct)
+    {
+        var user = new AppUser { UserName = email, Email = email, EmailConfirmed = true, FullName = fullName, ComplexId = complexId };
+        var created = await users.CreateAsync(user, password);
+        if (!created.Succeeded) return (null, Errors(created));
+        await users.AddToRoleAsync(user, role);
+        return (user.Id, []);
+    }
+
     private async Task<AuthUser> ToAuthUser(AppUser user)
     {
         var role = (await users.GetRolesAsync(user)).FirstOrDefault() ?? "";

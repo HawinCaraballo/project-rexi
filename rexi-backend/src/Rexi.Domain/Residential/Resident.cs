@@ -45,6 +45,9 @@ public sealed class Resident : AuditableEntity
     public string? InviteTokenHash { get; set; }
     public DateTimeOffset? InviteExpiresAt { get; set; }
 
+    /// <summary>Cuándo aceptó la autorización de datos (Ley 1581) al activar: fecha y hora (CU-1.06.04-01).</summary>
+    public DateTimeOffset? DataConsentAt { get; set; }
+
     /// <summary>Solo arrendatarios: fin del contrato (CU-1.06.08).</summary>
     public DateOnly? ContractEnd { get; set; }
 

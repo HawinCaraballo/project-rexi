@@ -621,6 +621,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
 
+                    b.Property<DateTimeOffset?>("DataConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_consent_at");
+
                     b.Property<string>("Document")
                         .IsRequired()
                         .HasMaxLength(30)
