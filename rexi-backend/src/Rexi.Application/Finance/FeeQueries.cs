@@ -10,7 +10,7 @@ using Unit = Rexi.Domain.Residential.Unit;
 namespace Rexi.Application.Finance;
 
 /// <summary>Lo que comparten la vista previa y generar: el conjunto, sus unidades con la torre y las cuotas del mes.</summary>
-internal static class FeeContext
+public static class FeeContext
 {
     public static FeeRequirementsDto Requirements(Complex complex, int units, decimal coefficientSum)
     {

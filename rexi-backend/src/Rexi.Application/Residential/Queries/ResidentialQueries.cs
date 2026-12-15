@@ -61,6 +61,9 @@ public sealed class GetStructureHandler(IResidentialRepository repo, ICurrentUse
             CoefficientsUnbalanced: complex.FeeMethod == FeeMethod.Coefficient && unitCount > 0 && !Coefficients.IsBalanced(sum),
             FeeValueMissing: complex.IsFeeValueMissing);
 
+        var last = await repo.GetLastConfirmedAsync(complex.Id, ct);
+        var pending = last?.Summary is { PendingErrors: > 0 } s ? new PendingImportDto(last.Id, s.PendingErrors) : null;
+
         return Result.Success(new StructureDto(
             ComplexDto.From(complex),
             ComplexAccess.StatusOf(complex.FeeMethod, unitCount, sum),
@@ -70,7 +73,8 @@ public sealed class GetStructureHandler(IResidentialRepository repo, ICurrentUse
             warnings,
             new PagedResult<UnitDto>(
                 units.Items.Select(u => UnitDto.From(u, names.GetValueOrDefault(u.TowerId, ""))).ToList(),
-                units.Page, units.PageSize, units.TotalCount)));
+                units.Page, units.PageSize, units.TotalCount),
+            pending));
     }
 }
 

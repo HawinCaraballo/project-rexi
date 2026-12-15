@@ -31,6 +31,9 @@ public sealed record StructureWarnings(bool CoefficientsUnbalanced, bool FeeValu
     public bool Any => CoefficientsUnbalanced || FeeValueMissing;
 }
 
+/// <summary>Filas con error que la última importación dejó sin cargar (CU-1.01.06-05). Se descargan con error-rows.</summary>
+public sealed record PendingImportDto(Guid ImportId, int Rows);
+
 /// <summary>A2 Estructura (CU-1.01.06).</summary>
 public sealed record StructureDto(
     ComplexDto Complex,
@@ -39,4 +42,5 @@ public sealed record StructureDto(
     int UnitCount,
     decimal CoefficientSum,
     StructureWarnings Warnings,
-    PagedResult<UnitDto> Units);
+    PagedResult<UnitDto> Units,
+    PendingImportDto? PendingImport = null);

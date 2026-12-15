@@ -76,6 +76,8 @@ export interface Structure {
   coefficientSum: number;
   warnings: { coefficientsUnbalanced: boolean; feeValueMissing: boolean };
   units: { items: Unit[]; page: number; pageSize: number; totalCount: number; totalPages: number };
+  /** Filas con error que la última importación dejó sin cargar (CU-1.01.06-05). */
+  pendingImport?: { importId: string; rows: number } | null;
 }
 
 /** 409 de la API cuando un cambio descuadra los coeficientes (H10). */

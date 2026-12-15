@@ -119,6 +119,9 @@ public class ImportsEndpointsTests(RexiApiFactory factory)
         Assert.Equal(3, (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("summary").GetProperty("unitsCreated").GetInt32());
         var after = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/structure");
         Assert.Equal(3, after.GetProperty("unitCount").GetInt32());
+        // CU-1.01.06-05: la estructura avisa de las filas que quedaron sin cargar.
+        Assert.Equal(2, after.GetProperty("pendingImport").GetProperty("rows").GetInt32());
+        Assert.Equal(importId, after.GetProperty("pendingImport").GetProperty("importId").GetString());
         Assert.Equal(250_000_000m, after.GetProperty("complex").GetProperty("annualBudget").GetDecimal());
 
         // Re-importar con un CSV: corrige la Torre A 101 y cambia parqueaderos de la B-102.
@@ -139,6 +142,7 @@ public class ImportsEndpointsTests(RexiApiFactory factory)
         var final = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/structure");
         Assert.Equal(4, final.GetProperty("unitCount").GetInt32());
         Assert.Equal("ready", final.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, final.GetProperty("pendingImport").ValueKind);
     }
 
     [Fact]

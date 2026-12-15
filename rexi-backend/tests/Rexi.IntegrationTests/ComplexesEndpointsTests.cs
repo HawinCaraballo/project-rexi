@@ -106,7 +106,7 @@ public class ComplexesEndpointsTests(RexiApiFactory factory)
         var problem = await unbalanced.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("coeficientes-descuadrados", problem.GetProperty("code").GetString());
         Assert.Equal(105m, problem.GetProperty("coefficientSum").GetDecimal());
-        Assert.StartsWith("Con este cambio los coeficientes sumarían 105 %", problem.GetProperty("title").GetString());
+        Assert.StartsWith("Con este cambio los coeficientes sumarían 105,00 %", problem.GetProperty("title").GetString());
 
         var forced = await c.PostAsJsonAsync($"/api/v1/complexes/{id}/units", new { towerId, number = "102", coefficient = 5, confirmUnbalanced = true });
         Assert.Equal(HttpStatusCode.Created, forced.StatusCode);

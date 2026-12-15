@@ -100,6 +100,10 @@ public sealed class ResidentialRepository(RexiDbContext db) : IResidentialReposi
         db.StructureImports.Where(i => i.ComplexId == complexId && i.Status == ImportStatus.Draft)
             .OrderByDescending(i => i.CreatedAt).FirstOrDefaultAsync(ct);
 
+    public Task<StructureImport?> GetLastConfirmedAsync(Guid complexId, CancellationToken ct) =>
+        db.StructureImports.Where(i => i.ComplexId == complexId && i.Status == ImportStatus.Confirmed)
+            .OrderByDescending(i => i.UpdatedAt).FirstOrDefaultAsync(ct);
+
     public async Task DiscardDraftsAsync(Guid complexId, CancellationToken ct)
     {
         foreach (var draft in await db.StructureImports.Where(i => i.ComplexId == complexId && i.Status == ImportStatus.Draft).ToListAsync(ct))

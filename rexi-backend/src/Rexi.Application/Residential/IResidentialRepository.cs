@@ -39,6 +39,8 @@ public interface IResidentialRepository
     Task<StructureImport?> GetImportAsync(Guid importId, CancellationToken ct);
     /// <summary>El borrador más reciente del conjunto, para retomar la vista previa.</summary>
     Task<StructureImport?> GetDraftAsync(Guid complexId, CancellationToken ct);
+    /// <summary>La última importación confirmada del conjunto (para avisar de sus filas pendientes).</summary>
+    Task<StructureImport?> GetLastConfirmedAsync(Guid complexId, CancellationToken ct);
     /// <summary>Descarta los borradores del conjunto: solo hay uno vivo a la vez.</summary>
     Task DiscardDraftsAsync(Guid complexId, CancellationToken ct);
 
