@@ -31,11 +31,12 @@ type Vista =
   | { tipo: "llamar"; unidad: string; visitante?: string }
   | { tipo: "rapido"; unidad: string; etiqueta: string; visitante?: string }
   | { tipo: "tiempo"; buscado: string }
-  | { tipo: "corregir" };
+  | { tipo: "corregir" }
+  | { tipo: "verificar" };
 
 /**
  * B1 Buscar contra la API (CU-1.05.01, .02 y .04 a .08). El backend decide el resultado; aquí solo se muestra.
- * Dato pendiente: «Dice ser residente» (documentos del núcleo familiar, E06), la mora y las urgencias (E09),
+ * Dato pendiente: la mora y las urgencias (E09),
  * y la lista descargada sin conexión (E09).
  */
 export function BuscarApi() {
@@ -124,7 +125,7 @@ export function BuscarApi() {
               setTexto("");
               input.current?.focus();
             }}
-            help="Placa, código bajo el QR o unidad"
+            help="Placa, código bajo el QR, documento completo o unidad"
             autoCapitalize="characters"
             autoComplete="off"
             enterKeyHint="search"
@@ -175,9 +176,16 @@ export function BuscarApi() {
                 <Button variant="inverse" size="lg" full autoFocus icon={Phone} onClick={() => setVista({ tipo: "llamar", unidad: m.unitId!, visitante: m.type === "visit" ? m.name : undefined })}>
                   Llamar a la unidad
                 </Button>
-                <Button variant="inverse-quiet" full loading={trabajando} onClick={() => void negar(m.name, m.unitId, `Entrada de ${m.name} negada. Quedó en la bitácora`, m.note)}>
-                  Negar entrada
-                </Button>
+                {/* Puede ser el mismo residente: nunca se le niega la entrada (regla A1). */}
+                {m.claimsResident ? (
+                  <Button variant="inverse-quiet" full onClick={() => setVista({ tipo: "verificar" })}>
+                    Dice ser residente
+                  </Button>
+                ) : (
+                  <Button variant="inverse-quiet" full loading={trabajando} onClick={() => void negar(m.name, m.unitId, `Entrada de ${m.name} negada. Quedó en la bitácora`, m.note)}>
+                    Negar entrada
+                  </Button>
+                )}
               </>
             ) : (
               <>
@@ -232,8 +240,20 @@ export function BuscarApi() {
             <Button variant="secondary" onClick={() => setVista({ tipo: "elegir-unidad" })} block>
               Elegir la unidad que visita
             </Button>
+            <Button variant="ghost" onClick={() => setVista({ tipo: "verificar" })} block>
+              Dice ser residente
+            </Button>
           </ButtonGroup>
         </Panel>
+      )}
+
+      {vista.tipo === "verificar" && (
+        <Verificar
+          listo={listo}
+          onResidente={(x) => setVista({ tipo: "resultado", m: x })}
+          onNoEsta={(u) => setVista({ tipo: "llamar", unidad: u })}
+          onCancelar={() => setVista({ tipo: "inicio" })}
+        />
       )}
 
       {vista.tipo === "corregir" && <CorregirApi listo={listo} onHecho={(desc) => hecho(`${desc}. Quedó en la bitácora como «Corrección»`)} onCancelar={() => setVista({ tipo: "inicio" })} />}
@@ -285,6 +305,66 @@ export function BuscarApi() {
         }
       />
     </div>
+  );
+}
+
+/** CU-1.05.03: se elige la unidad y se compara el documento con los de la unidad; si no está, se llama a la unidad. */
+function Verificar({
+  listo,
+  onResidente,
+  onNoEsta,
+  onCancelar,
+}: {
+  listo: boolean;
+  onResidente: (m: GateMatch) => void;
+  onNoEsta: (u: string) => void;
+  onCancelar: () => void;
+}) {
+  const unidades = useGateUnits(listo);
+  const [u, setU] = useState<string | null>(null);
+  const [doc, setDoc] = useState("");
+  const [error, setError] = useState<string>();
+  const [errorUnidad, setErrorUnidad] = useState<string>();
+  const [verificando, setVerificando] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const docRef = useRef<HTMLInputElement>(null);
+
+  async function verificar() {
+    if (!u) return setErrorUnidad("Elige la unidad");
+    setErrorUnidad(undefined);
+    if (doc.replace(/\D/g, "").length < 6) {
+      setError("Escribe el documento completo, solo números");
+      return docRef.current?.focus();
+    }
+    setError(undefined);
+    setVerificando(true);
+    setFallo(false);
+    try {
+      const r = await gateService.verify(u, doc);
+      if (r.found && r.match) onResidente(r.match);
+      else onNoEsta(u);
+    } catch {
+      setFallo(true);
+    } finally {
+      setVerificando(false);
+    }
+  }
+
+  return (
+    <Panel title="Verificar residente">
+      <p className="type-body-sm text-text-secondary">Al residente nunca se le niega la entrada. Compara su documento con los de la unidad.</p>
+      {fallo && <Banner tone="error" live>No se pudo verificar. Revisa la conexión e intenta de nuevo.</Banner>}
+      <Combobox label="Unidad" options={(unidades.data ?? []).map((x) => ({ value: x.id, label: x.label }))} value={u} onChange={setU} error={errorUnidad} required />
+      <Field ref={docRef} label="Documento" inputMode="numeric" value={doc} onChange={(e) => setDoc(e.target.value)} error={error} required />
+      <ButtonGroup>
+        <Button size="lg" block loading={verificando} onClick={() => void verificar()}>
+          Verificar
+        </Button>
+        <Button variant="ghost" onClick={onCancelar} block>
+          Cancelar
+        </Button>
+      </ButtonGroup>
+    </Panel>
   );
 }
 

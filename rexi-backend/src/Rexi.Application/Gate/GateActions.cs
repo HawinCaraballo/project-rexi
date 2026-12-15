@@ -24,7 +24,14 @@ public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser u
         var ctx = new GateContext(repo, user, clock);
         if (ctx.Load() is { } error) return Result.Failure<GateEventDto>(error);
         GateEvent e;
-        if (r.Type == GateMatchType.Vehicle)
+        if (r.Type == GateMatchType.Resident)
+        {
+            var p = (await repo.PeopleAsync(ctx.ComplexId, null, ct)).FirstOrDefault(x => x.Id == r.Id);
+            if (p is null) return Result.Failure<GateEventDto>(GateErrors.NotFound);
+            var match = await ctx.PersonAsync(p, ct);
+            e = Event(ctx, r.Entry ? GateEventKind.Resident : GateEventKind.Exit, p.Name, p.UnitId, match.Unit, null);
+        }
+        else if (r.Type == GateMatchType.Vehicle)
         {
             var v = await repo.GetVehicleAsync(r.Id, ct);
             if (v is null || v.ComplexId != ctx.ComplexId) return Result.Failure<GateEventDto>(GateErrors.NotFound);

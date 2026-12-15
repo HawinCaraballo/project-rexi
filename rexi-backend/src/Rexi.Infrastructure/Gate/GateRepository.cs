@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rexi.Application.Gate;
 using Rexi.Domain.Gate;
+using Rexi.Domain.Residential;
 using Rexi.Domain.Vehicles;
 using Rexi.Domain.Visitors;
 using Rexi.Infrastructure.Persistence;
@@ -53,6 +54,23 @@ public sealed class GateRepository(RexiDbContext db) : IGateRepository
                where r.UnitId == unitId && u.IsActive
                orderby r.Relation
                select new GateResidentRow(u.FullName, r.Relation, u.PhoneNumber)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<GatePersonRow>> PeopleAsync(Guid complexId, Guid? unitId, CancellationToken ct)
+    {
+        var residents = await db.Residents
+            .Where(r => r.ComplexId == complexId && r.Account != ResidentAccount.Retired && (unitId == null || r.UnitId == unitId))
+            .Select(r => new GatePersonRow(r.Id, r.UnitId, r.FullName, r.Relation == ResidentRelation.Owner ? "Propietario" : "Arrendatario", r.Document))
+            .ToListAsync(ct);
+        var family = await db.HouseholdMembers
+            .Where(m => m.ComplexId == complexId && m.RemovedAt == null && (unitId == null || m.UnitId == unitId))
+            .Select(m => new GatePersonRow(m.Id, m.UnitId, m.FullName, "Núcleo familiar", m.Document))
+            .ToListAsync(ct);
+        // La misma persona puede tener más de una fila en la unidad (invitada y luego activa, o del seed): una sola por documento.
+        return residents.Concat(family)
+            .GroupBy(p => (p.UnitId, Key: new string(p.Document.Where(char.IsDigit).ToArray())))
+            .Select(g => g.First())
+            .ToList();
+    }
 
     public Task<Guid?> FirstResidentAsync(Guid unitId, CancellationToken ct) =>
         db.UnitResidents.Where(r => r.UnitId == unitId).OrderBy(r => r.Relation).Select(r => (Guid?)r.UserId).FirstOrDefaultAsync(ct);

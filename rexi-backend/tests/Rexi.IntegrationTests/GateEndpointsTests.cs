@@ -153,4 +153,39 @@ public class GateEndpointsTests(RexiApiFactory factory)
         Assert.Null(await Avisada());
         Assert.Equal(HttpStatusCode.OK, (await guard.PostAsJsonAsync("/api/v1/gate/exits", new { type = "visit", id })).StatusCode);
     }
+
+    [Fact]
+    public async Task Porteria_encuentra_al_residente_y_su_familia_por_documento()
+    {
+        var owner = await As("propietario@ejemplo.test");
+        var guard = await As("porteria@ejemplo.test");
+        var home = await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/home");
+        var unitId = home.GetProperty("unitId").GetString();
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync($"/api/v1/me/home/{unitId}/family", new { name = "Tomás Familiar Portería", document = "TI 1.122.334.455", authorized = true })).StatusCode);
+
+        var propietario = await guard.GetFromJsonAsync<JsonElement>("/api/v1/gate/search?q=99000 00103");
+        // Otras pruebas le agregan unidades: con varias, el vigilante elige.
+        var m = propietario.GetProperty("matches").EnumerateArray().Single(x => x.GetProperty("unit").GetString() == "A-103");
+        Assert.Equal("resident", m.GetProperty("type").GetString());
+        Assert.Equal("authorized", m.GetProperty("outcome").GetString());
+        Assert.Equal("Propietario | Alejandro Sierra Banda | Unidad A\u2011103", m.GetProperty("detail").GetString());
+        Assert.True(m.GetProperty("canEnter").GetBoolean());
+
+        var familia = (await guard.GetFromJsonAsync<JsonElement>("/api/v1/gate/search?q=1122334455")).GetProperty("matches")[0];
+        Assert.Equal("Núcleo familiar | Tomás Familiar Portería | Unidad A\u2011103", familia.GetProperty("detail").GetString());
+        var entrada = await guard.PostAsJsonAsync("/api/v1/gate/entries", new { type = "resident", id = familia.GetProperty("id").GetString() });
+        Assert.Equal(HttpStatusCode.OK, entrada.StatusCode);
+        Assert.Equal("resident", (await entrada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("kind").GetString());
+
+        // «Dice ser residente».
+        var vacio = await guard.PostAsJsonAsync("/api/v1/gate/verify-resident", new { document = "9900" });
+        var e = (await vacio.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        Assert.Equal("Elige la unidad", e.GetProperty("unitId")[0].GetString());
+        Assert.Equal("Escribe el documento completo, solo números", e.GetProperty("document")[0].GetString());
+        var si = await (await guard.PostAsJsonAsync("/api/v1/gate/verify-resident", new { unitId, document = "9900000103" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(si.GetProperty("found").GetBoolean());
+        Assert.Equal("Alejandro Sierra Banda", si.GetProperty("match").GetProperty("name").GetString());
+        var no = await (await guard.PostAsJsonAsync("/api/v1/gate/verify-resident", new { unitId, document = "1234567890" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(no.GetProperty("found").GetBoolean());
+    }
 }
