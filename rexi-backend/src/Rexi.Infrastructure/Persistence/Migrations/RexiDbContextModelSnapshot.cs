@@ -1648,6 +1648,94 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("unit_residents", "residential");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Rules.ComplexRuleSetting", b =>
+                {
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<string>("RuleId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("rule_id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("integer")
+                        .HasColumnName("value");
+
+                    b.HasKey("ComplexId", "RuleId")
+                        .HasName("pk_settings");
+
+                    b.ToTable("settings", "rules");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Rules.RuleChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("ByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("by_name");
+
+                    b.Property<Guid>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<string>("Change")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("change");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<bool>("ConfirmedAuthorization")
+                        .HasColumnType("boolean")
+                        .HasColumnName("confirmed_authorization");
+
+                    b.Property<bool>("ConfirmedBylaws")
+                        .HasColumnType("boolean")
+                        .HasColumnName("confirmed_bylaws");
+
+                    b.Property<string>("RuleId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("rule_id");
+
+                    b.Property<string>("RuleName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("rule_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_changes");
+
+                    b.HasIndex("ComplexId", "At")
+                        .HasDatabaseName("ix_changes_complex_id_at");
+
+                    b.ToTable("changes", "rules");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Vehicles.Vehicle", b =>
                 {
                     b.Property<Guid>("Id")

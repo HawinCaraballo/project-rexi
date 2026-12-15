@@ -22,6 +22,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string BookingsSchema = "bookings";
     public const string AnnouncementsSchema = "announcements";
     public const string PqrsSchema = "pqrs";
+    public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
     public const string GateSchema = "gate";
@@ -45,6 +46,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Announcements.Announcement> Announcements => Set<Rexi.Domain.Announcements.Announcement>();
     public DbSet<Rexi.Domain.Announcements.AnnouncementRead> AnnouncementReads => Set<Rexi.Domain.Announcements.AnnouncementRead>();
     public DbSet<Rexi.Domain.Pqrs.PqrsCase> PqrsCases => Set<Rexi.Domain.Pqrs.PqrsCase>();
+    public DbSet<Rexi.Domain.Rules.ComplexRuleSetting> RuleSettings => Set<Rexi.Domain.Rules.ComplexRuleSetting>();
+    public DbSet<Rexi.Domain.Rules.RuleChange> RuleChanges => Set<Rexi.Domain.Rules.RuleChange>();
     public DbSet<Rexi.Domain.Pqrs.PqrsEvent> PqrsEvents => Set<Rexi.Domain.Pqrs.PqrsEvent>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
@@ -371,6 +374,25 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
             b.Property(x => x.By).HasMaxLength(120);
             b.Property(x => x.Text).HasMaxLength(1200);
+        });
+
+        builder.Entity<Rexi.Domain.Rules.ComplexRuleSetting>(b =>
+        {
+            b.ToTable("settings", RulesSchema);
+            b.HasKey(x => new { x.ComplexId, x.RuleId });
+            b.Property(x => x.RuleId).HasMaxLength(40);
+        });
+
+        builder.Entity<Rexi.Domain.Rules.RuleChange>(b =>
+        {
+            b.ToTable("changes", RulesSchema);
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.RuleId).HasMaxLength(40);
+            b.Property(x => x.RuleName).HasMaxLength(120);
+            b.Property(x => x.Change).HasMaxLength(120);
+            b.Property(x => x.ByName).HasMaxLength(120);
+            b.HasIndex(x => new { x.ComplexId, x.At });
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>
