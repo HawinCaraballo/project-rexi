@@ -1,5 +1,5 @@
 import { apiClient } from "@/services/api";
-import type { Account, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
+import type { Account, SubmitReceiptInput, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
 
 /** A5 Generar cuotas (CU-1.02.01 a .04). Endpoints de rexi-backend › FeesController. */
 export const feeService = {
@@ -21,4 +21,14 @@ export const feeService = {
 /** Mi cuenta del residente (CU-1.02.06). Endpoint de rexi-backend › AccountController. */
 export const accountService = {
   mine: () => apiClient.get<Account>("/me/account").then((r) => r.data),
+  /** CU-1.02.07: comprobante en multipart; devuelve la cuenta con el pago en validación. */
+  submitReceipt: ({ file, amount, paidOn, feeId }: SubmitReceiptInput) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("amount", String(amount));
+    form.append("paidOn", paidOn);
+    if (feeId) form.append("feeId", feeId);
+    // Sin esto axios convertiría el FormData a JSON (el cliente manda JSON por defecto).
+    return apiClient.post<Account>("/me/account/receipts", form, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
+  },
 };

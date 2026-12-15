@@ -45,7 +45,8 @@ public class AccountEndpointsTests(RexiApiFactory factory)
         Assert.DoesNotContain("2026-07", periods);
         var june = account.GetProperty("fees").EnumerateArray().First(f => f.GetProperty("period").GetString() == "2026-06");
         Assert.True(june.GetProperty("overdue").GetBoolean());
-        Assert.Equal("overdue", account.GetProperty("status").GetString());
+        // Otra prueba puede haber dejado un comprobante en validación, que manda sobre la mora.
+        Assert.Contains(account.GetProperty("status").GetString(), new[] { "overdue", "inValidation" });
         Assert.True(account.GetProperty("overdueCount").GetInt32() >= 1);
 
         var tenant = await As("arrendatario@ejemplo.test");
@@ -57,5 +58,67 @@ public class AccountEndpointsTests(RexiApiFactory factory)
     {
         var admin = await As("admin@ejemplo.test");
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/me/account")).StatusCode);
+    }
+
+    private static MultipartFormDataContent Receipt(string? fileName, string amount, string? paidOn, string? feeId = null)
+    {
+        var form = new MultipartFormDataContent();
+        if (fileName is not null)
+        {
+            var file = new ByteArrayContent([0x25, 0x50, 0x44, 0x46]);
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+            form.Add(file, "file", fileName);
+        }
+        form.Add(new StringContent(amount), "amount");
+        if (paidOn is not null) form.Add(new StringContent(paidOn), "paidOn");
+        if (feeId is not null) form.Add(new StringContent(feeId), "feeId");
+        return form;
+    }
+
+    [Fact]
+    public async Task El_arrendatario_sube_el_comprobante_y_queda_en_validacion()
+    {
+        // CU-1.02.07-01 y -06: queda en la cuenta de A-103, a nombre de quien lo reporta, y no cambia el saldo.
+        var admin = await As("admin@ejemplo.test");
+        var complexes = await admin.GetFromJsonAsync<JsonElement>("/api/v1/complexes");
+        var id = complexes.EnumerateArray().First(c => c.GetProperty("name").GetString()!.Contains("Mirador")).GetProperty("id").GetString();
+        (await admin.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period = "2026-04" })).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/v1/complexes/{id}/fees/2026-04/send", null)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 50; i++)
+        {
+            var p = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees/2026-04/dispatch");
+            if (p.GetProperty("status").GetString() == "completed") break;
+            await Task.Delay(100);
+        }
+
+        var tenant = await As("arrendatario@ejemplo.test");
+        var before = await tenant.GetFromJsonAsync<JsonElement>("/api/v1/me/account");
+        var april = before.GetProperty("fees").EnumerateArray().First(f => f.GetProperty("period").GetString() == "2026-04");
+        var amount = april.GetProperty("pending").GetDecimal();
+
+        var res = await tenant.PostAsync("/api/v1/me/account/receipts",
+            Receipt("comprobante.pdf", amount.ToString(System.Globalization.CultureInfo.InvariantCulture), "2026-04-10", april.GetProperty("id").GetString()));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var after = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("inValidation", after.GetProperty("status").GetString());
+        Assert.True(after.GetProperty("validatingAmount").GetDecimal() >= amount);
+        Assert.Equal(before.GetProperty("balanceDue").GetDecimal(), after.GetProperty("balanceDue").GetDecimal());
+    }
+
+    [Fact]
+    public async Task El_comprobante_sin_archivo_o_sin_fecha_no_se_acepta()
+    {
+        // CU-1.02.07-02.
+        var owner = await As("propietario@ejemplo.test");
+        var noFile = await owner.PostAsync("/api/v1/me/account/receipts", Receipt(null, "1000", "2026-04-10"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, noFile.StatusCode);
+        Assert.Contains("Elige la foto o el PDF del comprobante", await noFile.Content.ReadAsStringAsync());
+
+        var noDate = await owner.PostAsync("/api/v1/me/account/receipts", Receipt("c.pdf", "1000", null));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, noDate.StatusCode);
+        Assert.Contains("Elige la fecha del pago", await noDate.Content.ReadAsStringAsync());
+
+        var wrongType = await owner.PostAsync("/api/v1/me/account/receipts", Receipt("c.exe", "1000", "2026-04-10"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, wrongType.StatusCode);
     }
 }

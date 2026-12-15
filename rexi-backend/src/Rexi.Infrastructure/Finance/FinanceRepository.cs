@@ -16,6 +16,11 @@ public sealed class FinanceRepository(RexiDbContext db) : IFinanceRepository
 
     public void AddFees(IEnumerable<Fee> fees) => db.Fees.AddRange(fees);
 
+    public async Task<IReadOnlyList<Payment>> GetPaymentsForUnitAsync(Guid unitId, CancellationToken ct) =>
+        await db.Payments.Where(p => p.UnitId == unitId && p.Status != PaymentStatus.Voided).OrderBy(p => p.CreatedAt).ToListAsync(ct);
+
+    public void AddPayment(Payment payment) => db.Payments.Add(payment);
+
     public async Task<IReadOnlyList<Fee>> GetSentFeesForUnitAsync(Guid unitId, CancellationToken ct) =>
         await db.Fees.Where(f => f.UnitId == unitId && f.Status == FeeStatus.Sent).OrderByDescending(f => f.Period).ToListAsync(ct);
 

@@ -10,13 +10,14 @@ import { Brillo, conBrillo } from "@/components/ui/Brillo";
 import { cx, formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
-import { useMyAccount } from "@/modules/finance/hooks/useFees";
+import { useMyAccount, useSubmitReceipt } from "@/modules/finance/hooks/useFees";
 import type { AccountFee, AccountStatus } from "@/modules/finance/types";
 import { unitLabel } from "@/modules/residential/types";
-import { DetalleCuota, type Fila } from "./MiCuenta";
+import { Chulo } from "@/components/ui/Movimiento";
+import { DetalleCuota, SubirComprobante, type Fila } from "./MiCuenta";
 
 /** Estado de la cuenta → estado del StatusTip (mismos textos de ayuda que la demo). */
-const aEstado: Record<AccountStatus, "pagado" | "pendiente" | "en-mora"> = { paid: "pagado", pending: "pendiente", overdue: "en-mora" };
+const aEstado: Record<AccountStatus, "pagado" | "pendiente" | "en-mora" | "en-validacion"> = { paid: "pagado", pending: "pendiente", overdue: "en-mora", inValidation: "en-validacion" };
 
 /** La cuota de la API con la forma que usa el detalle de la demo. */
 function aFila(f: AccountFee): Fila {
@@ -54,6 +55,9 @@ export function MiCuentaApi() {
   const listo = useRequireSession();
   const q = useMyAccount(listo);
   const [viendo, setViendo] = useState<Fila | null>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [enviado, setEnviado] = useState(false);
+  const subir = useSubmitReceipt();
   const c = q.data;
   // La API devuelve de la más reciente a la más antigua; la próxima a pagar es la pendiente más antigua.
   const proxima = useMemo(() => c?.fees.filter((f) => f.pending > 0).at(-1), [c]);
@@ -100,9 +104,8 @@ export function MiCuentaApi() {
             {nombrePeriodo(proxima.period)} vence el {fechaCorta(proxima.dueDate)}. Paga por consignación o transferencia a la cuenta del conjunto y sube el comprobante.
           </p>
         )}
-        {c.balanceDue > 0 && (
-          // Dato pendiente: subir el comprobante llega con CU-1.02.07.
-          <Button variant="inverse" icon={UploadSimple} disabled block>
+        {c.balanceDue > 0 && c.status !== "inValidation" && (
+          <Button variant="inverse" icon={UploadSimple} onClick={() => setSubiendo(true)} block>
             Subir comprobante
           </Button>
         )}
@@ -125,6 +128,25 @@ export function MiCuentaApi() {
         )}
       </section>
 
+      {enviado && c.status === "inValidation" && (
+        // K3: comprobante recién enviado, el chulo se dibuja antes del aviso «En validación».
+        <p role="status" className="flex items-center gap-2 type-body">
+          <Chulo size={24} className="text-secondary" />
+          Comprobante enviado.
+        </p>
+      )}
+      {c.status === "inValidation" && (
+        <Banner tone="warning">
+          Tu pago de {formatCOP(c.validatingAmount)} está en validación. La administración lo revisa en los próximos días.
+          {/* Dato pendiente: el umbral de bloqueo es regla del conjunto (E09); se avisa si hay cuotas vencidas. */}
+          {c.overdueCount > 0 && " Mientras tanto, los bloqueos por mora están suspendidos."}
+        </Banner>
+      )}
+      {c.lastRejected && c.status !== "inValidation" && (
+        <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => setSubiendo(true)}>Subir de nuevo</Button>}>
+          La administración rechazó tu comprobante de {formatCOP(c.lastRejected.amount)}. Motivo: {c.lastRejected.reason}
+        </Banner>
+      )}
       {c.status === "overdue" && (
         // Dato pendiente: los bloqueos por mora dependen de las reglas del conjunto (E09), que aún no están en la API.
         <Banner tone="error">
@@ -157,6 +179,27 @@ export function MiCuentaApi() {
       </section>
 
       <DetalleCuota fila={viendo} onClose={() => setViendo(null)} />
+
+      <SubirComprobante
+        key={String(subiendo)}
+        open={subiendo}
+        unidad={unitLabel(c)}
+        pendientes={[...c.fees].reverse().filter((f) => f.pending > 0).map(aFila)}
+        sugerido={c.balanceDue}
+        hoy={new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" })}
+        onClose={() => setSubiendo(false)}
+        onSave={(amount, paidOn, { cuota, archivo }) =>
+          subir
+            .mutateAsync({ file: archivo, amount, paidOn, feeId: cuota === "varias" ? undefined : cuota })
+            .then(() => {
+              setSubiendo(false);
+              setEnviado(true);
+              return true;
+            })
+            // E1: el diálogo sigue abierto con los datos y el botón dice «Reintentar».
+            .catch(() => false)
+        }
+      />
     </div>
   );
 }

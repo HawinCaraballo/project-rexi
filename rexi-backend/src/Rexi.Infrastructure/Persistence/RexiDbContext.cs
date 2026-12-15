@@ -27,6 +27,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<StructureImport> StructureImports => Set<StructureImport>();
     public DbSet<Rexi.Domain.Finance.Fee> Fees => Set<Rexi.Domain.Finance.Fee>();
+    public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -120,6 +121,23 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(u => u.ParkingSlots).HasMethod("gin");
             b.HasOne<Tower>().WithMany().HasForeignKey(u => u.TowerId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Complex>().WithMany().HasForeignKey(u => u.ComplexId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Rexi.Domain.Finance.Payment>(b =>
+        {
+            b.ToTable("payments", FinanceSchema);
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Amount).HasPrecision(14, 0);
+            b.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(p => p.Origin).HasConversion<string>().HasMaxLength(20);
+            b.Property(p => p.ReportedByName).HasMaxLength(150);
+            b.Property(p => p.ReceiptKey).HasMaxLength(300);
+            b.Property(p => p.ReceiptFileName).HasMaxLength(200);
+            b.Property(p => p.ReceiptContentType).HasMaxLength(100);
+            b.Property(p => p.RejectionReason).HasMaxLength(200);
+            b.HasOne<Unit>().WithMany().HasForeignKey(p => p.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(p => new { p.ComplexId, p.Status });
+            b.HasIndex(p => p.UnitId);
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>
