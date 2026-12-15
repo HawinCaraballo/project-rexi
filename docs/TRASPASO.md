@@ -24,15 +24,19 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #14 | CU-1.02.05 Enviar recibos: `POST fees/{period}/send` (idempotente), `GET fees/{period}/dispatch` (avance) y `POST fees/{period}/dispatch/cancel`; cola en memoria con `ReceiptDispatchWorker`; pantalla con confirmación, avance, cancelar y «Recibos enviados» |
 | #15 | CU-1.02.06 Mi cuenta: vínculo `UnitResident` (unidad, usuario, propietario o arrendatario; migración `UnitResidents`; el seed deja a `propietario` y `arrendatario` en A-103) y `GET me/account` con las cuotas **enviadas** de su unidad; pantalla C2 `residente/mi-cuenta` con API |
 | #16 | CU-1.02.07 Subir comprobante: entidad `Payment` (migración `Payments`; estados en validación, aplicado, rechazado, anulado; origen comprobante o directo; cuotas que paga; quién lo reportó), `IStorageService` con almacenamiento local de desarrollo, `POST me/account/receipts` (multipart, PDF, JPG o PNG hasta 10 MB) y Mi cuenta con «Subir comprobante», «Comprobante enviado.», aviso en validación y rechazo con «Subir de nuevo» |
+| #17 | CU-1.02.08 Comprobantes por validar: `GET complexes/{id}/receipts` (días sin validar, en espera de banco, referencia repetida), `GET …/{pago}/file` (la foto o el PDF), `POST …/validate`, `…/reject` (motivo obligatorio), `…/hold` y `…/undo` (un minuto, *Supuesto*); migración `PaymentReview` (medio, referencia, en espera, cuándo se resolvió); pantalla A5 `administradora/cuotas/comprobantes` con API |
 
-Pruebas: `dotnet test` da 101 de 101 (67 unitarias, 4 de arquitectura, 30 de integración).
+Pruebas: `dotnet test` da 103 de 103 (67 unitarias, 4 de arquitectura, 32 de integración).
 
 ## Siguiente, en este orden
-1. **CU-1.02.08 Comprobantes por validar (administradora, A5):** listar los pagos `InValidation` del conjunto con su archivo (endpoint para descargarlo), validar (pasa a `Applied`; `GetMyAccountHandler` ya reparte lo aplicado de la cuota más antigua a la más reciente), rechazar con motivo (`Rejected` + `RejectionReason`, que Mi cuenta ya muestra) o dejar en espera. El enlace «Ver comprobantes por validar» de Generar cuotas apunta ahí.
-2. **CU-1.02.09 a .11:** pago directo (`PaymentOrigin.Direct`), anulación (`Voided`), recibo y paz y salvo (el botón «Paz y salvo» de Mi cuenta está deshabilitado hasta .11).
+1. **CU-1.02.09 Registrar pago (administradora):** pago directo con monto, fecha, medio y referencia (`PaymentOrigin.Direct`, queda `Applied`; los campos `Method` y `Reference` ya existen). Errores «Escribe el monto», «Elige la fecha», «Elige el medio»; referencia vacía = «Sin referencia».
+2. **CU-1.02.10 y .11:** anulación (`Voided`, vuelve la cuota a pendiente), recibo y paz y salvo (el botón «Paz y salvo» de Mi cuenta está deshabilitado hasta .11).
 3. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
 
 Pendientes menores:
+- **Inicio de la administradora (CU-1.02.08-08):** «Por atender» con «Comprobantes por validar» y «N con más de 5 días» sigue en modo demo; la lista de la API ya trae `daysWaiting` para contarlo cuando se conecte el inicio.
+- **Medio y referencia del comprobante del residente:** el diálogo «Subir comprobante» del prototipo no los pide; en A5 se muestra «Sin referencia» y se omite «Medio» (*Dato pendiente*). El aviso «Ya hay un pago con esta referencia.» funciona cuando hay referencia.
+- **Aviso y recibo al residente al validar o rechazar:** solo se registra en el log (*Dato pendiente*).
 - **Archivos de comprobantes:** `LocalStorageService` guarda en disco (`Storage:Path`, por defecto la carpeta temporal; en Docker se pierden al recrear el contenedor). Producción: Azure Blob Storage (*Dato pendiente*). El límite de 10 MB es *Supuesto*.
 - **Suspensión de bloqueos por comprobante:** Mi cuenta lo dice cuando hay cuotas vencidas, pero los bloqueos (E09) aún no existen en la API, así que no hay nada que suspender todavía.
 - **Mi cuenta con API:** los bloqueos por mora dependen de las reglas del conjunto (E09), que aún no están en la API; el aviso de mora dice cuántas cuotas están vencidas y que el acceso no cambia, sin el texto de bloqueo. «Descargar recibo» del detalle sigue sin PDF (*Dato pendiente*).
