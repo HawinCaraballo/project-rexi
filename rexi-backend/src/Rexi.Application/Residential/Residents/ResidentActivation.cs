@@ -26,15 +26,15 @@ public sealed record RenewedDto(string MaskedEmail);
 
 public static class InvitationErrors
 {
-    /// <summary>*Supuesto:* el prototipo no tiene pantalla para un enlace que no existe o fue reemplazado.</summary>
+    /// <summary>Enlace que no existe o fue reemplazado (texto escrito con la guía de UX writing; el prototipo no lo trae).</summary>
     public static readonly Error NotFound = new(ErrorKind.NotFound, "Este enlace ya no sirve. Pídele uno nuevo a la administración.");
     public static readonly Error Expired = new(ErrorKind.Conflict, "Este enlace venció");
     public static readonly Error Used = new(ErrorKind.Conflict, "Tu cuenta ya está activa");
     public static readonly Error HasAccount = new(ErrorKind.Conflict, "Ya tienes cuenta con este correo. Ingresa para agregar la unidad.");
     public static readonly Error NoAccount = new(ErrorKind.Conflict, "No encontramos una cuenta con este correo.");
     public static readonly Error NotExpired = new(ErrorKind.Conflict, "Tu enlace sigue vigente. Revisa tu correo.");
-    public static readonly Error WrongPassword = new(ErrorKind.Validation, "La contraseña no coincide.", null,
-        new Dictionary<string, object?> { ["errors"] = new Dictionary<string, string[]> { ["password"] = ["La contraseña no coincide."] } });
+    public static readonly Error WrongPassword = new(ErrorKind.Validation, "La contraseña no coincide. Revísala o recupera tu contraseña.", null,
+        new Dictionary<string, object?> { ["errors"] = new Dictionary<string, string[]> { ["password"] = ["La contraseña no coincide. Revísala o recupera tu contraseña."] } });
 }
 
 internal static class InvitationLoader

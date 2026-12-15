@@ -35,10 +35,9 @@ public static class UnitAccountErrors
     public static readonly Error UnitNotFound = new(ErrorKind.NotFound, "Esa unidad no es de este conjunto.");
     /// <summary>
     /// CU-1.02.09-03 y -04 están bloqueados: el orden de aplicación de un abono lo confirma el contador o el abogado.
-    /// *Supuesto* de texto, pendiente de aprobación del CEO.
     /// </summary>
     public static readonly Error PartialBlocked = new(ErrorKind.Conflict,
-        "Por ahora solo se registran pagos por el saldo completo o más.", "El abono parcial espera la regla de aplicación del contador.");
+        "Por ahora solo puedes registrar pagos por el saldo completo o más.", "El abono parcial espera la regla de aplicación del contador.");
 }
 
 /// <summary>Las unidades activas del conjunto, por torre y número.</summary>

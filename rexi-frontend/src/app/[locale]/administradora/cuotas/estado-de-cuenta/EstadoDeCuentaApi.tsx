@@ -162,8 +162,7 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
         )}
 
         {resultado && <Banner tone="info" live>{resultado}</Banner>}
-        {/* Supuesto: el prototipo no trae el error de descarga; se usa el patrón de los demás errores. */}
-        {errorPaz && <Banner tone="error" live>No se pudo descargar el paz y salvo. Intenta de nuevo.</Banner>}
+        {errorPaz && <Banner tone="error" live>No se pudo descargar el paz y salvo. Revisa la conexión e intenta de nuevo.</Banner>}
         {/* Dato pendiente: los bloqueos por mora (E09) aún no están en la API; solo se avisa la suspensión por comprobante. */}
         {c?.status === "inValidation" && (
           <Banner tone="warning">Hay un comprobante en validación. Los bloqueos por mora están suspendidos hasta que lo valides o lo rechaces.</Banner>
@@ -233,9 +232,8 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
           }
           error={errorRecibo}
           onClose={() => setRecibo(null)}
-          // Supuesto: el prototipo no trae los textos de error ni la confirmación del reenvío.
           onDescargar={() =>
-            unitAccountService.receipt(complexId!, unitId!, recibo!.id, recibo!.receiptCode!).catch(() => setErrorRecibo("No se pudo descargar el PDF. Intenta de nuevo."))
+            unitAccountService.receipt(complexId!, unitId!, recibo!.id, recibo!.receiptCode!).catch(() => setErrorRecibo("No se pudo descargar el recibo. Revisa la conexión e intenta de nuevo."))
           }
           onReenviar={() =>
             unitAccountService
@@ -245,7 +243,7 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
                 setRecibo(null);
                 setResultado(`Recibo ${recibo!.receiptCode} reenviado al residente.`);
               })
-              .catch(() => setErrorRecibo("No se pudo reenviar el recibo. Intenta de nuevo."))
+              .catch(() => setErrorRecibo("No se pudo reenviar el recibo. Revisa la conexión e intenta de nuevo."))
           }
         />
 

@@ -158,7 +158,7 @@ export function DetalleApi({ id }: { id: string }) {
                 {d.deactivatedBy === "contractEnd"
                   ? `${fechaCorta(d.deactivatedAt.slice(0, 10))}. Solo, al cerrarse el acceso del arrendatario por fin de contrato`
                   : d.deactivatedBy === "resident"
-                    ? `${fechaCorta(d.deactivatedAt.slice(0, 10))}. Por el residente` /* Supuesto: el prototipo no tiene este texto. */
+                    ? `${fechaCorta(d.deactivatedAt.slice(0, 10))}. Lo dio de baja el residente`
                     : `${fechaCorta(d.deactivatedAt.slice(0, 10))}. Por la administración`}
               </Datum>
             )}

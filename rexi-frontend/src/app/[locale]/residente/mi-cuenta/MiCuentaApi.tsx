@@ -142,8 +142,7 @@ export function MiCuentaApi() {
           </div>
         )}
       </section>
-      {/* Supuesto: el prototipo no trae el error de descarga; se usa el patrón de los demás errores. */}
-      {errorPaz && <Banner tone="error" live>No se pudo descargar el paz y salvo. Intenta de nuevo.</Banner>}
+      {errorPaz && <Banner tone="error" live>No pudimos descargar tu paz y salvo. Revisa tu conexión e intenta de nuevo.</Banner>}
 
       {enviado && c.status === "inValidation" && (
         // K3: comprobante recién enviado, el chulo se dibuja antes del aviso «En validación».

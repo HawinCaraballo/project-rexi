@@ -135,7 +135,7 @@ public class InvitationEndpointsTests(RexiApiFactory factory)
         Assert.Equal("Escribe tu contraseña", (await vacia.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("password")[0].GetString());
         var mala = await anon.PostAsJsonAsync($"{url}/add-unit", new { password = "no-es-esta" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, mala.StatusCode);
-        Assert.Equal("La contraseña no coincide.", (await mala.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("password")[0].GetString());
+        Assert.Equal("La contraseña no coincide. Revísala o recupera tu contraseña.", (await mala.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("password")[0].GetString());
         Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync($"{url}/add-unit", new { password = "clave-elena" })).StatusCode);
         Assert.Equal("used", (await anon.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString());
     }
