@@ -8,6 +8,9 @@ export const metadata = { title: "Nuevo comunicado | Rexi" };
 
 const path = "/administradora/comunicados/nuevo";
 
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { NuevoComunicadoApi } from "./NuevoComunicadoApi";
+
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const p = await searchParams;
   const estado = param(p, "estado") ?? "normal";
@@ -17,7 +20,13 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
     <Shell
       surface="administradora"
       current="/administradora/comunicados"
-      back={base ? `/administradora/comunicados/detalle?id=${base.id}` : "/administradora/comunicados"}
+      back={
+        !USE_DEMO_DATA && param(p, "id")
+          ? `/administradora/comunicados/detalle?id=${param(p, "id")}`
+          : base
+            ? `/administradora/comunicados/detalle?id=${base.id}`
+            : "/administradora/comunicados"
+      }
       states={
         <StateBar
           path={path}
@@ -34,8 +43,12 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         />
       }
     >
-      <PageTitle title={base ? "Editar comunicado" : "Nuevo comunicado"} />
-      <NuevoComunicado key={`${base?.id}-${estado}`} base={base} estado={estado} />
+      <PageTitle title={(USE_DEMO_DATA ? base : param(p, "id")) ? "Editar comunicado" : "Nuevo comunicado"} />
+      {USE_DEMO_DATA ? (
+        <NuevoComunicado key={`${base?.id}-${estado}`} base={base} estado={estado} />
+      ) : (
+        <NuevoComunicadoApi key={param(p, "id") ?? "nuevo"} id={param(p, "id") ?? null} />
+      )}
     </Shell>
   );
 }

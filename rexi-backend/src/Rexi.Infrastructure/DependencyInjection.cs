@@ -66,6 +66,9 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Bookings.IBookingRepository, Rexi.Infrastructure.Bookings.BookingRepository>();
         services.AddScoped<Rexi.Application.Bookings.IBookingNotifier, Rexi.Infrastructure.Bookings.LogBookingNotifier>();
         services.AddHostedService<Rexi.Infrastructure.Bookings.UnansweredBookingsWorker>();
+        services.AddScoped<Rexi.Application.Announcements.IAnnouncementRepository, Rexi.Infrastructure.Announcements.AnnouncementRepository>();
+        services.AddScoped<Rexi.Application.Announcements.IAnnouncementNotifier, Rexi.Infrastructure.Announcements.LogAnnouncementNotifier>();
+        services.AddHostedService<Rexi.Infrastructure.Announcements.ScheduledAnnouncementsWorker>();
         services.AddScoped<Rexi.Application.Residential.Residents.IResidentNotifier, Rexi.Infrastructure.Residential.LogResidentNotifier>();
         services.AddHostedService<Rexi.Infrastructure.Residential.TenantContractsWorker>();
         services.AddScoped<Rexi.Application.Gate.IGateRepository, Rexi.Infrastructure.Gate.GateRepository>();

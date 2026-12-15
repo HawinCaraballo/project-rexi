@@ -9,12 +9,15 @@ export const metadata = { title: "Comunicados | Rexi" };
 
 const path = "/residente/comunicados";
 
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { ComunicadosApi } from "./ComunicadosApi";
+
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const estado = param(await searchParams, "estado") ?? "normal";
   return (
     <Shell surface="residente" current={path} back="/residente/mas" states={<StateBar path={path} current={estado} options={[...baseStates, sinConexion, tiempoAgotado]} />}>
       <PageTitle title="Comunicados" description="Para preguntar o reportar algo, usa PQRS." />
-      <Comunicados key={estado} yo={residentePrincipal(MI_UNIDAD).id} estado={estado} />
+      {USE_DEMO_DATA ? <Comunicados key={estado} yo={residentePrincipal(MI_UNIDAD).id} estado={estado} /> : <ComunicadosApi />}
     </Shell>
   );
 }

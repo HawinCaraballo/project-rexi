@@ -15,6 +15,9 @@ const escenarios = [
   { value: "com-5", label: "Retirado" },
 ];
 
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { DetalleApi } from "./DetalleApi";
+
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const p = await searchParams;
   const c = comunicadoPorId(param(p, "id") ?? "") ?? comunicadoPorId("com-1")!;
@@ -31,7 +34,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      <Detalle key={`${c.id}-${estado}`} comunicado={c} estado={estado} />
+      {USE_DEMO_DATA ? <Detalle key={`${c.id}-${estado}`} comunicado={c} estado={estado} /> : <DetalleApi key={param(p, "id") ?? ""} id={param(p, "id") ?? ""} />}
     </Shell>
   );
 }

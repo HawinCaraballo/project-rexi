@@ -43,6 +43,7 @@ public static class DevSeeder
         await SeedDemoResidentsAsync(db, ct);
         await SeedDemoParcelsAsync(db, ct);
         await SeedDemoBookingsAsync(db, ct);
+        await SeedDemoAnnouncementsAsync(db, ct);
         var password = sp.GetRequiredService<IConfiguration>()["Seed:DevPassword"];
         var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DevSeeder));
         if (string.IsNullOrWhiteSpace(password))
@@ -272,6 +273,41 @@ public static class DevSeeder
     /// Encomiendas de ejemplo del ticket E07 (todo inventado), con horas relativas a hoy. Códigos de retiro del prototipo:
     /// A-103 4821, B-101 7360, A-404 1597, B-302 2684.
     /// </summary>
+    /// <summary>Los comunicados del prototipo (`comunicados/datos.ts`), con fechas relativas a hoy. Sin lecturas de ejemplo.</summary>
+    private static async Task SeedDemoAnnouncementsAsync(RexiDbContext db, CancellationToken ct)
+    {
+        if (await db.Announcements.AnyAsync(a => a.ComplexId == DemoComplexId, ct)) return;
+        var now = DateTimeOffset.UtcNow;
+        var today = DateOnly.FromDateTime(now.ToOffset(TimeSpan.FromHours(-5)).DateTime);
+        var torreB = await db.Towers.Where(t => t.ComplexId == DemoComplexId && t.Name == "Torre B").Select(t => t.Id).FirstAsync(ct);
+        DateTimeOffset At(int days, int hour) => new DateTimeOffset(today.AddDays(days).ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(-5)).ToUniversalTime();
+        void Add(string title, string body, int days, int hour, Rexi.Domain.Announcements.AnnouncementStatus status,
+            Rexi.Domain.Announcements.AudienceRole role = Rexi.Domain.Announcements.AudienceRole.All, List<Guid>? towers = null,
+            int? importantDays = null, bool edited = false, string? attachment = null)
+        {
+            db.Announcements.Add(new Rexi.Domain.Announcements.Announcement
+            {
+                ComplexId = DemoComplexId, Title = title, Body = body, Status = status, PublishAt = At(days, hour), Role = role,
+                Audience = towers is null ? Rexi.Domain.Announcements.AudienceKind.Complex : Rexi.Domain.Announcements.AudienceKind.Towers,
+                TowerIds = towers ?? [], ImportantUntil = importantDays is { } d ? today.AddDays(d) : null, Edited = edited,
+                AttachmentName = attachment, AuthorName = "Carolina Ruiz", CreatedAt = At(days, hour),
+                WithdrawnAt = status == Rexi.Domain.Announcements.AnnouncementStatus.Withdrawn ? now : null,
+            });
+        }
+        Add("Corte de agua el martes", "La empresa de acueducto suspende el servicio el martes de 8:00 a 14:00 por mantenimiento de la red. Llenen recipientes con anticipación. Los tanques del conjunto cubren el primer piso.",
+            -1, 8, Rexi.Domain.Announcements.AnnouncementStatus.Published, importantDays: 4);
+        Add("Pintura de fachada de la Torre B", "Desde el lunes 4 de enero se pinta la fachada de la Torre B. Durante dos semanas habrá andamios del lado del parqueadero de visitantes.",
+            9, 9, Rexi.Domain.Announcements.AnnouncementStatus.Scheduled, towers: [torreB]);
+        // El adjunto del prototipo no existe como archivo: se guarda solo el nombre y la descarga responde «no tiene adjunto».
+        Add("Asamblea ordinaria 2027", "La asamblea ordinaria será el sábado 13 de marzo a las 9:00 en el salón social. Llega la convocatoria formal con el orden del día y el formato de poder.",
+            -6, 10, Rexi.Domain.Announcements.AnnouncementStatus.Published, Rexi.Domain.Announcements.AudienceRole.Owner, edited: true, attachment: "convocatoria-asamblea.pdf");
+        Add("Horario de la piscina en diciembre", "En diciembre la piscina abre de martes a domingo de 9:00 a 19:00. Los lunes se cierra para mantenimiento.",
+            -10, 9, Rexi.Domain.Announcements.AnnouncementStatus.Published);
+        Add("Fumigación de zonas comunes", "La fumigación de zonas comunes será el sábado de 7:00 a 11:00. Mantengan a las mascotas adentro.",
+            -16, 9, Rexi.Domain.Announcements.AnnouncementStatus.Withdrawn);
+        await db.SaveChangesAsync(ct);
+    }
+
     private static async Task SeedDemoParcelsAsync(RexiDbContext db, CancellationToken ct)
     {
         if (await db.Parcels.AnyAsync(p => p.ComplexId == DemoComplexId, ct)) return;
