@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, baseStates, param, sinConexion, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { MisReservas } from "./MisReservas";
+import { MisReservasApi } from "./MisReservasApi";
 
 export const metadata = { title: "Mis reservas | Rexi" };
 
@@ -30,7 +32,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
           )
         }
       />
-      <MisReservas key={estado} estado={estado} hecha={param(p, "hecha") === "1"} />
+      {USE_DEMO_DATA ? <MisReservas key={estado} estado={estado} hecha={param(p, "hecha") === "1"} /> : <MisReservasApi hecha={param(p, "hecha") === "1"} />}
     </Shell>
   );
 }

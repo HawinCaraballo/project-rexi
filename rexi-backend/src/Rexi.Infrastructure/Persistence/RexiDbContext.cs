@@ -19,6 +19,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string ResidentialSchema = "residential";
     public const string FinanceSchema = "finance";
     public const string ParcelsSchema = "parcels";
+    public const string BookingsSchema = "bookings";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
     public const string GateSchema = "gate";
@@ -36,6 +37,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Parcels.Parcel> Parcels => Set<Rexi.Domain.Parcels.Parcel>();
     public DbSet<Rexi.Domain.Parcels.ParcelDelivery> ParcelDeliveries => Set<Rexi.Domain.Parcels.ParcelDelivery>();
     public DbSet<Rexi.Domain.Parcels.ParcelPickupCode> ParcelPickupCodes => Set<Rexi.Domain.Parcels.ParcelPickupCode>();
+    public DbSet<Rexi.Domain.Bookings.BookingZone> BookingZones => Set<Rexi.Domain.Bookings.BookingZone>();
+    public DbSet<Rexi.Domain.Bookings.ZoneClosure> ZoneClosures => Set<Rexi.Domain.Bookings.ZoneClosure>();
+    public DbSet<Rexi.Domain.Bookings.Booking> Bookings => Set<Rexi.Domain.Bookings.Booking>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
     public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
@@ -277,6 +281,38 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasKey(c => c.UnitId);
             b.Property(c => c.Code).HasMaxLength(4);
             b.HasOne<Unit>().WithMany().HasForeignKey(c => c.UnitId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Rexi.Domain.Bookings.BookingZone>(b =>
+        {
+            b.ToTable("zones", BookingsSchema);
+            b.HasKey(z => z.Id);
+            b.Property(z => z.Name).HasMaxLength(60);
+            b.OwnsMany(z => z.Schedule, s => s.ToJson("schedule"));
+            b.HasIndex(z => z.ComplexId);
+        });
+        builder.Entity<Rexi.Domain.Bookings.ZoneClosure>(b =>
+        {
+            b.ToTable("closures", BookingsSchema);
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Reason).HasMaxLength(120);
+            b.HasOne<Rexi.Domain.Bookings.BookingZone>().WithMany().HasForeignKey(c => c.ZoneId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(c => new { c.ComplexId, c.To });
+        });
+        builder.Entity<Rexi.Domain.Bookings.Booking>(b =>
+        {
+            b.ToTable("bookings", BookingsSchema);
+            b.HasKey(x => x.Id);
+            b.Ignore(x => x.Active);
+            b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.BookedByName).HasMaxLength(120);
+            b.Property(x => x.Note).HasMaxLength(300);
+            b.Property(x => x.Reason).HasMaxLength(200);
+            b.HasOne<Rexi.Domain.Bookings.BookingZone>().WithMany().HasForeignKey(x => x.ZoneId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Unit>().WithMany().HasForeignKey(x => x.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(x => new { x.UnitId, x.Date });
+            // Gana el primero: un solo bloque activo por zona, día y hora.
+            b.HasIndex(x => new { x.ZoneId, x.Date, x.Hour }).IsUnique().HasFilter("status IN ('Confirmed', 'Pending')").HasDatabaseName("ux_bookings_active_block");
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>

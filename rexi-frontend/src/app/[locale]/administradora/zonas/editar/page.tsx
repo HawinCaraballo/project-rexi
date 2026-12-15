@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
 import { zonaPorId, zonas, type Zona } from "../../../residente/reservas/datos";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { EditarZona } from "./EditarZona";
+import { EditarZonaApi } from "./EditarZonaApi";
 
 export const metadata = { title: "Editar zona | Rexi" };
 
@@ -24,8 +26,14 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
       back="/administradora/zonas"
       states={<StateBar path={path} current={estado} extra={{ id: zona.id }} options={[{ value: "normal", label: "Con datos" }, { value: "cargando", label: "Cargando" }, { value: "error", label: "Error al guardar" }]} />}
     >
-      <PageTitle title={nueva ? "Agregar zona" : `Editar ${zona.nombre.toLowerCase()}`} />
-      <EditarZona key={`${zona.id}-${estado}`} zona={zona} nueva={nueva} estado={estado} />
+      {USE_DEMO_DATA ? (
+        <>
+          <PageTitle title={nueva ? "Agregar zona" : `Editar ${zona.nombre.toLowerCase()}`} />
+          <EditarZona key={`${zona.id}-${estado}`} zona={zona} nueva={nueva} estado={estado} />
+        </>
+      ) : (
+        <EditarZonaApi id={id} />
+      )}
     </Shell>
   );
 }

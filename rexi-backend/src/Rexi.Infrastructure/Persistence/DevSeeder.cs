@@ -42,6 +42,7 @@ public static class DevSeeder
         await SeedDemoComplexAsync(db, ct);
         await SeedDemoResidentsAsync(db, ct);
         await SeedDemoParcelsAsync(db, ct);
+        await SeedDemoBookingsAsync(db, ct);
         var password = sp.GetRequiredService<IConfiguration>()["Seed:DevPassword"];
         var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DevSeeder));
         if (string.IsNullOrWhiteSpace(password))
@@ -201,6 +202,67 @@ public static class DevSeeder
                 CreatedAt = at, UpdatedAt = at,
             });
         }
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Zonas comunes y reservas de ejemplo del prototipo (E07, todo inventado), con días relativos a hoy.
+    /// Salón social con aprobación y cerrado los lunes; Zona BBQ y Cancha múltiple al instante.
+    /// </summary>
+    private static async Task SeedDemoBookingsAsync(RexiDbContext db, CancellationToken ct)
+    {
+        if (await db.BookingZones.AnyAsync(z => z.ComplexId == DemoComplexId, ct)) return;
+        var now = DateTimeOffset.UtcNow;
+        var today = DateOnly.FromDateTime(now.ToOffset(TimeSpan.FromHours(-5)).DateTime);
+        static List<Rexi.Domain.Bookings.ZoneDay> Days(int opens, int closes, params int[] closed) =>
+            Enumerable.Range(0, 7).Where(d => !closed.Contains(d)).Select(d => new Rexi.Domain.Bookings.ZoneDay { Day = d, Opens = opens, Closes = closes }).ToList();
+        Rexi.Domain.Bookings.BookingZone Zone(string name, int capacity, int block, int notice, int cancel, int max, bool approval, List<Rexi.Domain.Bookings.ZoneDay> days, int order)
+        {
+            var z = new Rexi.Domain.Bookings.BookingZone
+            {
+                ComplexId = DemoComplexId, Name = name, Capacity = capacity, BlockHours = block, NoticeDays = notice, CancelHours = cancel,
+                MaxPerMonth = max, RequiresApproval = approval, Schedule = days, CreatedAt = now.AddSeconds(order), UpdatedAt = now,
+            };
+            db.BookingZones.Add(z);
+            return z;
+        }
+        var salon = Zone("Salón social", 60, 4, 3, 48, 1, true, Days(10, 22, 1), 0);
+        var bbq = Zone("Zona BBQ", 20, 3, 1, 24, 2, false, Days(12, 21), 1);
+        var cancha = Zone("Cancha múltiple", 12, 1, 0, 2, 8, false, Days(6, 21), 2);
+        db.ZoneClosures.Add(new Rexi.Domain.Bookings.ZoneClosure
+        {
+            ComplexId = DemoComplexId, ZoneId = salon.Id, From = today.AddDays(5), To = today.AddDays(5), Reason = "Pintura del salón", CreatedAt = now,
+        });
+
+        var people = await db.Residents.Where(r => r.ComplexId == DemoComplexId && r.LivesInUnit).ToListAsync(ct);
+        async Task Add(string tower, string number, Rexi.Domain.Bookings.BookingZone z, int days, int hour, int count,
+            Rexi.Domain.Bookings.BookingStatus status, string? note = null, string? reason = null)
+        {
+            var unit = await UnitAsync(db, tower, number, ct);
+            if (unit is null) return;
+            var who = people.FirstOrDefault(r => r.UnitId == unit.Id);
+            db.Bookings.Add(new Rexi.Domain.Bookings.Booking
+            {
+                ComplexId = DemoComplexId, ZoneId = z.Id, UnitId = unit.Id, BookedByUserId = who?.UserId ?? Guid.Empty,
+                BookedByName = who?.FullName ?? $"Residente {tower}-{number}", Date = today.AddDays(days), Hour = hour, EndHour = hour + z.BlockHours,
+                People = count, Note = note, CancelHours = z.CancelHours, Status = status, Reason = reason, CreatedAt = now.AddDays(Math.Min(days, 0) - 3),
+            });
+        }
+        var ok = Rexi.Domain.Bookings.BookingStatus.Confirmed;
+        var pending = Rexi.Domain.Bookings.BookingStatus.Pending;
+        var cancelled = Rexi.Domain.Bookings.BookingStatus.Cancelled;
+        await Add("A", "103", bbq, 2, 15, 12, ok);
+        await Add("A", "103", salon, 9, 18, 40, pending, "Cumpleaños");
+        await Add("A", "103", cancha, -6, 7, 10, ok);
+        await Add("A", "103", bbq, -19, 12, 8, cancelled, reason: "Cancelaste la reserva");
+        await Add("A", "103", salon, -13, 18, 45, Rexi.Domain.Bookings.BookingStatus.Rejected,
+            reason: "Rechazada por la administración: el salón estaba en mantenimiento esa fecha");
+        await Add("A", "103", salon, -33, 14, 30, cancelled, reason: "Se canceló sola: la administración no respondió a tiempo");
+        await Add("B", "101", bbq, 2, 12, 15, ok);
+        await Add("A", "104", salon, 8, 18, 50, ok);
+        await Add("B", "301", salon, 16, 14, 30, pending, "Primera comunión");
+        await Add("B", "203", cancha, 1, 7, 10, ok);
+        await Add("A", "302", salon, 4, 14, 25, pending);
         await db.SaveChangesAsync(ct);
     }
 
