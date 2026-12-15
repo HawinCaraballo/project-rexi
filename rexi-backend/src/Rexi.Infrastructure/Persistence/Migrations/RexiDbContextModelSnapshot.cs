@@ -252,6 +252,74 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("complex_managers", "residential");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Residential.StructureImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AnnualBudget")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("annual_budget");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Rows")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rows");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("summary");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_structure_imports");
+
+                    b.HasIndex("ComplexId", "Status")
+                        .HasDatabaseName("ix_structure_imports_complex_id_status");
+
+                    b.ToTable("structure_imports", "residential");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Residential.Tower", b =>
                 {
                     b.Property<Guid>("Id")
@@ -631,6 +699,16 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_complex_managers_complexes_complex_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Residential.StructureImport", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_structure_imports_complexes_complex_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Residential.Tower", b =>

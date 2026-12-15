@@ -31,5 +31,17 @@ public interface IResidentialRepository
     Task<bool> UnitExistsAsync(Guid towerId, string number, CancellationToken ct);
     void AddUnit(Unit unit);
 
+    /// <summary>Torres y unidades activas del conjunto, con seguimiento para actualizarlas (importación).</summary>
+    Task<IReadOnlyList<Tower>> GetTowerEntitiesAsync(Guid complexId, CancellationToken ct);
+    Task<IReadOnlyList<Unit>> GetUnitEntitiesAsync(Guid complexId, CancellationToken ct);
+
+    void AddImport(StructureImport import);
+    Task<StructureImport?> GetImportAsync(Guid importId, CancellationToken ct);
+    /// <summary>El borrador más reciente del conjunto, para retomar la vista previa.</summary>
+    Task<StructureImport?> GetDraftAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Descarta los borradores del conjunto: solo hay uno vivo a la vez.</summary>
+    Task DiscardDraftsAsync(Guid complexId, CancellationToken ct);
+
+    /// <summary>Guarda. Si otro cambio llegó primero, lanza <see cref="Common.Exceptions.ConflictException"/>.</summary>
     Task SaveChangesAsync(CancellationToken ct);
 }

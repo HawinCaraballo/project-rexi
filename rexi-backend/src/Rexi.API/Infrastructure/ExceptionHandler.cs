@@ -18,6 +18,10 @@ public sealed class ExceptionHandler(IProblemDetailsService problems, ILogger<Ex
                 Title = "Revisa los campos marcados.",
             };
         }
+        else if (exception is ConflictException conflict)
+        {
+            details = new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = conflict.Message };
+        }
         else
         {
             logger.LogError(exception, "Error no controlado");

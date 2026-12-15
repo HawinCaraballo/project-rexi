@@ -23,6 +23,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<ComplexManager> ComplexManagers => Set<ComplexManager>();
     public DbSet<Tower> Towers => Set<Tower>();
     public DbSet<Unit> Units => Set<Unit>();
+    public DbSet<StructureImport> StructureImports => Set<StructureImport>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -107,6 +108,28 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(u => u.ParkingSlots).HasMethod("gin");
             b.HasOne<Tower>().WithMany().HasForeignKey(u => u.TowerId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Complex>().WithMany().HasForeignKey(u => u.ComplexId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StructureImport>(b =>
+        {
+            b.ToTable("structure_imports", ResidentialSchema);
+            b.HasKey(i => i.Id);
+            b.Property(i => i.FileName).HasMaxLength(255).IsRequired();
+            b.Property(i => i.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(i => i.AnnualBudget).HasMaxLength(50);
+            // Las filas del archivo y el resumen van en jsonb: se leen enteros, nunca se consultan por dentro.
+            b.Property(i => i.Rows).HasColumnType("jsonb").HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ImportRow>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ImportRow>(),
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ImportRow>>(
+                    (a, c) => ReferenceEquals(a, c), v => v.Count, v => v));
+            b.Property(i => i.Summary).HasColumnType("jsonb").HasConversion(
+                v => v == null ? null : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => v == null ? null : System.Text.Json.JsonSerializer.Deserialize<ImportSummary>(v, (System.Text.Json.JsonSerializerOptions?)null));
+            // xmin de PostgreSQL: dos confirmaciones al mismo tiempo no importan dos veces.
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            b.HasIndex(i => new { i.ComplexId, i.Status });
+            b.HasOne<Complex>().WithMany().HasForeignKey(i => i.ComplexId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

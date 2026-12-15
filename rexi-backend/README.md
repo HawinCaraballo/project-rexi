@@ -73,4 +73,19 @@ Solo la administradora del conjunto (o la plataforma). Un conjunto ajeno respond
 - Coeficientes en porcentaje (2,8125 = 2,8125 %). La suma (unidad + parqueadero + depósito) cuadra entre 99,99 % y 100,01 %.
 - Si guardar una unidad descuadra la suma: 409 con `code: "coeficientes-descuadrados"` y `coefficientSum`; con `confirmUnbalanced: true` se guarda igual («Guardar de todos modos»). Con cuota fija no se valida.
 - En desarrollo se crea el conjunto de ejemplo del prototipo (Mirador del Sinú: 2 torres, 40 unidades, 100 %), administrado por `admin@ejemplo.test`.
-- Pendiente para el siguiente PR: importar la estructura desde Excel o CSV (CU-1.01.03 a .05).
+
+## Importar la estructura (E01 › CU-1.01.03 a .05)
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/v1/complexes/{id}/structure-template` | Plantilla .xlsx: hoja «Unidades» y hoja «Conjunto» con el presupuesto |
+| POST | `/api/v1/complexes/{id}/imports` | Sube el archivo (`file`, .xlsx o .csv) y devuelve la vista previa. Nada se importa todavía |
+| GET | `/api/v1/complexes/{id}/imports/draft` | Retomar la vista previa pendiente (404 si no hay) |
+| GET | `/api/v1/imports/{id}` | Vista previa, o resumen si ya se confirmó |
+| POST | `/api/v1/imports/{id}/confirm` | Importa las filas válidas. Idempotente |
+| DELETE | `/api/v1/imports/{id}` | Cancelar el borrador |
+| GET | `/api/v1/imports/{id}/error-rows` | Filas con error en CSV («;»), con el motivo |
+
+- Vista previa: `newTowers`, `newUnits` (con `coefficientReadFrom` si el coeficiente vino en decimal), `updates` (con los cambios en texto: «Parqueaderos: 1 a 2»), `unchanged`, `errors` (fila y motivo), `missingInFile` (no se borran), `coefficientSum` y `balanced`.
+- Re-importar actualiza por torre y número; nunca duplica ni borra. Una columna que no viene en el archivo no cambia lo guardado.
+- Un archivo sin una columna obligatoria responde 422 con `code: "archivo-ilegible"` y `missingColumn`.
+- Límites (*Dato pendiente* de ingeniería): 5 MB y 5.000 filas (`Import:MaxRows`).
