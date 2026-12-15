@@ -43,4 +43,12 @@ public static class BookingRules
     /// <summary>Se cancela solo antes del plazo que tenía la zona al reservar.</summary>
     public static bool CanCancel(Booking b, DateTimeOffset now) =>
         b.Active && Rexi.Domain.Visitors.Colombia.At(b.Date, new TimeOnly(b.Hour, 0)) - now > TimeSpan.FromHours(b.CancelHours);
+
+    /// <summary>CU-1.07.11: si nadie responde, la pendiente se cancela sola 24 horas antes de empezar.</summary>
+    public static readonly TimeSpan AnswerBefore = TimeSpan.FromHours(24);
+
+    public static DateTimeOffset Start(Booking b) => Rexi.Domain.Visitors.Colombia.At(b.Date, new TimeOnly(b.Hour, 0));
+
+    /// <summary>Pendiente que ya no se puede aprobar: empieza en 24 horas o menos.</summary>
+    public static bool Unanswered(Booking b, DateTimeOffset now) => b.Status == BookingStatus.Pending && Start(b) - now <= AnswerBefore;
 }

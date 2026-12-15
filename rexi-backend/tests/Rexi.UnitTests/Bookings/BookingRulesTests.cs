@@ -103,4 +103,14 @@ public sealed class BookingRulesTests
         Assert.False(BookingRules.CanCancel(Of(z, new DateOnly(2026, 12, 12), 9), Now));
         Assert.False(BookingRules.CanCancel(Of(z, new DateOnly(2026, 12, 13), 15, BookingStatus.Cancelled), Now));
     }
+
+    [Fact]
+    public void La_pendiente_se_cancela_sola_24_horas_antes_de_empezar()
+    {
+        var z = Zone(4, 10, 22);
+        // Sábado 12 a las 10:00: faltan justo 24 horas, ya no se puede aprobar; a las 14:00 todavía sí.
+        Assert.True(BookingRules.Unanswered(Of(z, new DateOnly(2026, 12, 12), 10, BookingStatus.Pending), Now));
+        Assert.False(BookingRules.Unanswered(Of(z, new DateOnly(2026, 12, 12), 14, BookingStatus.Pending), Now));
+        Assert.False(BookingRules.Unanswered(Of(z, new DateOnly(2026, 12, 12), 10), Now));
+    }
 }

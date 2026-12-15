@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Car, CheckCircle, Receipt } from "@phosphor-icons/react";
+import { ArrowRight, CalendarBlank, Car, CheckCircle, Receipt } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +13,7 @@ import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
 import { receiptService } from "@/modules/finance/services/feeService";
 import { complexVehicleService } from "@/modules/security/services/vehicleService";
 import { useAuthStore } from "@/store/authStore";
+import { usePendingBookings } from "@/modules/bookings/hooks/useBookings";
 import { DIAS_ALERTA } from "./cuotas/comprobantes/datos";
 import { primerNombre } from "./residentes/datos";
 
@@ -23,8 +24,8 @@ function saludo(): string {
 }
 
 /**
- * Inicio de la administradora contra la API: «Por atender» con los comprobantes por validar y los vehículos por aprobar.
- * Dato pendiente: recaudo, cartera, PQRS, reservas, visitas y encomiendas aún no tienen endpoint de resumen.
+ * Inicio de la administradora contra la API: «Por atender» con los comprobantes por validar, los vehículos y las reservas por aprobar.
+ * Dato pendiente: recaudo, cartera, PQRS, visitas y encomiendas aún no tienen endpoint de resumen.
  */
 export function InicioAdminApi() {
   const listo = useRequireSession();
@@ -32,15 +33,17 @@ export function InicioAdminApi() {
   const nombre = useAuthStore((s) => s.user?.fullName ?? "");
   const activo = listo && Boolean(complexId);
   const comprobantes = useQuery({ queryKey: ["receipts", complexId], queryFn: () => receiptService.list(complexId!), enabled: activo });
+  const reservas = usePendingBookings(activo ? complexId : null);
   const vehiculos = useQuery({ queryKey: ["vehicles", complexId, "summary"], queryFn: () => complexVehicleService.summary(complexId!), enabled: activo });
 
   const hoy = conMayuscula(new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" }));
-  const cargando = comprobantes.isPending || vehiculos.isPending;
-  const error = comprobantes.isError || vehiculos.isError;
+  const cargando = comprobantes.isPending || vehiculos.isPending || reservas.isPending;
+  const error = comprobantes.isError || vehiculos.isError || reservas.isError;
   const atrasados = (comprobantes.data ?? []).filter((c) => c.daysWaiting > DIAS_ALERTA).length;
   const pendientes = [
     { label: "Comprobantes por validar", n: comprobantes.data?.length ?? 0, href: "/administradora/cuotas/comprobantes", icon: Receipt, alerta: atrasados ? `${atrasados} con más de ${DIAS_ALERTA} días` : undefined },
     { label: "Vehículos por aprobar", n: vehiculos.data?.pending ?? 0, href: "/administradora/vehiculos", icon: Car, alerta: undefined },
+    { label: "Reservas por aprobar", n: reservas.data?.length ?? 0, href: "/administradora/reservas", icon: CalendarBlank, alerta: undefined },
   ].filter((p) => p.n > 0);
 
   return (
@@ -63,7 +66,7 @@ export function InicioAdminApi() {
           <Banner
             tone="error"
             action={
-              <Button size="sm" variant="secondary" onClick={() => void Promise.all([comprobantes.refetch(), vehiculos.refetch()])}>
+              <Button size="sm" variant="secondary" onClick={() => void Promise.all([comprobantes.refetch(), vehiculos.refetch(), reservas.refetch()])}>
                 Reintentar
               </Button>
             }

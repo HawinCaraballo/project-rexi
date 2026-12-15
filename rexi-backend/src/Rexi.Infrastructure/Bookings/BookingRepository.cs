@@ -1,4 +1,7 @@
+using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using Rexi.Application.Bookings;
@@ -34,6 +37,17 @@ public sealed class BookingRepository(RexiDbContext db) : IBookingRepository
     public async Task<IReadOnlyList<Booking>> OfUnitAsync(Guid unitId, CancellationToken ct) =>
         await db.Bookings.Where(b => b.UnitId == unitId).OrderBy(b => b.Date).ThenBy(b => b.Hour).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Booking>> PendingAsync(Guid complexId, DateOnly from, CancellationToken ct) =>
+        await db.Bookings.Where(b => b.ComplexId == complexId && b.Status == BookingStatus.Pending && b.Date >= from).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Booking>> ActiveInComplexAsync(Guid complexId, Guid? zoneId, DateOnly from, DateOnly to, CancellationToken ct) =>
+        await db.Bookings
+            .Where(b => b.ComplexId == complexId && (zoneId == null || b.ZoneId == zoneId) && ActiveStatuses.Contains(b.Status) && b.Date >= from && b.Date <= to)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Booking>> PendingUntilAsync(DateOnly to, CancellationToken ct) =>
+        await db.Bookings.Where(b => b.Status == BookingStatus.Pending && b.Date <= to).ToListAsync(ct);
+
     public Task<Booking?> GetAsync(Guid id, CancellationToken ct) => db.Bookings.FirstOrDefaultAsync(b => b.Id == id, ct);
 
     public void Add(Booking booking) => db.Bookings.Add(booking);
@@ -54,6 +68,12 @@ public sealed class BookingRepository(RexiDbContext db) : IBookingRepository
 /// <summary>*Dato pendiente*: app y correo. Por ahora los avisos solo quedan en el log, sin datos personales.</summary>
 public sealed class LogBookingNotifier(ILogger<LogBookingNotifier> logger) : IBookingNotifier
 {
+    public Task DecidedAsync(Booking booking, string zone, CancellationToken ct)
+    {
+        logger.LogInformation("Aviso al residente: reserva {Id} de {Zone} quedó {Status} ({Reason})", booking.Id, zone, booking.Status, booking.Reason);
+        return Task.CompletedTask;
+    }
+
     public Task RequestedAsync(Booking booking, string zone, CancellationToken ct)
     {
         logger.LogInformation("Aviso a la administración: reserva {Id} de {Zone} por aprobar ({Date} {Hour}:00)", booking.Id, zone, booking.Date, booking.Hour);
@@ -64,5 +84,26 @@ public sealed class LogBookingNotifier(ILogger<LogBookingNotifier> logger) : IBo
     {
         logger.LogInformation("Aviso al residente: reserva {Id} de {Zone} cancelada por bloqueo de fechas ({Reason})", booking.Id, zone, reason);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>CU-1.07.11: cada 5 minutos cancela las pendientes que nadie respondió y empiezan en 24 horas o menos.</summary>
+public sealed class UnansweredBookingsWorker(IServiceScopeFactory scopes, ILogger<UnansweredBookingsWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<ISender>().Send(new CancelUnansweredBookingsCommand(), stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Falló la cancelación automática de reservas sin respuesta");
+            }
+        }
     }
 }

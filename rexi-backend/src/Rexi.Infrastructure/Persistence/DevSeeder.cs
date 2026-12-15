@@ -263,6 +263,8 @@ public static class DevSeeder
         await Add("B", "301", salon, 16, 14, 30, pending, "Primera comunión");
         await Add("B", "203", cancha, 1, 7, 10, ok);
         await Add("A", "302", salon, 4, 14, 25, pending);
+        // La del prototipo que se cancela sola hoy a las 14:00 si nadie responde (pasada esa hora la cancela el worker).
+        await Add("B", "401", salon, 1, 14, 20, pending, "Reunión familiar");
         await db.SaveChangesAsync(ct);
     }
 
