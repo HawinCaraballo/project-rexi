@@ -27,6 +27,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<ComplexManager> ComplexManagers => Set<ComplexManager>();
     public DbSet<UnitResident> UnitResidents => Set<UnitResident>();
     public DbSet<Resident> Residents => Set<Resident>();
+    public DbSet<HouseholdMember> HouseholdMembers => Set<HouseholdMember>();
     public DbSet<Tower> Towers => Set<Tower>();
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<StructureImport> StructureImports => Set<StructureImport>();
@@ -108,6 +109,17 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(r => r.Email).HasMaxLength(254);
             b.Property(r => r.InviteTokenHash).HasMaxLength(64);
             b.HasOne<Unit>().WithMany().HasForeignKey(r => r.UnitId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<HouseholdMember>(b =>
+        {
+            b.ToTable("household_members", ResidentialSchema);
+            b.HasKey(m => m.Id);
+            b.HasIndex(m => new { m.UnitId, m.RemovedAt });
+            b.HasIndex(m => new { m.ComplexId, m.Document });
+            b.Property(m => m.FullName).HasMaxLength(120).IsRequired();
+            b.Property(m => m.Document).HasMaxLength(30).IsRequired();
+            b.HasOne<Unit>().WithMany().HasForeignKey(m => m.UnitId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<UnitResident>(b =>

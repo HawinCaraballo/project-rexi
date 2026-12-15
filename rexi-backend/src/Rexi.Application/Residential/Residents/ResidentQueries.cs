@@ -120,6 +120,7 @@ internal static class ResidentDetail
         var owner = r.Relation == ResidentRelation.Tenant
             ? all.FirstOrDefault(x => x.UnitId == r.UnitId && x.Relation == ResidentRelation.Owner && x.Account != ResidentAccount.Retired)?.FullName
             : null;
+        var family = (await residents.FamilyAsync(r.UnitId, ct)).Select(m => new ResidentFamilyDto(m.FullName, m.Document)).ToList();
         var vehicles = (await residents.VehiclesAsync(r.UnitId, ct)).Select(v => new ResidentVehicleDto(v.Id, v.Plate, v.Status)).ToList();
         var visitors = (await residents.VisitsAsync(r.UnitId, ct)).Where(v => v.CancelledAt is null)
             .OrderByDescending(v => v.StartsAt).Take(10)
@@ -129,6 +130,6 @@ internal static class ResidentDetail
         return new ResidentDetailDto(
             r.Id, r.FullName, r.Relation, r.UnitId, labels.GetValueOrDefault(r.UnitId, ""), r.Document, r.Phone, r.Email, r.LivesInUnit,
             ResidentRules.View(r, now), r.AccountAt, r.InviteExpiresAt, r.NoAccountReason, r.ContractEnd, owner,
-            housemates, others, vehicles, visitors, account.BalanceDue, account.OverdueCount);
+            housemates, others, family, vehicles, visitors, account.BalanceDue, account.OverdueCount);
     }
 }

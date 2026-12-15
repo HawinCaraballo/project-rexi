@@ -147,6 +147,9 @@ public static class DevSeeder
                 Phone = owner ? "+57 300 000 0103" : "+57 300 000 0113",
                 Email = owner ? "propietario@ejemplo.test" : "arrendatario@ejemplo.test",
                 Account = ResidentAccount.Active, AccountAt = DateTimeOffset.UtcNow,
+                // Contrato de ejemplo de la arrendataria: empezó hace 5 meses y termina en 7 (CU-1.06.08).
+                ContractStart = owner ? null : DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-5),
+                ContractEnd = owner ? null : DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(7),
                 CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
             });
             await db.SaveChangesAsync(ct);

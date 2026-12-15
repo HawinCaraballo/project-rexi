@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { InvitarArrendatario } from "./InvitarArrendatario";
 
 export const metadata = { title: "Invitar arrendatario | Rexi" };
@@ -8,7 +9,8 @@ export const metadata = { title: "Invitar arrendatario | Rexi" };
 const path = "/residente/hogar/arrendatario";
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
-  const estado = param(await searchParams, "estado") ?? "normal";
+  const p = await searchParams;
+  const estado = param(p, "estado") ?? "normal";
   return (
     <Shell
       surface="residente"
@@ -27,8 +29,8 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         />
       }
     >
-      <PageTitle title="Invitar arrendatario" description="Unidad A-301" />
-      <InvitarArrendatario key={estado} estado={estado} />
+      {USE_DEMO_DATA && <PageTitle title="Invitar arrendatario" description="Unidad A-301" />}
+      <InvitarArrendatario key={estado} estado={estado} unidad={param(p, "unidad")} />
     </Shell>
   );
 }

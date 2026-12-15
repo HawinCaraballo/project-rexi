@@ -60,6 +60,8 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Residential.Residents.IInvitationSender, Rexi.Infrastructure.Residential.LogInvitationSender>();
         services.AddScoped<Rexi.Application.Visitors.IVisitNotifier, Rexi.Infrastructure.Visitors.LogVisitNotifier>();
         services.AddHostedService<Rexi.Infrastructure.Visitors.OverdueVisitsWorker>();
+        services.AddScoped<Rexi.Application.Residential.Residents.IResidentNotifier, Rexi.Infrastructure.Residential.LogResidentNotifier>();
+        services.AddHostedService<Rexi.Infrastructure.Residential.TenantContractsWorker>();
         services.AddScoped<Rexi.Application.Gate.IGateRepository, Rexi.Infrastructure.Gate.GateRepository>();
         // Envío de recibos (CU-1.02.05): cola en memoria y trabajador en segundo plano.
         services.AddSingleton<Rexi.Infrastructure.Finance.ReceiptDispatcher>();

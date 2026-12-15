@@ -54,5 +54,13 @@ public sealed class ComplexResidentsController(ISender sender) : ControllerBase
     public async Task<ActionResult<InvitationSentDto>> ChangeEmail(Guid complexId, Guid id, EmailRequest body, CancellationToken ct) =>
         Reply(await sender.Send(new ChangeResidentEmailCommand(complexId, id, body.Email), ct));
 
+    /// <summary>CU-1.06.10: «Revocar acceso» de un arrendatario. Se cierra todo lo suyo y se avisa al propietario.</summary>
+    [HttpPost("{id:guid}/revoke")]
+    public async Task<IActionResult> Revoke(Guid complexId, Guid id, CancellationToken ct)
+    {
+        var result = await sender.Send(new RevokeResidentCommand(complexId, id), ct);
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+    }
+
     private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
 }

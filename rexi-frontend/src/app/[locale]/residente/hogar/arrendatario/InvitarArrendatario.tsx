@@ -13,22 +13,37 @@ import { SinAccesoRol } from "../../rol";
 import { hogarDe } from "../hogar";
 import { Panel } from "@/app/_wireframes/Shell";
 import { primerNombre } from "../../../administradora/residentes/datos";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { InvitarArrendatarioApi } from "./InvitarArrendatarioApi";
 
-type Campo = "nombre" | "documento" | "correo" | "inicio" | "fin";
-type Errores = Partial<Record<Campo, string>>;
+/** Con la API: invitar devuelve los errores por campo, "error" si falló, o nada si salió bien. */
+export interface ApiInvitar {
+  invitar: (datos: Record<Campo, string>) => Promise<Errores | "error" | undefined>;
+  tieneCuenta: (correo: string) => Promise<boolean>;
+}
+
+export type Campo = "nombre" | "documento" | "correo" | "inicio" | "fin";
+export type Errores = Partial<Record<Campo, string>>;
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const HOY = AHORA.slice(0, 10);
+// Con la API, el día de hoy en Bogotá; en la demo, el día fijo de los datos de ejemplo.
+const HOY = USE_DEMO_DATA ? AHORA.slice(0, 10) : new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
 
 /** Datos de muestra para ver «error al guardar» con el formulario lleno (inventados). */
 const muestra = { nombre: "Mónica Patricia Arrieta", documento: "CC 9900000500", correo: "monica.patricia@example.com", inicio: "2026-12-15", fin: "2027-12-14" };
 
-export function InvitarArrendatario({ estado }: { estado: string }) {
+export function InvitarArrendatario({ estado, unidad }: { estado: string; unidad?: string }) {
+  if (!USE_DEMO_DATA) return <InvitarArrendatarioApi unidad={unidad} />;
+  return <FormularioArrendatario estado={estado} />;
+}
+
+export function FormularioArrendatario({ estado, api, volver = "/residente/hogar?escenario=arrienda" }: { estado: string; api?: ApiInvitar; volver?: string }) {
   const router = useRouter();
   const v = estado === "error" ? muestra : undefined;
   const [err, setErr] = useState<Errores>({});
   const [enviando, setEnviando] = useState(false);
-  const [existente, setExistente] = useState<Residente | undefined>();
+  const [existente, setExistente] = useState<Residente | boolean | undefined>();
+  const [fallo, setFallo] = useState(estado === "error");
 
   // E6: invitar o retirar arrendatarios es solo del propietario (F6).
   if (estado === "arrendatario") return <SinAccesoRol titulo="Solo el propietario invita arrendatarios" descripcion="Tu cuenta de arrendatario usa la unidad mientras dure tu contrato." volver="/residente/inicio?escenario=arrendatario" />;
@@ -55,18 +70,34 @@ export function InvitarArrendatario({ estado }: { estado: string }) {
     };
     setErr(next);
     const primero = (Object.keys(next) as Campo[]).find((k) => next[k]);
-    if (primero) return (e.currentTarget.elements.namedItem(primero) as HTMLElement | null)?.focus();
+    const form = e.currentTarget;
+    if (primero) return (form.elements.namedItem(primero) as HTMLElement | null)?.focus();
     setEnviando(true);
-    setTimeout(() => router.push(`/residente/hogar?escenario=arrienda&invitado=${encodeURIComponent(primerNombre(t("nombre")))}`), 800);
+    const destino = `${volver}${volver.includes("?") ? "&" : "?"}invitado=${encodeURIComponent(primerNombre(t("nombre")))}`;
+    if (!api) return void setTimeout(() => router.push(destino), 800);
+    setFallo(false);
+    void api.invitar({ nombre: t("nombre"), documento: t("documento"), correo: t("correo"), inicio: t("inicio"), fin: t("fin") }).then((r) => {
+      if (!r) return router.push(destino);
+      setEnviando(false);
+      if (r === "error") return setFallo(true);
+      setErr(r);
+      const campo = (Object.keys(r) as Campo[]).find((k) => r[k]);
+      if (campo) (form.elements.namedItem(campo) as HTMLElement | null)?.focus();
+    });
   }
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
-      {estado === "error" && <Banner tone="error">No pudimos enviar la invitación. Revisa la conexión y vuelve a intentarlo; lo que escribiste sigue aquí.</Banner>}
+      {fallo && <Banner tone="error">No pudimos enviar la invitación. Revisa la conexión y vuelve a intentarlo; lo que escribiste sigue aquí.</Banner>}
       <Panel title="Arrendatario">
         <Field label="Nombre completo" name="nombre" defaultValue={v?.nombre} autoComplete="off" error={err.nombre} required />
         <Field label="Documento" name="documento" defaultValue={v?.documento} help="Con el tipo, como CC 1234567890" error={err.documento} required />
-        <Field label="Correo" name="correo" type="email" inputMode="email" defaultValue={v?.correo} help="Le llega la invitación para activar su cuenta." error={err.correo} required onBlur={(e) => setExistente(residentes.find((r) => r.correo === e.target.value.trim().toLowerCase()))} />
+        <Field label="Correo" name="correo" type="email" inputMode="email" defaultValue={v?.correo} help="Le llega la invitación para activar su cuenta." error={err.correo} required onBlur={(e) => {
+            const correo = e.target.value.trim().toLowerCase();
+            if (!api) return setExistente(residentes.find((r) => r.correo === correo));
+            if (!CORREO.test(correo)) return setExistente(undefined);
+            void api.tieneCuenta(correo).then(setExistente, () => setExistente(undefined));
+          }} />
         {existente && <Banner tone="info" live>Ya tiene cuenta en el conjunto. Tu unidad se agrega a esa misma cuenta.</Banner>}
       </Panel>
       <Panel title="Contrato">
@@ -77,9 +108,9 @@ export function InvitarArrendatario({ estado }: { estado: string }) {
       </Panel>
       <ActionBar note="Tiene acceso de inmediato. La administración lo ve y puede revocarlo.">
         <Button type="submit" loading={enviando}>
-          {estado === "error" ? "Reintentar" : "Invitar arrendatario"}
+          {fallo ? "Reintentar" : "Invitar arrendatario"}
         </Button>
-        <ButtonLink href="/residente/hogar?escenario=arrienda" variant="ghost">
+        <ButtonLink href={volver} variant="ghost">
           Cancelar
         </ButtonLink>
       </ActionBar>

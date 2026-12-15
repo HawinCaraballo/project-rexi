@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, baseStates, param, sinConexion, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { escenarioDe, escenarios, hogarDe } from "./hogar";
 import { MiHogar } from "./MiHogar";
 import { SelectorUnidad } from "./SelectorUnidad";
@@ -27,8 +28,8 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      <PageTitle title="Mi hogar" description={`Unidad ${h.unidad}`} aside={h.otras.length > 0 ? <SelectorUnidad actual={h.unidad} otras={h.otras} /> : undefined} />
-      <MiHogar key={`${escenario}-${estado}`} escenario={escenario} estado={estado} invitado={param(p, "invitado")} />
+      {USE_DEMO_DATA && <PageTitle title="Mi hogar" description={`Unidad ${h.unidad}`} aside={h.otras.length > 0 ? <SelectorUnidad actual={h.unidad} otras={h.otras} /> : undefined} />}
+      <MiHogar key={`${escenario}-${estado}`} escenario={escenario} estado={estado} invitado={param(p, "invitado")} unidad={param(p, "unidad")} />
     </Shell>
   );
 }

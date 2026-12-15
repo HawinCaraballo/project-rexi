@@ -1,0 +1,223 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Rexi.Application.Residential.Residents;
+using Rexi.Domain.Residential;
+using Rexi.Domain.Vehicles;
+using Rexi.Domain.Visitors;
+using Rexi.Infrastructure.Persistence;
+
+namespace Rexi.IntegrationTests;
+
+[Collection(ApiCollection.Name)]
+public class MyHomeEndpointsTests(RexiApiFactory factory)
+{
+    private static readonly string Residents = $"/api/v1/complexes/{DevSeeder.DemoComplexId}/residents";
+    private static string Hoy => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5)).ToString("yyyy-MM-dd");
+    private static string Dia(int dias) => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5)).AddDays(dias).ToString("yyyy-MM-dd");
+
+    private async Task<HttpClient> As(string email, string? password = null)
+    {
+        var c = factory.CreateClient();
+        var res = await c.PostAsJsonAsync("/api/v1/auth/login", new { email, password = password ?? RexiApiFactory.Password });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.GetProperty("accessToken").GetString());
+        return c;
+    }
+
+    private void SetToken(string email, string token)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+        foreach (var r in db.Residents.Where(r => r.Email == email && r.Account == ResidentAccount.Invited).ToList())
+            r.InviteTokenHash = ResidentRules.Hash(token);
+        db.SaveChanges();
+    }
+
+    /// <summary>Propietario nuevo con cuenta activa en una unidad, para no tocar a los del seed.</summary>
+    private async Task<HttpClient> NewOwner(string name, string email, string unit, bool livesInUnit = true)
+    {
+        var admin = await As("admin@ejemplo.test");
+        var id = (await admin.GetFromJsonAsync<JsonElement>($"{Residents}/units")).EnumerateArray()
+            .First(u => u.GetProperty("label").GetString() == unit).GetProperty("id").GetString();
+        var res = await admin.PostAsJsonAsync(Residents, new { name, document = $"CC {Random.Shared.Next(10000000, 99999999)}", phone = "300 000 0000", email, unitIds = new[] { id }, livesInUnit });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var token = $"hogar-{Guid.NewGuid():N}";
+        SetToken(email, token);
+        var anon = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync($"/api/v1/invitations/{token}/activate", new { acceptsData = true, password = "clave-de-prueba" })).StatusCode);
+        return await As(email, "clave-de-prueba");
+    }
+
+    [Fact]
+    public async Task Nucleo_familiar_y_arrendatario_del_seed()
+    {
+        var alejandro = await As("propietario@ejemplo.test");
+        var home = await alejandro.GetFromJsonAsync<JsonElement>("/api/v1/me/home");
+        Assert.Equal("A-103", home.GetProperty("unit").GetString());
+        Assert.Equal("owner", home.GetProperty("relation").GetString());
+        Assert.Equal("Laura Méndez Ortiz", home.GetProperty("tenant").GetProperty("name").GetString());
+        Assert.True(home.GetProperty("tenant").GetProperty("activated").GetBoolean());
+        Assert.Equal(["vehicle", "family"], home.GetProperty("steps").EnumerateArray().Select(s => s.GetProperty("step").GetString()!).ToArray());
+        var unitId = home.GetProperty("unitId").GetString();
+        var url = $"/api/v1/me/home/{unitId}";
+
+        // Núcleo familiar: campos obligatorios, autorización y sin documentos repetidos.
+        var vacio = await alejandro.PostAsJsonAsync($"{url}/family", new { name = "", document = "", authorized = false });
+        var errores = (await vacio.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        Assert.Equal("Escribe el nombre completo", errores.GetProperty("name")[0].GetString());
+        Assert.Equal("Escribe el documento", errores.GetProperty("document")[0].GetString());
+        Assert.Equal("Confirma que tienes su autorización", errores.GetProperty("authorized")[0].GetString());
+        var doc = $"TI {Random.Shared.Next(10000000, 99999999)}";
+        var nuevo = await (await alejandro.PostAsJsonAsync($"{url}/family", new { name = "Tomás Sierra Prueba", document = doc, authorized = true })).Content.ReadFromJsonAsync<JsonElement>();
+        var repetido = await alejandro.PostAsJsonAsync($"{url}/family", new { name = "Otro", document = doc.Replace(" ", ""), authorized = true });
+        Assert.Equal("Esa persona ya está en tu hogar", (await repetido.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("document")[0].GetString());
+
+        // Quitar y deshacer.
+        var memberId = nuevo.GetProperty("id").GetString();
+        Assert.Equal(HttpStatusCode.NoContent, (await alejandro.DeleteAsync($"{url}/family/{memberId}")).StatusCode);
+        Assert.DoesNotContain(doc, await alejandro.GetStringAsync("/api/v1/me/home"));
+        Assert.Equal(HttpStatusCode.NoContent, (await alejandro.PostAsync($"{url}/family/{memberId}/restore", null)).StatusCode);
+        Assert.Contains(doc, await alejandro.GetStringAsync("/api/v1/me/home"));
+
+        // La ficha de la administradora muestra el núcleo familiar.
+        var admin = await As("admin@ejemplo.test");
+        var lauraId = (await admin.GetFromJsonAsync<JsonElement>($"{Residents}?q=Laura Méndez")).GetProperty("items")[0].GetProperty("id").GetString();
+        var ficha = await admin.GetFromJsonAsync<JsonElement>($"{Residents}/{lauraId}");
+        Assert.Contains(ficha.GetProperty("family").EnumerateArray(), f => f.GetProperty("document").GetString() == doc);
+
+        // Ya hay arrendatario vigente: no invita otro. El contrato se extiende solo hacia adelante.
+        var otro = await alejandro.PostAsJsonAsync($"{url}/tenant", new { name = "Nadie", document = "CC 1", email = "nadie@example.com", start = Hoy, end = Dia(300) });
+        Assert.Equal(HttpStatusCode.Conflict, otro.StatusCode);
+        var fin = home.GetProperty("tenant").GetProperty("contractEnd").GetString()!;
+        var antes = await alejandro.PutAsJsonAsync($"{url}/tenant/contract", new { end = fin });
+        Assert.StartsWith("Elige una fecha después del", (await antes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("end")[0].GetString());
+
+        // La arrendataria ve su contrato y no invita arrendatarios.
+        var laura = await As("arrendatario@ejemplo.test");
+        var suyo = await laura.GetFromJsonAsync<JsonElement>("/api/v1/me/home");
+        Assert.Equal("tenant", suyo.GetProperty("relation").GetString());
+        Assert.Equal(fin, suyo.GetProperty("contractEnd").GetString());
+        Assert.Equal(JsonValueKind.Null, suyo.GetProperty("tenant").ValueKind);
+        Assert.Equal(HttpStatusCode.Forbidden, (await laura.PostAsJsonAsync($"{url}/tenant", new { name = "X", document = "CC 2", email = "x@example.com", start = Hoy, end = Dia(30) })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Invitar_extender_y_retirar_al_arrendatario()
+    {
+        var owner = await NewOwner("Ramiro Propietario Arrienda", "ramiro.arrienda@example.com", "B-401", livesInUnit: false);
+        var home = await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/home");
+        Assert.False(home.GetProperty("livesInUnit").GetBoolean());
+        Assert.Equal("tenant", home.GetProperty("steps")[0].GetProperty("step").GetString());
+        Assert.False(home.GetProperty("steps")[0].GetProperty("done").GetBoolean());
+        var url = $"/api/v1/me/home/{home.GetProperty("unitId").GetString()}";
+
+        // Quien no vive no agrega núcleo familiar.
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync($"{url}/family", new { name = "A", document = "CC 3", authorized = true })).StatusCode);
+
+        var vacio = await owner.PostAsJsonAsync($"{url}/tenant", new { name = "", document = "", email = "malo", start = (string?)null, end = (string?)null });
+        var e = (await vacio.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        Assert.Equal("Revisa el correo. Le falta algo, como nombre@correo.com", e.GetProperty("email")[0].GetString());
+        Assert.Equal("Elige el inicio del contrato", e.GetProperty("start")[0].GetString());
+        Assert.Equal("Elige el fin del contrato", e.GetProperty("end")[0].GetString());
+        var alReves = await owner.PostAsJsonAsync($"{url}/tenant", new { name = "A", document = "CC 4", email = "a@example.com", start = Dia(10), end = Dia(5) });
+        Assert.Equal("El fin tiene que ser después del inicio", (await alReves.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("end")[0].GetString());
+        var pasado = await owner.PostAsJsonAsync($"{url}/tenant", new { name = "A", document = "CC 4", email = "a@example.com", start = Dia(-30), end = Hoy });
+        Assert.Equal("El fin tiene que ser después de hoy", (await pasado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("end")[0].GetString());
+
+        Assert.False(await owner.GetFromJsonAsync<bool>($"{url}/tenant/has-account?email=sofia.inquilina@example.com"));
+        Assert.True(await owner.GetFromJsonAsync<bool>($"{url}/tenant/has-account?email=propietario@ejemplo.test"));
+        var inv = await owner.PostAsJsonAsync($"{url}/tenant", new { name = "Sofía Inquilina Prueba", document = "CC 77001122", email = "Sofia.Inquilina@example.com", start = Hoy, end = Dia(365) });
+        Assert.Equal(HttpStatusCode.OK, inv.StatusCode);
+        Assert.Equal("invited", (await inv.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("outcome").GetString());
+
+        var tenant = (await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/home")).GetProperty("tenant");
+        Assert.False(tenant.GetProperty("activated").GetBoolean());
+        Assert.Equal("sofia.inquilina@example.com", tenant.GetProperty("email").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync($"{url}/tenant/invitation", null)).StatusCode);
+        var ext = await owner.PutAsJsonAsync($"{url}/tenant/contract", new { end = Dia(400) });
+        Assert.Equal(Dia(400), (await ext.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("contractEnd").GetString());
+
+        // La arrendataria activa, registra una visita y un vehículo; al retirarla se cierra todo lo suyo.
+        SetToken("sofia.inquilina@example.com", "inquilina-sofia-prueba");
+        var anon = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/api/v1/invitations/inquilina-sofia-prueba/activate", new { acceptsData = true, password = "clave-sofia" })).StatusCode);
+        var sofia = await As("sofia.inquilina@example.com", "clave-sofia");
+        Assert.Equal("tenant", (await sofia.GetFromJsonAsync<JsonElement>("/api/v1/me/home")).GetProperty("relation").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await sofia.PostAsJsonAsync($"{url}/family", new { name = "Hijo de Sofía", document = "TI 55001122", authorized = true })).StatusCode);
+        Guid sofiaId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            var row = await db.Residents.FirstAsync(r => r.Email == "sofia.inquilina@example.com");
+            sofiaId = row.UserId!.Value;
+            var now = DateTimeOffset.UtcNow;
+            db.Vehicles.Add(new Vehicle { ComplexId = row.ComplexId, UnitId = row.UnitId, ResidentUserId = sofiaId, Plate = "SOF123", Brand = "Kia", Color = "Gris", Status = VehicleStatus.Approved, CreatedAt = now, UpdatedAt = now });
+            db.Visits.Add(new Visit { ComplexId = row.ComplexId, UnitId = row.UnitId, ResidentUserId = sofiaId, Kind = VisitKind.OneTime, VisitorName = "Amiga", ShortCode = "SOF001", QrToken = Guid.NewGuid().ToString("N"), StartsAt = now.AddHours(2), EndsAt = now.AddHours(6), CreatedAt = now, UpdatedAt = now });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync($"{url}/tenant/retire", null)).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/home")).GetProperty("tenant").ValueKind);
+        Assert.Equal(HttpStatusCode.Forbidden, (await sofia.GetAsync("/api/v1/me/home")).StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            Assert.Equal(ResidentAccount.Retired, (await db.Residents.FirstAsync(r => r.Email == "sofia.inquilina@example.com")).Account);
+            Assert.False(await db.UnitResidents.AnyAsync(u => u.UserId == sofiaId));
+            Assert.Equal(VehicleStatus.Deactivated, (await db.Vehicles.FirstAsync(v => v.Plate == "SOF123")).Status);
+            Assert.NotNull((await db.Visits.FirstAsync(v => v.ShortCode == "SOF001")).CancelledAt);
+            Assert.NotNull((await db.HouseholdMembers.FirstAsync(m => m.Document == "TI 55001122")).RemovedAt);
+        }
+    }
+
+    [Fact]
+    public async Task La_administradora_revoca_y_el_contrato_vencido_se_cierra()
+    {
+        var owner = await NewOwner("Inés Propietaria Dos", "ines.propietaria@example.com", "B-402");
+        var url = $"/api/v1/me/home/{(await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/home")).GetProperty("unitId").GetString()}";
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync($"{url}/tenant", new { name = "Julio Revocado Prueba", document = "CC 77003344", email = "julio.revocado@example.com", start = Hoy, end = Dia(200) })).StatusCode);
+
+        var admin = await As("admin@ejemplo.test");
+        var julio = (await admin.GetFromJsonAsync<JsonElement>($"{Residents}?q=Julio Revocado")).GetProperty("items")[0].GetProperty("id").GetString();
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{Residents}/{julio}/revoke", null)).StatusCode);
+        Assert.Equal("retired", (await admin.GetFromJsonAsync<JsonElement>($"{Residents}/{julio}")).GetProperty("account").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{Residents}/{julio}/revoke", null)).StatusCode);
+
+        // Otro arrendatario cuyo contrato terminó hace 4 días: pasados los 3 de gracia, la tarea diaria cierra su acceso.
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync($"{url}/tenant", new { name = "Karen Vencida Prueba", document = "CC 77005566", email = "karen.vencida@example.com", start = Hoy, end = Dia(200) })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync($"{url}/tenant", new { name = "X", document = "CC 9", email = "x9@example.com", start = Hoy, end = Dia(200) })).StatusCode);
+        // A 5 días del fin se avisa una sola vez por fecha.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            var karen = await db.Residents.FirstAsync(r => r.Email == "karen.vencida@example.com");
+            karen.ContractEnd = DateOnly.Parse(Dia(5));
+            await db.SaveChangesAsync();
+            await scope.ServiceProvider.GetRequiredService<ISender>().Send(new ReviewTenantContractsCommand());
+        }
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            Assert.Equal(DateOnly.Parse(Dia(5)), (await db.Residents.FirstAsync(r => r.Email == "karen.vencida@example.com")).ContractNoticeFor);
+        }
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            var karen = await db.Residents.FirstAsync(r => r.Email == "karen.vencida@example.com");
+            karen.ContractEnd = DateOnly.Parse(Dia(-4));
+            await db.SaveChangesAsync();
+            await scope.ServiceProvider.GetRequiredService<ISender>().Send(new ReviewTenantContractsCommand());
+        }
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            Assert.Equal(ResidentAccount.Retired, (await db.Residents.FirstAsync(r => r.Email == "karen.vencida@example.com")).Account);
+        }
+    }
+}

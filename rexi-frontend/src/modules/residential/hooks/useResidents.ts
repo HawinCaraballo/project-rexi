@@ -29,6 +29,15 @@ export function useCreateOwner(complexId: string | null) {
   });
 }
 
+/** CU-1.06.10: «Revocar acceso» de un arrendatario. */
+export function useRevoke(complexId: string | null, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => residentService.revoke(complexId!, id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: clave(complexId) }),
+  });
+}
+
 /** Reenviar la invitación o, con `email`, corregir el correo (o invitar a quien no tenía). */
 export function useInvite(complexId: string | null, id: string) {
   const qc = useQueryClient();
