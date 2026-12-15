@@ -17,6 +17,9 @@ public sealed class VisitRepository(RexiDbContext db) : IVisitRepository
     public Task<int> CountParkedAsync(Guid complexId, CancellationToken ct) =>
         db.Visits.CountAsync(v => v.ComplexId == complexId && v.EnteredAt != null && v.ExitedAt == null && v.UsesVisitorParking, ct);
 
+    public async Task<IReadOnlyList<Visit>> InsideAsync(CancellationToken ct) =>
+        await db.Visits.Where(v => v.EnteredAt != null && v.ExitedAt == null && v.CancelledAt == null).ToListAsync(ct);
+
     public void Add(Visit visit) => db.Visits.Add(visit);
 
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);

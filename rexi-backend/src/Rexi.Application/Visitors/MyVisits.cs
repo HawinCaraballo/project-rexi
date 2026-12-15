@@ -204,6 +204,7 @@ public sealed class ExtendVisitHandler(IResidentialRepository repo, IVisitReposi
         if (cap is null || request.EndsAt is not { } end || end <= now || end > cap.Value.AddSeconds(1))
             return Result.Failure<VisitDto>(VisitErrors.CannotExtend);
         v.EndsAt = end.ToUniversalTime();
+        v.OverdueNotifiedAt = null;
         v.UpdatedAt = now;
         v.UpdatedBy = user.UserId;
         await visits.SaveChangesAsync(ct);

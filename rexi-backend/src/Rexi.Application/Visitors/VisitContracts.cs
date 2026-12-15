@@ -9,6 +9,8 @@ public interface IVisitRepository
     Task<bool> ShortCodeExistsAsync(string code, CancellationToken ct);
     /// <summary>Cupos de visitantes ocupados: visitas adentro con vehículo.</summary>
     Task<int> CountParkedAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Visitas adentro de todos los conjuntos, para el aviso de vencidas (CU-1.04.10).</summary>
+    Task<IReadOnlyList<Visit>> InsideAsync(CancellationToken ct);
     void Add(Visit visit);
     Task SaveChangesAsync(CancellationToken ct);
 }

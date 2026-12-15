@@ -1015,6 +1015,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("kind");
 
+                    b.Property<DateTimeOffset?>("OverdueNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("overdue_notified_at");
+
                     b.Property<string>("Plate")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
