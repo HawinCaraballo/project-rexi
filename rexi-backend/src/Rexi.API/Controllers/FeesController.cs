@@ -46,5 +46,20 @@ public sealed class FeesController(ISender sender) : ControllerBase
         return result.IsSuccess ? Ok(new { voided = result.Value }) : this.ToProblem(result.Error!);
     }
 
+    /// <summary>CU-1.02.05: envía los recibos del borrador en segundo plano. Idempotente: si ya va, devuelve el avance.</summary>
+    [HttpPost("{period}/send")]
+    public async Task<ActionResult<ReceiptDispatchDto>> Send(Guid complexId, string period, CancellationToken ct) =>
+        Reply(await sender.Send(new SendReceiptsCommand(complexId, period), ct));
+
+    /// <summary>Avance del envío: «n de total» y estado (enviando, terminado o cancelado).</summary>
+    [HttpGet("{period}/dispatch")]
+    public async Task<ActionResult<ReceiptDispatchDto>> Dispatch(Guid complexId, string period, CancellationToken ct) =>
+        Reply(await sender.Send(new GetReceiptDispatchQuery(complexId, period), ct));
+
+    /// <summary>«Cancelar envío»: detiene lo que falta; lo enviado no se devuelve.</summary>
+    [HttpPost("{period}/dispatch/cancel")]
+    public async Task<ActionResult<ReceiptDispatchDto>> CancelDispatch(Guid complexId, string period, CancellationToken ct) =>
+        Reply(await sender.Send(new CancelReceiptDispatchCommand(complexId, period), ct));
+
     private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
 }
