@@ -22,16 +22,19 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #11 | Cruce de E01/E02 contra los `.feature`; `structure.pendingImport` |
 | #13 | A5 Generar cuotas conectada a la API (`modules/finance`): requisitos, vista previa, ajustes, borrador y anulación |
 | #14 | CU-1.02.05 Enviar recibos: `POST fees/{period}/send` (idempotente), `GET fees/{period}/dispatch` (avance) y `POST fees/{period}/dispatch/cancel`; cola en memoria con `ReceiptDispatchWorker`; pantalla con confirmación, avance, cancelar y «Recibos enviados» |
+| #15 | CU-1.02.06 Mi cuenta: vínculo `UnitResident` (unidad, usuario, propietario o arrendatario; migración `UnitResidents`; el seed deja a `propietario` y `arrendatario` en A-103) y `GET me/account` con las cuotas **enviadas** de su unidad; pantalla C2 `residente/mi-cuenta` con API |
 
-Pruebas: `dotnet test` da 97 de 97 (67 unitarias, 4 de arquitectura, 26 de integración).
+Pruebas: `dotnet test` da 99 de 99 (67 unitarias, 4 de arquitectura, 28 de integración).
 
 ## Siguiente, en este orden
-1. **CU-1.02.06 Mi cuenta del residente** (sin ver los borradores, solo cuotas enviadas): `GET /unidades/{id}/cuenta` (*Supuesto* de endpoint en E02), pantalla C2 `residente/mi-cuenta`.
-2. **CU-1.02.07 y .08:** subir el comprobante (multipart, PDF/JPG/PNG hasta 10 MB) y validarlo, rechazarlo o dejarlo en espera.
-3. **CU-1.02.09 a .11:** pago directo, anulación, recibo y paz y salvo.
+1. **CU-1.02.07 Subir el comprobante (residente):** `POST` multipart (PDF, JPG o PNG hasta 10 MB, *Supuesto*), monto, fecha y cuota; queda «en validación» y suspende los bloqueos. Crea la entidad de pago (aún no existe) y habilita «Subir comprobante» en `MiCuentaApi.tsx` (hoy deshabilitado). Al existir pagos, `GetMyAccountHandler` debe restar lo aplicado en `Pending` y sumar el estado «en validación».
+2. **CU-1.02.08:** validar, rechazar o dejar en espera el comprobante (A5 Comprobantes por validar).
+3. **CU-1.02.09 a .11:** pago directo, anulación, recibo y paz y salvo (el botón «Paz y salvo» de Mi cuenta está deshabilitado hasta .11).
 4. **CU-1.02.12:** interés de mora y cuota extraordinaria. **Bloqueado:** el tope legal de la tasa lo define el abogado; el 1,5 % mensual es un *Supuesto*.
 
 Pendientes menores:
+- **Mi cuenta con API:** los bloqueos por mora dependen de las reglas del conjunto (E09), que aún no están en la API; el aviso de mora dice cuántas cuotas están vencidas y que el acceso no cambia, sin el texto de bloqueo. «Descargar recibo» del detalle sigue sin PDF (*Dato pendiente*).
+- **Vínculo residente–unidad mínimo** (`UnitResident`): lo crea el seed; la activación del residente y la invitación del arrendatario (E06) deben escribirlo.
 - **Envío de recibos:** el PDF y el aviso por app y correo son *Dato pendiente*; hoy `LogReceiptSender` solo deja constancia en el log. Falta el proveedor de correo (docs/architecture propone SendGrid) y la librería de PDF (decisión de Hawin).
 - **Cola del envío en memoria** (`ReceiptDispatcher`): *Supuesto* de una sola instancia de la API. Si se reinicia a mitad, lo que falta sigue en borrador y se reenvía sin duplicar. Para varias instancias, pasarla a Hangfire o a una tabla. Se eligió en memoria porque Hangfire está pensado aquí para tareas programadas y está apagado en las pruebas.
 - La barra de escenarios de la demo («Con datos», «Cargando»…) sigue visible en Generar cuotas con API; viene de `page.tsx`.
