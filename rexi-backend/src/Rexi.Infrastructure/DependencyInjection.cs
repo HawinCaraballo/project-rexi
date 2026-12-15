@@ -1,0 +1,52 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Rexi.Application.Common.Interfaces;
+using Rexi.Infrastructure.Identity;
+using Rexi.Infrastructure.Persistence;
+using Rexi.Infrastructure.Services;
+
+namespace Rexi.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
+    {
+        var connection = config.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Falta ConnectionStrings:DefaultConnection.");
+
+        services.AddDbContext<RexiDbContext>(o => o
+            .UseNpgsql(connection, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", RexiDbContext.IdentitySchema))
+            .UseSnakeCaseNamingConvention());
+
+        services
+            .AddIdentityCore<AppUser>(o =>
+            {
+                o.User.RequireUniqueEmail = true;
+                // E06: al menos 8 caracteres, sin exigir mayúsculas, números ni símbolos.
+                o.Password.RequiredLength = 8;
+                o.Password.RequireDigit = false;
+                o.Password.RequireUppercase = false;
+                o.Password.RequireLowercase = false;
+                o.Password.RequireNonAlphanumeric = false;
+                o.Lockout.AllowedForNewUsers = true;
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddRoles<AppRole>()
+            .AddEntityFrameworkStores<RexiDbContext>()
+            .AddDefaultTokenProviders();
+
+        // El enlace de recuperación dura 1 hora (E06 › CU-1.06.05, Supuesto).
+        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
+
+        services.AddOptions<JwtOptions>().Bind(config.GetSection(JwtOptions.Section));
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IIdentityService, IdentityService>();
+        services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
+        services.AddScoped<IEmailService, LogEmailService>();
+        return services;
+    }
+}

@@ -1,0 +1,38 @@
+# Entorno local completo: PostgreSQL + API + frontend.
+# Antes de levantarlo: cp .env.example .env y completa los valores.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: rexi
+      POSTGRES_USER: rexi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    ports: ["5432:5432"]
+    volumes: [rexi-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rexi -d rexi"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./rexi-backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=rexi;Username=rexi;Password=${POSTGRES_PASSWORD}
+      Jwt__Secret: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+      Seed__DevPassword: ${SEED_DEV_PASSWORD:-}
+      App__FrontendUrl: http://localhost:3000
+    ports: ["5080:8080"]
+
+  web:
+    build:
+      context: ./rexi-frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:5080/api/v1
+    depends_on: [api]
+    ports: ["3000:3000"]
+
+volumes:
+  rexi-db:

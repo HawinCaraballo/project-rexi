@@ -1,0 +1,70 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Rexi.Domain.Enums;
+using Rexi.Infrastructure.Identity;
+
+namespace Rexi.Infrastructure.Persistence;
+
+/// <summary>
+/// Migra la base y crea los roles. En desarrollo crea además un usuario inventado por rol
+/// (correos @ejemplo.test), solo si existe la variable Seed__DevPassword: nunca hay contraseñas en el repositorio.
+/// </summary>
+public static class DevSeeder
+{
+    /// <summary>Conjunto de ejemplo del prototipo (Mirador del Sinú). Se reemplaza al crear el módulo residential.</summary>
+    public static readonly Guid DemoComplexId = Guid.Parse("01938c2a-0000-7000-8000-000000000001");
+
+    private static readonly (string Email, string Name, string Role, bool Complex)[] Users =
+    [
+        ("admin@ejemplo.test", "Carolina Ruiz", Roles.Admin, true),
+        ("propietario@ejemplo.test", "Alejandro Sierra Banda", Roles.Owner, true),
+        ("arrendatario@ejemplo.test", "Laura Méndez Ortiz", Roles.Tenant, true),
+        ("porteria@ejemplo.test", "Jorge Pertuz", Roles.Guard, true),
+        ("plataforma@ejemplo.test", "Equipo Rexi", Roles.SuperAdmin, false),
+    ];
+
+    public static async Task MigrateAndSeedAsync(IServiceProvider services, bool development, CancellationToken ct = default)
+    {
+        using var scope = services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<RexiDbContext>();
+        await db.Database.MigrateAsync(ct);
+
+        var roles = sp.GetRequiredService<RoleManager<AppRole>>();
+        foreach (var role in Roles.All)
+            if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new AppRole(role));
+
+        if (!development) return;
+        var password = sp.GetRequiredService<IConfiguration>()["Seed:DevPassword"];
+        var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DevSeeder));
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            log.LogInformation("Sin Seed:DevPassword: no se crean usuarios de ejemplo.");
+            return;
+        }
+
+        var users = sp.GetRequiredService<UserManager<AppUser>>();
+        foreach (var (email, name, role, complex) in Users)
+        {
+            if (await users.FindByEmailAsync(email) is not null) continue;
+            var user = new AppUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                FullName = name,
+                ComplexId = complex ? DemoComplexId : null,
+            };
+            var created = await users.CreateAsync(user, password);
+            if (!created.Succeeded)
+            {
+                log.LogWarning("No se creó {Email}: {Errors}", email, string.Join(", ", created.Errors.Select(e => e.Code)));
+                continue;
+            }
+            await users.AddToRoleAsync(user, role);
+        }
+    }
+}

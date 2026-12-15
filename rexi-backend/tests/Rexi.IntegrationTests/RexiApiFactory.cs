@@ -1,0 +1,41 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Rexi.Infrastructure.Persistence;
+
+namespace Rexi.IntegrationTests;
+
+/// <summary>
+/// API en memoria contra un PostgreSQL de pruebas que se borra y se crea en cada corrida.
+/// Conexión: variable REXI_TEST_DB; por defecto, la base local `rexi_test` (ver rexi-backend/README.md).
+/// </summary>
+public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    /// <summary>Solo para la base de pruebas, que se destruye al empezar.</summary>
+    public const string Password = "clave-de-pruebas-123";
+
+    private static readonly string Connection =
+        Environment.GetEnvironmentVariable("REXI_TEST_DB")
+        ?? "Host=localhost;Port=5432;Database=rexi_test;Username=rexi_dev;Password=rexi_dev";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("ConnectionStrings:DefaultConnection", Connection);
+        builder.UseSetting("Jwt:Secret", new string('p', 48));
+        builder.UseSetting("Seed:DevPassword", Password);
+        builder.UseSetting("Hangfire:Enabled", "false");
+        builder.UseSetting("Database:MigrateOnStartup", "false");
+        builder.UseSetting("RateLimit:AuthPerMinute", "1000");
+    }
+
+    public async Task InitializeAsync()
+    {
+        var options = new DbContextOptionsBuilder<RexiDbContext>().UseNpgsql(Connection).UseSnakeCaseNamingConvention().Options;
+        await using (var db = new RexiDbContext(options)) await db.Database.EnsureDeletedAsync();
+        await DevSeeder.MigrateAndSeedAsync(Services, development: true);
+    }
+
+    Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
+}
