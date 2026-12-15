@@ -35,7 +35,7 @@ const columnas: Column<ResidentRow>[] = [
 ];
 
 /** A3 Directorio contra la API (CU-1.06.01). */
-export function DirectorioApi({ enviada }: { enviada?: string }) {
+export function DirectorioApi({ enviada, cambio, sinCorreo }: { enviada?: string; cambio?: string; sinCorreo?: boolean }) {
   const listo = useRequireSession();
   const { id: complexId } = useActiveComplexId();
   const activo = listo ? complexId : null;
@@ -77,6 +77,12 @@ export function DirectorioApi({ enviada }: { enviada?: string }) {
         <p role="status" className="flex items-start gap-2 type-body">
           <CheckCircle size={24} aria-hidden className="shrink-0 text-secondary" />
           Invitación enviada. El enlace vence en 7 días.
+        </p>
+      )}
+      {cambio && (
+        <p role="status" className="flex items-start gap-2 type-body">
+          <CheckCircle size={24} aria-hidden className="shrink-0 text-secondary" />
+          Propietario de {cambio} cambiado. {sinCorreo ? "Queda sin cuenta." : "La invitación va en camino."}
         </p>
       )}
       {lista.isError ? (

@@ -221,3 +221,62 @@ public class MyHomeEndpointsTests(RexiApiFactory factory)
         }
     }
 }
+
+[Collection(ApiCollection.Name)]
+public class OwnerChangeEndpointsTests(RexiApiFactory factory)
+{
+    private static readonly string Residents = $"/api/v1/complexes/{DevSeeder.DemoComplexId}/residents";
+
+    private async Task<HttpClient> As(string email, string? password = null)
+    {
+        var c = factory.CreateClient();
+        var res = await c.PostAsJsonAsync("/api/v1/auth/login", new { email, password = password ?? RexiApiFactory.Password });
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.GetProperty("accessToken").GetString());
+        return c;
+    }
+
+    [Fact]
+    public async Task Cambiar_el_propietario_cierra_al_vendedor_e_invita_al_comprador()
+    {
+        var admin = await As("admin@ejemplo.test");
+        var units = (await admin.GetFromJsonAsync<JsonElement>($"{Residents}/units")).EnumerateArray().ToList();
+        string Id(string label) => units.First(u => u.GetProperty("label").GetString() == label).GetProperty("id").GetString()!;
+        // Vendedor con dos unidades: conserva la otra.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync(Residents, new { name = "Vicente Vendedor Prueba", document = "CC 66001100", phone = "300", email = "vicente.vende@example.com", unitIds = new[] { Id("B-403"), Id("B-404") } })).StatusCode);
+        var url = $"{Residents}/units/{Id("B-403")}/owner-change";
+
+        var info = await admin.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal("Vicente Vendedor Prueba", info.GetProperty("sellerName").GetString());
+        Assert.Equal(["B-404"], info.GetProperty("sellerOtherUnits").EnumerateArray().Select(u => u.GetString()!).ToArray());
+
+        var hoy = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5));
+        var futuro = await admin.PostAsJsonAsync(url, new { saleDate = hoy.AddDays(2).ToString("yyyy-MM-dd"), name = "C", document = "CC 1", phone = "3", email = "c@example.com" });
+        Assert.Equal("La venta no puede ser en el futuro", (await futuro.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("saleDate")[0].GetString());
+        var mismo = await admin.PostAsJsonAsync(url, new { saleDate = hoy.ToString("yyyy-MM-dd"), name = "C", document = "cc 66001100", phone = "3", email = "c@example.com" });
+        Assert.Equal("Es el documento del propietario actual", (await mismo.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").GetProperty("document")[0].GetString());
+        var vacio = await admin.PostAsJsonAsync(url, new { name = "", document = "", phone = "", email = "" });
+        var e = (await vacio.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        Assert.Equal("Elige la fecha de la venta", e.GetProperty("saleDate")[0].GetString());
+        Assert.Equal("Escribe el correo o marca que no tiene", e.GetProperty("email")[0].GetString());
+
+        var requestId = Guid.NewGuid();
+        var body = new { requestId, saleDate = hoy.AddDays(-3).ToString("yyyy-MM-dd"), name = "Carla Compradora Prueba", document = "CC 66002200", phone = "300 111", email = "carla.compra@example.com" };
+        var ok = await (await admin.PostAsJsonAsync(url, body)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("invited", ok.GetProperty("outcome").GetString());
+        // Un reintento con la misma llave no repite nada.
+        var otra = await (await admin.PostAsJsonAsync(url, body)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(ok.GetProperty("residentId").GetString(), otra.GetProperty("residentId").GetString());
+
+        var despues = await admin.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal("Carla Compradora Prueba", despues.GetProperty("sellerName").GetString());
+        var lista = await admin.GetFromJsonAsync<JsonElement>($"{Residents}?q=Vicente Vendedor");
+        var cuentas = lista.GetProperty("items").EnumerateArray().ToDictionary(r => r.GetProperty("unit").GetString()!, r => r.GetProperty("account").GetString());
+        Assert.Equal("retired", cuentas["B-403"]);
+        Assert.Equal("invited", cuentas["B-404"]);
+
+        // Comprador sin correo: queda sin cuenta.
+        var sinCorreo = await admin.PostAsJsonAsync($"{Residents}/units/{Id("B-404")}/owner-change", new { saleDate = hoy.ToString("yyyy-MM-dd"), name = "Damián Sin Correo", document = "CC 66003300", phone = "300 222", noEmail = true });
+        Assert.Equal("noAccount", (await sinCorreo.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("outcome").GetString());
+    }
+}
