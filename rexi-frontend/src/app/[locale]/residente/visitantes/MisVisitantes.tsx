@@ -14,8 +14,10 @@ import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { horaCorta } from "@/lib/fechas";
 import { useDemo } from "@/lib/demo/store";
 import { grupo, misVisitasDe, textoEstado, vigencia, type Grupo } from "./visitas";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { MisVisitantesApi } from "./MisVisitantesApi";
 
-const filtros: { value: Grupo; label: string }[] = [
+export const filtros: { value: Grupo; label: string }[] = [
   { value: "proximos", label: "Próximos" },
   { value: "adentro", label: "Adentro" },
   { value: "frecuentes", label: "Frecuentes" },
@@ -38,7 +40,11 @@ const columns: Column<Visita>[] = [
   { key: "placa", header: "Vehículo", render: (v) => v.placa ?? "A pie" },
 ];
 
-export function MisVisitantes({ estado, rol }: { estado: string; rol: Rol }) {
+export function MisVisitantes(props: { estado: string; rol: Rol }) {
+  return USE_DEMO_DATA ? <MisVisitantesDemo {...props} /> : <MisVisitantesApi />;
+}
+
+function MisVisitantesDemo({ estado, rol }: { estado: string; rol: Rol }) {
   const [filtro, setFiltro] = useState<Grupo>("proximos");
   // Las visitas del almacén de la demo: las que crea el residente y las que portería marca adentro o afuera.
   const demo = useDemo();

@@ -32,15 +32,15 @@ export function grupo(v: Visita): Grupo {
 
 const dias = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
-/** «Hoy, 09:00 a 18:00» o «Lun a Vie, 07:00 a 17:00». */
-export function vigencia(v: Visita): string {
+/** «Hoy, 09:00 a 18:00» o «Lun a Vie, 07:00 a 17:00». `hoy`: AAAA-MM-DD en Bogotá (con API, el día real). */
+export function vigencia(v: Visita, hoy: string = AHORA.slice(0, 10)): string {
   if (v.franja) {
     const d = v.franja.dias;
     const seguidos = d.every((x, i) => i === 0 || x === d[i - 1] + 1);
     const nombres = seguidos && d.length > 2 ? `${dias[d[0]]} a ${dias[d.at(-1)!]}` : d.map((x) => dias[x]).join(", ");
     return `${nombres}, ${v.franja.desde} a ${v.franja.hasta}${v.franja.fechaFin ? `, hasta el ${fechaCorta(v.franja.fechaFin)}` : ""}`;
   }
-  const dia = (iso: string) => (iso.slice(0, 10) === AHORA.slice(0, 10) ? "hoy" : fechaCorta(iso));
+  const dia = (iso: string) => (iso.slice(0, 10) === hoy ? "hoy" : fechaCorta(iso));
   const inicio = `${dia(v.inicio)}, ${horaCorta(v.inicio)}`;
   const otroDia = v.fin && v.fin.slice(0, 10) !== v.inicio.slice(0, 10);
   const fin = v.fin ? (otroDia ? `${dia(v.fin)}, ${horaCorta(v.fin)}` : horaCorta(v.fin)) : "";

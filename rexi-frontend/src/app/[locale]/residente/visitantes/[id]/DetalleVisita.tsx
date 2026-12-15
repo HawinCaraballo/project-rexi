@@ -4,6 +4,8 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/DataTable";
 import { useDemo } from "@/lib/demo/store";
 import { QrVisita } from "./QrVisita";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { DetalleVisitaApi } from "./DetalleVisitaApi";
 
 const sinSuscripcion = () => () => {};
 
@@ -25,6 +27,25 @@ export function DetalleVisita({
   titulo: ReactNode;
   noExiste: ReactNode;
   /** Escenarios «Error» y «Cargando» de la barra de estados: los arma el servidor. */
+  otro?: ReactNode;
+}) {
+  if (!USE_DEMO_DATA) return <DetalleVisitaApi id={id} nuevo={nuevo} titulo={titulo} noExiste={noExiste} />;
+  return <DetalleVisitaDemo id={id} estado={estado} nuevo={nuevo} titulo={titulo} noExiste={noExiste} otro={otro} />;
+}
+
+function DetalleVisitaDemo({
+  id,
+  estado,
+  nuevo,
+  titulo,
+  noExiste,
+  otro,
+}: {
+  id: string;
+  estado: string;
+  nuevo: boolean;
+  titulo: ReactNode;
+  noExiste: ReactNode;
   otro?: ReactNode;
 }) {
   const { visitas } = useDemo();

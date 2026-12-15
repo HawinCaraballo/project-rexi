@@ -3,7 +3,7 @@
 import { Estado } from "@/components/ui/Estado";
 import { useState } from "react";
 import { CheckCircle, Copy, WhatsappLogo } from "@phosphor-icons/react";
-import { AHORA, conjunto, estadoQR, type Visita } from "@/data";
+import { AHORA, conjunto, estadoQR, type EstadoQR, type Visita } from "@/data";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -31,10 +31,9 @@ const HORA = 3600_000;
  * Extender una visita de una vez (F4 P9): nunca más de 24 horas desde la entrada,
  * o desde el inicio si aún no entra. Opciones en horas desde ahora, recortadas al tope.
  */
-function opcionesExtension(v: Visita): string[] {
+function opcionesExtension(v: Visita, ahora: number = new Date(AHORA).getTime(), maxHoras: number = conjunto.reglas.duracionMaximaVisitaHoras): string[] {
   const base = new Date(v.entrada ?? v.inicio).getTime();
-  const tope = base + conjunto.reglas.duracionMaximaVisitaHoras * HORA;
-  const ahora = new Date(AHORA).getTime();
+  const tope = base + maxHoras * HORA;
   if (tope <= ahora) return [];
   const fechas = [1, 2, 4, 8].map((h) => Math.min(ahora + h * HORA, tope));
   return [...new Set(fechas)].map((t) => new Date(t).toISOString());
@@ -66,7 +65,19 @@ function QrMuestra({ codigo }: { codigo: string }) {
   );
 }
 
-export function QrVisita({ visita, nuevo, fallar = false }: { visita: Visita; nuevo: boolean; fallar?: boolean }) {
+/** Con API: el estado lo decide el backend, la hora es la real y cancelar o extender guardan (devuelven si se pudo). */
+export interface QrApi {
+  estado: EstadoQR;
+  hoy: string;
+  ahora: number;
+  maxHoras: number;
+  enlace: string;
+  cancelar: () => Promise<boolean>;
+  extender: (fin: string) => Promise<boolean>;
+}
+
+export function QrVisita({ visita, nuevo, fallar = false, api }: { visita: Visita; nuevo: boolean; fallar?: boolean; api?: QrApi }) {
+  const [trabajando, setTrabajando] = useState(false);
   // E1: con «fallar», cancelar y extender fallan la primera vez; el diálogo queda abierto con «Reintentar».
   const [falloCancelar, setFalloCancelar] = useState(false);
   const [falloExtender, setFalloExtender] = useState(false);
@@ -80,10 +91,10 @@ export function QrVisita({ visita, nuevo, fallar = false }: { visita: Visita; nu
   const [extender, setExtender] = useState(false);
   const [extendida, setExtendida] = useState(false);
   const actual = visita;
-  const e = cancelada ? "cancelado" : estadoQR(actual);
-  const opciones = visita.tipo === "puntual" ? opcionesExtension(visita) : [];
+  const e = api ? api.estado : cancelada ? "cancelado" : estadoQR(actual);
+  const opciones = visita.tipo === "puntual" ? (api ? opcionesExtension(visita, api.ahora, api.maxHoras) : opcionesExtension(visita)) : [];
   const activo = e !== "cancelado" && e !== "vencido";
-  const enlace = `https://rexi.example.com/v/${visita.codigoCorto}`;
+  const enlace = api?.enlace ?? `https://rexi.example.com/v/${visita.codigoCorto}`;
   const mensaje = `Hola ${visita.nombreVisitante.split(" ")[0]}, este es tu pase para entrar: ${enlace}`;
 
   return (
@@ -134,7 +145,7 @@ export function QrVisita({ visita, nuevo, fallar = false }: { visita: Visita; nu
           </div>
           <div className="flex flex-col gap-1">
             <dt className="type-caption text-text-tertiary">Vigencia</dt>
-            <dd className="type-body">{vigencia(actual)}</dd>
+            <dd className="type-body">{vigencia(actual, api?.hoy)}</dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="type-caption text-text-tertiary">Vehículo</dt>
@@ -178,7 +189,7 @@ export function QrVisita({ visita, nuevo, fallar = false }: { visita: Visita; nu
         description={`${visita.nombreVisitante}. Máximo 24 horas desde ${visita.entrada ? `que entró, a las ${horaCorta(visita.entrada)}` : "el inicio"}.`}
         footer={
           <>
-            <Button type="submit" form="form-extender">
+            <Button type="submit" form="form-extender" loading={trabajando}>
               {falloExtender ? "Reintentar" : "Extender"}
             </Button>
             <DialogClose asChild>
@@ -194,7 +205,19 @@ export function QrVisita({ visita, nuevo, fallar = false }: { visita: Visita; nu
           onSubmit={(ev) => {
             ev.preventDefault();
             if (fallar && !falloExtender) return setFalloExtender(true);
-            cambiar({ fin: String(new FormData(ev.currentTarget).get("hasta")) });
+            const hasta = String(new FormData(ev.currentTarget).get("hasta"));
+            if (api) {
+              setTrabajando(true);
+              void api.extender(hasta).then((ok) => {
+                setTrabajando(false);
+                setFalloExtender(!ok);
+                if (!ok) return;
+                setExtendida(true);
+                setExtender(false);
+              });
+              return;
+            }
+            cambiar({ fin: hasta });
             setExtendida(true);
             setExtender(false);
           }}
@@ -219,8 +242,18 @@ export function QrVisita({ visita, nuevo, fallar = false }: { visita: Visita; nu
           <>
             <Button
               variant="danger"
+              loading={trabajando}
               onClick={() => {
                 if (fallar && !falloCancelar) return setFalloCancelar(true);
+                if (api) {
+                  setTrabajando(true);
+                  void api.cancelar().then((ok) => {
+                    setTrabajando(false);
+                    setFalloCancelar(!ok);
+                    if (ok) setConfirmar(false);
+                  });
+                  return;
+                }
                 cambiar({ cancelada: true });
                 setConfirmar(false);
               }}
