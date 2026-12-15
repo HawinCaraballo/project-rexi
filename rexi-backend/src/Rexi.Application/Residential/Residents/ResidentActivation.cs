@@ -84,7 +84,8 @@ public sealed class GetInvitationHandler(IResidentRepository residents, IResiden
         var hasAccount = status == InvitationStatus.Valid && await identity.FindByEmailAsync(email, ct) is not null;
         return Result.Success(new InvitationDto(
             status, r.FullName, (complex?.Name ?? "").Replace("Conjunto Residencial ", ""), complex?.Nit ?? "",
-            labels.GetValueOrDefault(r.UnitId, ""), r.Relation, email, InvitationLoader.Mask(email), hasAccount));
+            // Las unidades de una misma invitación se crean a la vez: se muestra la primera en orden, no la que salga de la base.
+            rows.Select(x => labels.GetValueOrDefault(x.UnitId, "")).Order(StringComparer.Ordinal).First(), r.Relation, email, InvitationLoader.Mask(email), hasAccount));
     }
 }
 
