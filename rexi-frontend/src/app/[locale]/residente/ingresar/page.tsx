@@ -9,7 +9,11 @@ export const metadata = { title: "Ingresar | Rexi" };
 const path = "/residente/ingresar";
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
-  const escenario = param(await searchParams, "estado") ?? "normal";
+  const params = await searchParams;
+  const escenario = param(params, "estado") ?? "normal";
+  // Enlace del correo de recuperación: ?estado=nueva&correo=…&token=…
+  const correo = param(params, "correo");
+  const token = param(params, "token");
   return (
     <Shell
       surface="acceso"
@@ -30,7 +34,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
       }
     >
       <PageTitle title={escenario === "nueva" ? "Contraseña nueva" : "Ingresar"} description={conjunto.nombre} />
-      <Ingresar key={escenario} escenario={escenario} />
+      <Ingresar key={escenario} escenario={escenario} correo={correo} token={token} />
     </Shell>
   );
 }

@@ -2,9 +2,11 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { useRestoreSession } from "@/modules/auth/hooks/useRestoreSession";
 
-/** Proveedores de cliente: caché de datos del servidor (TanStack Query). */
+/** Proveedores de cliente: caché de datos del servidor (TanStack Query) y sesión. */
 export function Providers({ children }: { children: ReactNode }) {
+  useRestoreSession();
   const [client] = useState(
     () =>
       new QueryClient({

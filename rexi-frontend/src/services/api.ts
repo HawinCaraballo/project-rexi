@@ -17,27 +17,41 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-let refreshing: Promise<string | null> | null = null;
+interface RefreshedSession {
+  accessToken: string;
+  user: import("@/store/authStore").UserProfile;
+}
 
-async function refreshToken(): Promise<string | null> {
-  try {
-    const { data } = await axios.post<{ accessToken: string }>(`${API_URL}/auth/refresh`, null, { withCredentials: true });
-    useAuthStore.getState().setToken(data.accessToken);
-    return data.accessToken;
-  } catch {
-    useAuthStore.getState().clearAuth();
-    return null;
-  }
+let refreshing: Promise<RefreshedSession | null> | null = null;
+
+/**
+ * Renueva la sesión con la cookie httpOnly. Una sola petición a la vez: el token de refresco
+ * rota en cada uso y la API cierra todas las sesiones si ve el mismo token dos veces.
+ */
+export function refreshSession(): Promise<RefreshedSession | null> {
+  refreshing ??= axios
+    .post<RefreshedSession>(`${API_URL}/auth/refresh`, null, { withCredentials: true })
+    .then(({ data }) => {
+      useAuthStore.getState().setAuth(data.user, data.accessToken);
+      return data;
+    })
+    .catch(() => {
+      useAuthStore.getState().clearAuth();
+      return null;
+    })
+    .finally(() => (refreshing = null));
+  return refreshing;
 }
 
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiError>) => {
     const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
-    if (error.response?.status === 401 && original && !original._retry) {
+    // Las rutas de sesión responden 401 por sí mismas (clave equivocada, sesión vencida): no se reintentan.
+    const isAuthRoute = original?.url?.startsWith("/auth/") ?? false;
+    if (error.response?.status === 401 && original && !original._retry && !isAuthRoute) {
       original._retry = true;
-      refreshing ??= refreshToken().finally(() => (refreshing = null));
-      const token = await refreshing;
+      const token = (await refreshSession())?.accessToken;
       if (token) {
         original.headers.Authorization = `Bearer ${token}`;
         return apiClient(original);

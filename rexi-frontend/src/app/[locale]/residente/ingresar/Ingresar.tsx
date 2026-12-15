@@ -10,15 +10,25 @@ import { Checkbox } from "@/components/ui/Choice";
 import { Field } from "@/components/ui/Field";
 import { Panel } from "@/app/_wireframes/Shell";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { authService } from "@/modules/auth/services/authService";
+import { useAuthStore } from "@/store/authStore";
+import { HOME_BY_ROLE } from "@/types/permissions";
+import type { ApiError } from "@/types/api";
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MINIMO = 8;
 /** Supuesto: el enlace para recuperar la contraseña dura 1 hora (el de activación dura 7 días). */
 const VIGENCIA_ENLACE = "1 hora";
 
-/** Iniciar sesión y recuperar la contraseña (C0). */
-export function Ingresar({ escenario }: { escenario: string }) {
+/**
+ * Iniciar sesión y recuperar la contraseña (C0, E06 › CU-1.06.05).
+ * Con `NEXT_PUBLIC_API_URL` habla con la API; sin ella, simula como en el prototipo.
+ * `correo` y `token` llegan en el enlace del correo de recuperación.
+ */
+export function Ingresar({ escenario, correo: correoEnlace, token }: { escenario: string; correo?: string; token?: string }) {
   const router = useRouter();
+  const setAuth = useAuthStore((st) => st.setAuth);
   type Modo = "ingresar" | "recuperar" | "enviado" | "nueva" | "vencido" | "lista";
   const inicial: Record<string, Modo> = { recuperar: "recuperar", nueva: "nueva", "enlace-vencido": "vencido" };
   const [modo, setModo] = useState<Modo>(inicial[escenario] ?? "ingresar");
@@ -28,6 +38,18 @@ export function Ingresar({ escenario }: { escenario: string }) {
   const [err, setErr] = useState<{ correo?: string; clave?: string }>({});
   const [enviando, setEnviando] = useState(false);
   const [noCoinciden, setNoCoinciden] = useState(escenario === "error");
+  /** Error de la API que no es «no coinciden»: bloqueo por intentos o falla del servidor. */
+  const [errorApi, setErrorApi] = useState<string | null>(null);
+  const [sinRed, setSinRed] = useState(false);
+
+  /** Status 0 = no hubo respuesta: sin conexión (E4). */
+  function fallo(e: unknown, alNoCoincidir?: () => void) {
+    const { status, title } = e as ApiError;
+    setEnviando(false);
+    if (status === 0) return setSinRed(true);
+    if (status === 401 && alNoCoincidir && title.startsWith("El correo o la contraseña")) return alNoCoincidir();
+    setErrorApi(title);
+  }
 
   function ingresar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,7 +64,16 @@ export function Ingresar({ escenario }: { escenario: string }) {
     const primero = next.correo ? "correo" : next.clave ? "clave" : null;
     if (primero) return (e.currentTarget.elements.namedItem(primero) as HTMLElement | null)?.focus();
     setEnviando(true);
-    setTimeout(() => router.push("/residente/inicio"), 800);
+    setErrorApi(null);
+    setSinRed(false);
+    if (USE_DEMO_DATA) return void setTimeout(() => router.push("/residente/inicio"), 800);
+    authService
+      .login(correo, clave)
+      .then((sesion) => {
+        setAuth(sesion.user, sesion.accessToken);
+        router.push(HOME_BY_ROLE[sesion.user.role]);
+      })
+      .catch((e) => fallo(e, () => setNoCoinciden(true)));
   }
 
   function recuperar(e: FormEvent<HTMLFormElement>) {
@@ -52,10 +83,13 @@ export function Ingresar({ escenario }: { escenario: string }) {
     setErr({ correo: error });
     if (error) return (e.currentTarget.elements.namedItem("correo") as HTMLElement | null)?.focus();
     setEnviando(true);
-    setTimeout(() => {
+    const listo = () => {
       setEnviando(false);
       setModo("enviado");
-    }, 800);
+    };
+    if (USE_DEMO_DATA) return void setTimeout(listo, 800);
+    // La API responde igual exista o no el correo.
+    authService.forgotPassword(correo).then(listo).catch((e) => fallo(e));
   }
 
   function crearNueva(e: FormEvent<HTMLFormElement>) {
@@ -68,10 +102,16 @@ export function Ingresar({ escenario }: { escenario: string }) {
     setErrNueva(next);
     if (next.clave || next.repetir) return (e.currentTarget.elements.namedItem(next.clave ? "clave" : "repetir") as HTMLElement | null)?.focus();
     setEnviando(true);
-    setTimeout(() => {
+    const listo = () => {
       setEnviando(false);
       setModo("lista");
-    }, 800);
+    };
+    if (USE_DEMO_DATA) return void setTimeout(listo, 800);
+    if (!correoEnlace || !token) return setModo("vencido");
+    authService
+      .resetPassword(correoEnlace, token, clave)
+      .then(listo)
+      .catch((e: ApiError) => (e.status === 422 && !e.errors ? (setEnviando(false), setModo("vencido")) : fallo(e)));
   }
 
   const volver = (
@@ -101,6 +141,7 @@ export function Ingresar({ escenario }: { escenario: string }) {
   if (modo === "nueva")
     return (
       <form noValidate onSubmit={crearNueva} className="flex flex-col gap-6">
+        {errorApi && <Banner tone="error">{errorApi}</Banner>}
         <Panel>
           <Field label="Contraseña nueva" name="clave" type={ver ? "text" : "password"} autoComplete="new-password" help={`Al menos ${MINIMO} caracteres`} error={errNueva.clave} required />
           <Field label="Repite la contraseña" name="repetir" type={ver ? "text" : "password"} autoComplete="new-password" error={errNueva.repetir} required />
@@ -139,6 +180,7 @@ export function Ingresar({ escenario }: { escenario: string }) {
   if (modo === "recuperar")
     return (
       <form noValidate onSubmit={recuperar} className="flex flex-col gap-6">
+        {errorApi && <Banner tone="error">{errorApi}</Banner>}
         <Panel title="Recuperar la contraseña">
           <p className="type-body text-text-secondary">Te enviamos un enlace para crear una nueva.</p>
           <Field label="Correo" name="correo" type="email" inputMode="email" autoComplete="email" error={err.correo} required />
@@ -155,14 +197,15 @@ export function Ingresar({ escenario }: { escenario: string }) {
   return (
     <form noValidate onSubmit={ingresar} className="flex flex-col gap-6">
       {/* E4: sin conexión no se puede ingresar; el formulario se ve, pero no se envía. */}
-      {offline && (
+      {(offline || sinRed) && (
         <Banner tone="warning">
           <span className="font-semibold">Sin conexión.</span> Para ingresar necesitas internet.
         </Banner>
       )}
       {noCoinciden && <Banner tone="error">El correo o la contraseña no coinciden. Revísalos o recupera tu contraseña.</Banner>}
+      {errorApi && <Banner tone="error">{errorApi}</Banner>}
       <Panel>
-        <Field label="Correo" name="correo" type="email" inputMode="email" autoComplete="email" error={err.correo} onChange={() => setNoCoinciden(false)} required />
+        <Field label="Correo" name="correo" type="email" inputMode="email" autoComplete="email" error={err.correo} onChange={() => (setNoCoinciden(false), setErrorApi(null))} required />
         <Field label="Contraseña" name="clave" type={ver ? "text" : "password"} autoComplete="current-password" error={err.clave} onChange={() => setNoCoinciden(false)} required />
         <Checkbox label="Mostrar la contraseña" checked={ver} onChange={(e) => setVer(e.target.checked)} />
       </Panel>
