@@ -17,6 +17,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
 {
     public const string IdentitySchema = "identity";
     public const string ResidentialSchema = "residential";
+    public const string FinanceSchema = "finance";
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Complex> Complexes => Set<Complex>();
@@ -24,6 +25,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Tower> Towers => Set<Tower>();
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<StructureImport> StructureImports => Set<StructureImport>();
+    public DbSet<Rexi.Domain.Finance.Fee> Fees => Set<Rexi.Domain.Finance.Fee>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -108,6 +110,23 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(u => u.ParkingSlots).HasMethod("gin");
             b.HasOne<Tower>().WithMany().HasForeignKey(u => u.TowerId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Complex>().WithMany().HasForeignKey(u => u.ComplexId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Rexi.Domain.Finance.Fee>(b =>
+        {
+            b.ToTable("fees", FinanceSchema);
+            b.HasKey(f => f.Id);
+            b.Property(f => f.Period).HasMaxLength(7).IsRequired();
+            b.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(f => f.AdjustmentReason).HasMaxLength(200);
+            foreach (var money in new[] { "BaseAmount", "ParkingAmount", "StorageAmount", "ExtraordinaryAmount", "LateInterest", "CreditApplied", "CalculatedTotal", "Total" })
+                b.Property<decimal>(money).HasPrecision(14, 0);
+            b.HasOne<Unit>().WithMany().HasForeignKey(f => f.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Complex>().WithMany().HasForeignKey(f => f.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(f => new { f.ComplexId, f.Period, f.Status });
+            // Una cuota vigente por unidad y mes: dos «Generar» a la vez no duplican. Las anuladas quedan en el historial.
+            b.HasIndex(f => new { f.UnitId, f.Period }).IsUnique().HasFilter("status <> 'Voided'");
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
         });
 
         builder.Entity<StructureImport>(b =>

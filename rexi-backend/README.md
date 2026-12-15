@@ -89,3 +89,17 @@ Solo la administradora del conjunto (o la plataforma). Un conjunto ajeno respond
 - Re-importar actualiza por torre y número; nunca duplica ni borra. Una columna que no viene en el archivo no cambia lo guardado.
 - Un archivo sin una columna obligatoria responde 422 con `code: "archivo-ilegible"` y `missingColumn`.
 - Límites (*Dato pendiente* de ingeniería): 5 MB y 5.000 filas (`Import:MaxRows`).
+
+## Generar cuotas (E02 › CU-1.02.01 a .04)
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/v1/complexes/{id}/fees/requirements` | Qué falta para generar: `{ ready, reasons[] }`, cada motivo con `fix` (estructura, datos-del-conjunto, importar) |
+| GET | `/api/v1/complexes/{id}/fees/preview?period=2027-01&dueDate=` | Vista previa: solo las unidades que aún no tienen cuota ese mes. 409 `requisitos-pendientes` si está bloqueado |
+| POST | `/api/v1/complexes/{id}/fees/generate` | Genera el borrador `{ period, dueDate?, adjustments[] }`. Repetirla no duplica |
+| POST | `/api/v1/complexes/{id}/fees/{period}/void-draft` | Anula el borrador del mes (no lo borra) |
+| GET | `/api/v1/complexes/{id}/fees?period=2027-01` | Cuotas del mes |
+
+- Por coeficiente: (unidad + parqueadero + depósito) × presupuesto anual ÷ 12, redondeado al peso. Cuota fija: el mismo valor para todas.
+- Ajuste a mano: `{ unitId, total, reason }`. La cuota guarda el calculado, el total ajustado y el motivo.
+- Extraordinaria, interés de mora y saldo a favor van en 0 hasta sus PR (las columnas ya existen).
+- Una cuota vigente por unidad y mes (índice único que excluye las anuladas).
