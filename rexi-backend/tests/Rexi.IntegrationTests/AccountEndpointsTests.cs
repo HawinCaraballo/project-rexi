@@ -121,4 +121,74 @@ public class AccountEndpointsTests(RexiApiFactory factory)
         var wrongType = await owner.PostAsync("/api/v1/me/account/receipts", Receipt("c.exe", "1000", "2026-04-10"));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, wrongType.StatusCode);
     }
+
+    /// <summary>Genera y envía las cuotas del mes en el conjunto de ejemplo; devuelve su id.</summary>
+    private static async Task<string> SendPeriod(HttpClient admin, string period)
+    {
+        var complexes = await admin.GetFromJsonAsync<JsonElement>("/api/v1/complexes");
+        var id = complexes.EnumerateArray().First(c => c.GetProperty("name").GetString()!.Contains("Mirador")).GetProperty("id").GetString()!;
+        (await admin.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period })).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/v1/complexes/{id}/fees/{period}/send", null)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 50; i++)
+        {
+            var p = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees/{period}/dispatch");
+            if (p.GetProperty("status").GetString() == "completed") break;
+            await Task.Delay(100);
+        }
+        return id;
+    }
+
+    [Fact]
+    public async Task La_administradora_revisa_valida_deshace_y_rechaza_el_comprobante()
+    {
+        // CU-1.02.08-01 a -05.
+        var admin = await As("admin@ejemplo.test");
+        var id = await SendPeriod(admin, "2026-03");
+        var owner = await As("propietario@ejemplo.test");
+        var account = await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/account");
+        var march = account.GetProperty("fees").EnumerateArray().First(f => f.GetProperty("period").GetString() == "2026-03");
+        var amount = march.GetProperty("pending").GetDecimal();
+        (await owner.PostAsync("/api/v1/me/account/receipts",
+            Receipt("marzo.pdf", amount.ToString(System.Globalization.CultureInfo.InvariantCulture), "2026-03-05", march.GetProperty("id").GetString()))).EnsureSuccessStatusCode();
+
+        var list = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/receipts");
+        var row = list.EnumerateArray().Last(r => r.GetProperty("periods").EnumerateArray().Any(p => p.GetString() == "2026-03"));
+        var pid = row.GetProperty("id").GetString();
+        Assert.Equal("103", row.GetProperty("number").GetString());
+        Assert.Equal(0, row.GetProperty("daysWaiting").GetInt32());
+        Assert.True(row.GetProperty("hasFile").GetBoolean());
+        Assert.Equal(new byte[] { 0x25, 0x50, 0x44, 0x46 }, await admin.GetByteArrayAsync($"/api/v1/complexes/{id}/receipts/{pid}/file"));
+
+        // En espera: sigue en la lista con su marca.
+        var held = await (await admin.PostAsync($"/api/v1/complexes/{id}/receipts/{pid}/hold", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(held.GetProperty("onHoldForBank").GetBoolean());
+
+        // Validar: sale de la lista y la cuota queda pagada.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/v1/complexes/{id}/receipts/{pid}/validate", null)).StatusCode);
+        var paid = await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/account");
+        Assert.True(paid.GetProperty("balanceDue").GetDecimal() <= account.GetProperty("balanceDue").GetDecimal() - amount);
+
+        // Deshacer: vuelve a la lista.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/v1/complexes/{id}/receipts/{pid}/undo", null)).StatusCode);
+        Assert.Contains((await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/receipts")).EnumerateArray(), r => r.GetProperty("id").GetString() == pid);
+
+        // Rechazar sin motivo no se acepta; con motivo, el residente lo ve.
+        var noReason = await admin.PostAsJsonAsync($"/api/v1/complexes/{id}/receipts/{pid}/reject", new { reason = " " });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, noReason.StatusCode);
+        Assert.Contains("Escribe el motivo; el residente lo verá", await noReason.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await admin.PostAsJsonAsync($"/api/v1/complexes/{id}/receipts/{pid}/reject", new { reason = "El monto no coincide con lo recibido en la cuenta" })).StatusCode);
+        var rejected = await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/account");
+        Assert.Equal("El monto no coincide con lo recibido en la cuenta", rejected.GetProperty("lastRejected").GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task El_residente_no_ve_los_comprobantes_del_conjunto()
+    {
+        var admin = await As("admin@ejemplo.test");
+        var complexes = await admin.GetFromJsonAsync<JsonElement>("/api/v1/complexes");
+        var id = complexes.EnumerateArray().First().GetProperty("id").GetString();
+        var owner = await As("propietario@ejemplo.test");
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync($"/api/v1/complexes/{id}/receipts")).StatusCode);
+    }
 }

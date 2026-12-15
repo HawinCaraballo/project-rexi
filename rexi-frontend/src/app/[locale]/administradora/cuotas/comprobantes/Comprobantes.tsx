@@ -18,6 +18,8 @@ import { useSalida } from "@/components/ui/Movimiento";
 import { formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { atrasado, diasSinValidar, muchosComprobantes } from "./datos";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { ComprobantesApi } from "./ComprobantesApi";
 
 const nombre = (id?: string) => residentes.find((r) => r.id === id)?.nombre ?? "Sin nombre";
 const periodos = (p: Pago) => p.cuotaIds.map((id) => nombrePeriodo(cuotas.find((c) => c.id === id)!.periodo)).join(", ");
@@ -45,7 +47,12 @@ const columnas = (banco: Set<string>): Column<Pago>[] => [
   { key: "antiguedad", header: "Sin validar", numeric: true, render: (p) => (atrasado(p) ? <span className="font-medium text-danger">{dias(diasSinValidar(p))}</span> : dias(diasSinValidar(p))) },
 ];
 
-export function Comprobantes({ estado }: { estado: string }) {
+/** Con API, los comprobantes en validación del conjunto activo; sin ella, la demo con sus estados. */
+export function Comprobantes(props: { estado: string }) {
+  return USE_DEMO_DATA ? <ComprobantesDemo {...props} /> : <ComprobantesApi />;
+}
+
+function ComprobantesDemo({ estado }: { estado: string }) {
   // Almacén de la demo: los comprobantes salen de `pagos`; validar o rechazar escribe ahí y lo ven el residente y el estado de cuenta.
   // En «Sin datos» la lista queda vacía.
   const demo = useDemo();

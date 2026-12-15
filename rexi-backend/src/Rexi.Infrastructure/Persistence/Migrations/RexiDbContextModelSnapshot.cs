@@ -302,6 +302,15 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid[]")
                         .HasColumnName("fee_ids");
 
+                    b.Property<string>("Method")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("method");
+
+                    b.Property<bool>("OnHoldForBank")
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_hold_for_bank");
+
                     b.Property<string>("Origin")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -327,6 +336,11 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("receipt_key");
 
+                    b.Property<string>("Reference")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("reference");
+
                     b.Property<string>("RejectionReason")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -341,6 +355,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ReportedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("reported_by_user_id");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
 
                     b.Property<string>("Status")
                         .IsRequired()

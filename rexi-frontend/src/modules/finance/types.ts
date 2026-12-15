@@ -130,3 +130,24 @@ export interface SubmitReceiptInput {
 
 /** Código del 409 cuando faltan requisitos; trae `reasons` como extensión del ProblemDetails. */
 export const FEES_BLOCKED = "requisitos-pendientes";
+
+/** A5 Comprobantes por validar (CU-1.02.08). Espejo de rexi-backend › Finance/ReceiptReview.cs. */
+export type PaymentMethod = "consignment" | "transfer" | "cash";
+
+export interface ValidatingReceipt {
+  id: string;
+  unitId: string;
+  towerName: string;
+  number: string;
+  reportedByName: string;
+  /** yyyy-MM de las cuotas que paga. */
+  periods: string[];
+  paidOn: string;
+  amount: number;
+  method: PaymentMethod | null;
+  reference: string | null;
+  daysWaiting: number;
+  onHoldForBank: boolean;
+  duplicateReference: boolean;
+  hasFile: boolean;
+}
