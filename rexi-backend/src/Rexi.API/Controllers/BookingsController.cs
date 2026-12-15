@@ -95,3 +95,42 @@ public sealed class ComplexBookingZonesController(ISender mediator) : Controller
 
     private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
 }
+
+public sealed record BookingReasonRequest(string? Reason);
+
+/// <summary>A6 Reservas de la administradora: por aprobar, calendario y decisiones (E07 › CU-1.07.11 y .12).</summary>
+[ApiController]
+[Route("api/v1/complexes/{complexId:guid}/bookings")]
+[Authorize(Policy = Policies.ManageComplex)]
+public sealed class ComplexBookingsController(ISender mediator) : ControllerBase
+{
+    [HttpGet("pending")]
+    public async Task<ActionResult<IReadOnlyList<BookingDto>>> Pending(Guid complexId, CancellationToken ct) =>
+        Reply(await mediator.Send(new GetPendingBookingsQuery(complexId), ct));
+
+    /// <summary>Reservas activas del mes (<c>month</c> como 2026-12), de todas las zonas o de una.</summary>
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<BookingDto>>> Calendar(Guid complexId, [FromQuery] string? month, [FromQuery] Guid? zoneId, CancellationToken ct) =>
+        Reply(await mediator.Send(new GetBookingCalendarQuery(complexId, month, zoneId), ct));
+
+    [HttpPost("{id:guid}/approve")]
+    public async Task<IActionResult> Approve(Guid complexId, Guid id, CancellationToken ct) =>
+        Done(await mediator.Send(new ApproveBookingCommand(complexId, id), ct));
+
+    [HttpPost("{id:guid}/reject")]
+    public async Task<IActionResult> Reject(Guid complexId, Guid id, BookingReasonRequest body, CancellationToken ct) =>
+        Done(await mediator.Send(new RejectBookingCommand(complexId, id, body.Reason), ct));
+
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<IActionResult> Cancel(Guid complexId, Guid id, BookingReasonRequest body, CancellationToken ct) =>
+        Done(await mediator.Send(new CancelBookingByAdminCommand(complexId, id, body.Reason), ct));
+
+    /// <summary>Deshace aprobar, rechazar o cancelar en los 15 s siguientes.</summary>
+    [HttpPost("{id:guid}/undo")]
+    public async Task<IActionResult> Undo(Guid complexId, Guid id, CancellationToken ct) =>
+        Done(await mediator.Send(new UndoBookingDecisionCommand(complexId, id), ct));
+
+    private IActionResult Done(Result result) => result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+
+    private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+}

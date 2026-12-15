@@ -17,6 +17,15 @@ public interface IBookingRepository
     /// <summary>Reservas activas (confirmadas o pendientes) de la zona en el rango de días.</summary>
     Task<IReadOnlyList<Booking>> ActiveAsync(Guid zoneId, DateOnly from, DateOnly to, CancellationToken ct);
     Task<IReadOnlyList<Booking>> OfUnitAsync(Guid unitId, CancellationToken ct);
+
+    /// <summary>Pendientes del conjunto desde el día dado.</summary>
+    Task<IReadOnlyList<Booking>> PendingAsync(Guid complexId, DateOnly from, CancellationToken ct);
+
+    /// <summary>Reservas activas del conjunto en el rango; con zona, solo las de esa zona.</summary>
+    Task<IReadOnlyList<Booking>> ActiveInComplexAsync(Guid complexId, Guid? zoneId, DateOnly from, DateOnly to, CancellationToken ct);
+
+    /// <summary>Pendientes de todos los conjuntos que empiezan hasta el día dado (para la cancelación automática).</summary>
+    Task<IReadOnlyList<Booking>> PendingUntilAsync(DateOnly to, CancellationToken ct);
     Task<Booking?> GetAsync(Guid id, CancellationToken ct);
     void Add(Booking booking);
 
@@ -31,6 +40,8 @@ public interface IBookingNotifier
     Task RequestedAsync(Booking booking, string zone, CancellationToken ct);
     /// <summary>Al residente: su reserva se canceló por un bloqueo de fechas, con el motivo.</summary>
     Task CancelledByClosureAsync(Booking booking, string zone, string reason, CancellationToken ct);
+    /// <summary>Al residente: la administración aprobó, rechazó o canceló su reserva, o se canceló sola; con el motivo.</summary>
+    Task DecidedAsync(Booking booking, string zone, CancellationToken ct);
 }
 
 /// <summary>
@@ -98,6 +109,8 @@ public static class BookingErrors
     public static readonly Error ClosureNotFound = new(ErrorKind.NotFound, "Este bloqueo ya no existe. Actualiza la lista.");
     public static readonly Error NotActive = new(ErrorKind.Conflict, "Esta reserva ya no está activa. Actualiza la lista.");
     public static readonly Error CannotRestore = new(ErrorKind.Conflict, "Ya pasó el tiempo para deshacer.");
+    public static readonly Error NotPending = new(ErrorKind.Conflict, "Esta reserva ya no está por aprobar. Actualiza la lista.");
+    public static readonly Error Started = new(ErrorKind.Conflict, "Esta reserva ya empezó. Actualiza la lista.");
 
     public const string Taken = "Alguien reservó ese bloque justo antes que tú. Elige otro.";
 

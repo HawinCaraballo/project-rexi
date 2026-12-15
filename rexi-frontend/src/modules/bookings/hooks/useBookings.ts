@@ -91,3 +91,46 @@ export function useRemoveClosure(complexId: string | null) {
     onSettled: refresh,
   });
 }
+
+export function usePendingBookings(complexId: string | null) {
+  return useQuery({
+    queryKey: [...clave, "admin", complexId, "pending"],
+    queryFn: () => bookingService.pending(complexId!),
+    enabled: Boolean(complexId),
+  });
+}
+
+export function useBookingCalendar(
+  complexId: string | null,
+  month: string,
+  zoneId: string | null,
+) {
+  return useQuery({
+    queryKey: [...clave, "admin", complexId, "calendar", month, zoneId],
+    queryFn: () => bookingService.calendar(complexId!, month, zoneId),
+    enabled: Boolean(complexId),
+  });
+}
+
+export type BookingDecision = { id: string } & (
+  | { kind: "approve" }
+  | { kind: "reject"; reason: string }
+  | { kind: "cancel"; reason: string }
+  | { kind: "undo" }
+);
+
+/** Aprobar, rechazar, cancelar o deshacer. No refresca sola: la pantalla refresca al terminar la salida de la fila. */
+export function useDecideBooking(complexId: string | null) {
+  return useMutation({
+    mutationFn: (d: BookingDecision) =>
+      d.kind === "approve"
+        ? bookingService.approve(complexId!, d.id)
+        : d.kind === "reject"
+          ? bookingService.reject(complexId!, d.id, d.reason)
+          : d.kind === "cancel"
+            ? bookingService.cancelByAdmin(complexId!, d.id, d.reason)
+            : bookingService.undo(complexId!, d.id),
+  });
+}
+
+export const useRefreshBookings = useRefresh;

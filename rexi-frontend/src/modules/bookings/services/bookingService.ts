@@ -53,4 +53,31 @@ export const bookingService = {
     apiClient
       .post(`/complexes/${complexId}/booking-zones/closures/${id}/restore`)
       .then(() => undefined),
+
+  pending: (complexId: string) =>
+    apiClient
+      .get<Booking[]>(`/complexes/${complexId}/bookings/pending`)
+      .then((r) => r.data),
+  calendar: (complexId: string, month: string, zoneId: string | null) =>
+    apiClient
+      .get<Booking[]>(`/complexes/${complexId}/bookings`, {
+        params: { month, ...(zoneId && { zoneId }) },
+      })
+      .then((r) => r.data),
+  approve: (complexId: string, id: string) =>
+    apiClient
+      .post(`/complexes/${complexId}/bookings/${id}/approve`)
+      .then(() => undefined),
+  reject: (complexId: string, id: string, reason: string) =>
+    apiClient
+      .post(`/complexes/${complexId}/bookings/${id}/reject`, { reason })
+      .then(() => undefined),
+  cancelByAdmin: (complexId: string, id: string, reason: string) =>
+    apiClient
+      .post(`/complexes/${complexId}/bookings/${id}/cancel`, { reason })
+      .then(() => undefined),
+  undo: (complexId: string, id: string) =>
+    apiClient
+      .post(`/complexes/${complexId}/bookings/${id}/undo`)
+      .then(() => undefined),
 };

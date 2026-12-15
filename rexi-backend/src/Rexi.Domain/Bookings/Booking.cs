@@ -77,5 +77,11 @@ public sealed class Booking
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset? ClosedAt { get; set; }
 
+    /// <summary>Estado antes de la última decisión de la administración (aprobar, rechazar o cancelar), para «Deshacer».</summary>
+    public BookingStatus? PreviousStatus { get; set; }
+
+    /// <summary>Cuándo decidió la administración; «Deshacer» vale 15 s desde aquí.</summary>
+    public DateTimeOffset? DecidedAt { get; set; }
+
     public bool Active => Status is BookingStatus.Confirmed or BookingStatus.Pending;
 }

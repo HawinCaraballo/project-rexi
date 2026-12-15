@@ -190,6 +190,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date");
 
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
                     b.Property<int>("EndHour")
                         .HasColumnType("integer")
                         .HasColumnName("end_hour");
@@ -207,9 +211,14 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("people");
 
+                    b.Property<string>("PreviousStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("previous_status");
+
                     b.Property<string>("Reason")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
                         .HasColumnName("reason");
 
                     b.Property<string>("Status")
@@ -228,6 +237,9 @@ namespace Rexi.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_bookings");
+
+                    b.HasIndex("Status", "Date")
+                        .HasDatabaseName("ix_bookings_status_date");
 
                     b.HasIndex("UnitId", "Date")
                         .HasDatabaseName("ix_bookings_unit_id_date");

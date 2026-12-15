@@ -307,7 +307,10 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             b.Property(x => x.BookedByName).HasMaxLength(120);
             b.Property(x => x.Note).HasMaxLength(300);
-            b.Property(x => x.Reason).HasMaxLength(200);
+            // El motivo de la administración (hasta 300) va con «Cancelada por la administración: » delante.
+            b.Property(x => x.Reason).HasMaxLength(400);
+            b.Property(x => x.PreviousStatus).HasConversion<string>().HasMaxLength(20);
+            b.HasIndex(x => new { x.Status, x.Date });
             b.HasOne<Rexi.Domain.Bookings.BookingZone>().WithMany().HasForeignKey(x => x.ZoneId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Unit>().WithMany().HasForeignKey(x => x.UnitId).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(x => new { x.UnitId, x.Date });
