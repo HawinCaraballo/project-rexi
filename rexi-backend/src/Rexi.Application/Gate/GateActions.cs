@@ -65,8 +65,8 @@ public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser u
         return Result.Success(e.ToDto());
     }
 
-    internal static GateEvent Event(GateContext ctx, GateEventKind kind, string who, Guid? unitId, string unit, string? note, Guid? visitId = null, Guid? vehicleId = null) =>
-        new() { ComplexId = ctx.ComplexId, Kind = kind, Who = who, UnitId = unitId, UnitLabel = unit, Note = note, VisitId = visitId, VehicleId = vehicleId, GuardUserId = ctx.GuardId, At = ctx.Now };
+    internal static GateEvent Event(GateContext ctx, GateEventKind kind, string who, Guid? unitId, string unit, string? note, Guid? visitId = null, Guid? vehicleId = null, Guid? correctsId = null) =>
+        new() { CorrectsId = correctsId, ComplexId = ctx.ComplexId, Kind = kind, Who = who, UnitId = unitId, UnitLabel = unit, Note = note, VisitId = visitId, VehicleId = vehicleId, GuardUserId = ctx.GuardId, At = ctx.Now };
 }
 
 /// <summary>CU-1.05.07: la unidad no autorizó o no contestó, o el resultado fue «No autorizado». Queda en la bitácora.</summary>
@@ -172,7 +172,8 @@ public sealed class UndoGateEventHandler(IGateRepository repo, ICurrentUser user
         if (ctx.Load() is { } error) return Result.Failure(error);
         var e = await repo.GetEventAsync(r.Id, ct);
         if (e is null || e.ComplexId != ctx.ComplexId || e.GuardUserId != ctx.GuardId) return Result.Failure(GateErrors.NotFound);
-        if (e.UndoneAt is not null || ctx.Now - e.At > Window) return Result.Failure(GateErrors.CannotUndo);
+        // Una corrección no se deshace: se corrige el registro original con otra (como en el prototipo, su aviso no ofrece «Deshacer»).
+        if (e.UndoneAt is not null || e.Kind == GateEventKind.Correction || ctx.Now - e.At > Window) return Result.Failure(GateErrors.CannotUndo);
         e.UndoneAt = ctx.Now;
         if (e.VisitId is { } visitId && await repo.GetVisitAsync(visitId, ct) is { } v)
         {
@@ -183,22 +184,27 @@ public sealed class UndoGateEventHandler(IGateRepository repo, ICurrentUser user
                 v.ExitedAt = ctx.Now;
                 v.UsesVisitorParking = false;
             }
-            else
-            {
-                // Entrada y salida salen de los registros que quedan.
-                var moves = (await repo.VisitMovesAsync(v.Id, ct)).Where(x => x.Id != e.Id).OrderBy(x => x.At).ToList();
-                var lastIn = moves.LastOrDefault(x => x.Kind == GateEventKind.Entry);
-                var lastOut = moves.LastOrDefault(x => x.Kind == GateEventKind.Exit && (lastIn is null || x.At >= lastIn.At));
-                var wasInside = v.IsInside;
-                v.EnteredAt = lastIn?.At;
-                v.ExitedAt = lastIn is null ? null : lastOut?.At;
-                // Volver a entrar recupera el cupo que ocupaba; no tener entrada lo libera.
-                if (!v.IsInside) v.UsesVisitorParking = false;
-                else if (!wasInside) v.UsesVisitorParking = v.Plate is not null && !await repo.IsUnitVehicleAsync(v.UnitId, v.Plate, ct);
-            }
+            else await GateMoves.RecomputeAsync(repo, v, e.Id, ct);
             v.UpdatedAt = ctx.Now;
         }
         await repo.SaveChangesAsync(ct);
         return Result.Success();
+    }
+}
+
+internal static class GateMoves
+{
+    /// <summary>Entrada y salida de la visita según los registros que siguen contando (sin el excluido, deshecho o anulado).</summary>
+    public static async Task RecomputeAsync(IGateRepository repo, Visit v, Guid excluded, CancellationToken ct)
+    {
+        var moves = (await repo.VisitMovesAsync(v.Id, ct)).Where(x => x.Id != excluded).OrderBy(x => x.At).ToList();
+        var lastIn = moves.LastOrDefault(x => x.Kind == GateEventKind.Entry);
+        var lastOut = moves.LastOrDefault(x => x.Kind == GateEventKind.Exit && (lastIn is null || x.At >= lastIn.At));
+        var wasInside = v.IsInside;
+        v.EnteredAt = lastIn?.At;
+        v.ExitedAt = lastIn is null ? null : lastOut?.At;
+        // Volver a estar adentro recupera el cupo; no estarlo lo libera.
+        if (!v.IsInside) v.UsesVisitorParking = false;
+        else if (!wasInside) v.UsesVisitorParking = v.Plate is not null && !await repo.IsUnitVehicleAsync(v.UnitId, v.Plate, ct);
     }
 }

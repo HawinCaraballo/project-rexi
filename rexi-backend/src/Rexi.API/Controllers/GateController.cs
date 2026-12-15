@@ -59,6 +59,20 @@ public sealed class GateController(ISender sender) : ControllerBase
     public async Task<ActionResult<GateEventDto>> Quick(QuickRequest body, CancellationToken ct) =>
         Reply(await sender.Send(new QuickGateVisitCommand(body.UnitId, body.VisitorName, body.Plate, body.DurationHours), ct));
 
+    /// <summary>B2 «En el conjunto»: visitas adentro.</summary>
+    [HttpGet("inside")]
+    public async Task<ActionResult<IReadOnlyList<GateInsideDto>>> Inside(CancellationToken ct) => Reply(await sender.Send(new GetGateInsideQuery(), ct));
+
+    /// <summary>Hora como «HH:mm».</summary>
+    public sealed record CorrectionRequest(Guid? EventId, GateCorrectionKind Kind, string? Time, string? Reason);
+
+    /// <summary>Corregir una entrada o salida con un registro nuevo; el original no se borra.</summary>
+    [HttpPost("corrections")]
+    public async Task<ActionResult<GateEventDto>> Correct(CorrectionRequest body, CancellationToken ct) =>
+        Reply(await sender.Send(new CorrectGateEventCommand(body.EventId, body.Kind,
+            TimeOnly.TryParseExact(body.Time, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t) ? t : null,
+            body.Reason), ct));
+
     /// <summary>«Deshacer» del aviso, en los segundos siguientes y solo quien lo registró.</summary>
     [HttpPost("events/{id:guid}/undo")]
     public async Task<IActionResult> Undo(Guid id, CancellationToken ct)

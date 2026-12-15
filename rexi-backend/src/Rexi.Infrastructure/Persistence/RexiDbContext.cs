@@ -184,7 +184,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(20);
             b.Property(e => e.Who).HasMaxLength(120).IsRequired();
             b.Property(e => e.UnitLabel).HasMaxLength(40).IsRequired();
-            b.Property(e => e.Note).HasMaxLength(200);
+            b.Property(e => e.Note).HasMaxLength(400);
             b.HasOne<Complex>().WithMany().HasForeignKey(e => e.ComplexId).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(e => new { e.ComplexId, e.At });
             b.HasIndex(e => e.VisitId);

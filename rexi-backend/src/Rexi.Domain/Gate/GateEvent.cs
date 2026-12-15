@@ -33,4 +33,8 @@ public sealed class GateEvent
     public Guid GuardUserId { get; init; }
     public DateTimeOffset At { get; init; }
     public DateTimeOffset? UndoneAt { get; set; }
+    /// <summary>Anulado por una corrección (CU-1.05.10): sigue en la bitácora, pero ya no cuenta para saber quién está adentro.</summary>
+    public Guid? VoidedBy { get; set; }
+    /// <summary>Corrección: el registro que corrige.</summary>
+    public Guid? CorrectsId { get; init; }
 }

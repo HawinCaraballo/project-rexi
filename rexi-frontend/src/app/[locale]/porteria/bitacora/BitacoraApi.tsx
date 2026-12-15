@@ -14,7 +14,7 @@ import { textoEvento, type Evento } from "./datos";
 
 const POR_PAGINA = 20;
 
-const aTipo: Record<GateEventKind, Evento["tipo"]> = {
+export const aTipo: Record<GateEventKind, Evento["tipo"]> = {
   entry: "entrada",
   exit: "salida",
   denied: "negada",

@@ -34,6 +34,7 @@ public interface IGateRepository
     Task<IReadOnlyList<GateEvent>> VisitMovesAsync(Guid visitId, CancellationToken ct);
     Task<GateEvent?> GetEventAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<GateEvent>> EventsAsync(Guid complexId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct);
+    Task<IReadOnlyList<Visit>> VisitsInsideAsync(Guid complexId, CancellationToken ct);
     void Add(GateEvent e);
     void Add(Visit v);
     Task SaveChangesAsync(CancellationToken ct);
@@ -85,7 +86,11 @@ public sealed record GateUnitDto(Guid Id, string Label, IReadOnlyList<GateReside
 
 public sealed record GateSummaryDto(int VisitorsInside, int ParkingUsed, int ParkingTotal);
 
-public sealed record GateEventDto(Guid Id, GateEventKind Kind, string Who, string Unit, string? Note, DateTimeOffset At);
+/// <summary>`Voided`: una corrección lo anuló (se sigue viendo en la bitácora, no se puede volver a corregir).</summary>
+public sealed record GateEventDto(Guid Id, GateEventKind Kind, string Who, string Unit, string? Note, DateTimeOffset At, bool Voided);
+
+/// <summary>B2 «En el conjunto»: visita adentro. `Until`: fin de la visita (la frecuente, al final de su franja de hoy).</summary>
+public sealed record GateInsideDto(Guid Id, string Name, string Unit, string? Plate, DateTimeOffset EnteredAt, DateTimeOffset? Until, bool Expired, bool UsesParking);
 
 public static class GateErrors
 {

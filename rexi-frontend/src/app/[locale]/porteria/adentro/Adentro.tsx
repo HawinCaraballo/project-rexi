@@ -12,6 +12,8 @@ import { Tag } from "@/components/ui/Status";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { duracion, horaCorta } from "@/lib/fechas";
 import { actualizarDemo, idDemo, useDemo } from "@/lib/demo/store";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { AdentroApi } from "./AdentroApi";
 
 type Fila = { visita: Visita; vencida: boolean };
 
@@ -46,6 +48,10 @@ const columnas = (enCola: Set<string>): Column<Fila>[] => [
 ];
 
 export function Adentro({ estado }: { estado: string }) {
+  return USE_DEMO_DATA ? <AdentroDemo estado={estado} /> : <AdentroApi />;
+}
+
+function AdentroDemo({ estado }: { estado: string }) {
   // Las visitas adentro salen del almacén de la demo: las entradas que registra Buscar aparecen aquí.
   const demo = useDemo();
   const filas = useMemo<Fila[]>(

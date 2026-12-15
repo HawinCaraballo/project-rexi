@@ -66,11 +66,11 @@ public sealed class GateRepository(RexiDbContext db) : IGateRepository
     }
 
     public Task<GateEventKind?> LastVehicleMoveAsync(Guid vehicleId, CancellationToken ct) =>
-        db.GateEvents.Where(e => e.VehicleId == vehicleId && e.UndoneAt == null && (e.Kind == GateEventKind.Resident || e.Kind == GateEventKind.Exit))
+        db.GateEvents.Where(e => e.VehicleId == vehicleId && e.UndoneAt == null && e.VoidedBy == null && (e.Kind == GateEventKind.Resident || e.Kind == GateEventKind.Exit))
             .OrderByDescending(e => e.At).Select(e => (GateEventKind?)e.Kind).FirstOrDefaultAsync(ct);
 
     public async Task<IReadOnlyList<GateEvent>> VisitMovesAsync(Guid visitId, CancellationToken ct) =>
-        await db.GateEvents.AsNoTracking().Where(e => e.VisitId == visitId && e.UndoneAt == null && (e.Kind == GateEventKind.Entry || e.Kind == GateEventKind.Exit)).ToListAsync(ct);
+        await db.GateEvents.AsNoTracking().Where(e => e.VisitId == visitId && e.UndoneAt == null && e.VoidedBy == null && (e.Kind == GateEventKind.Entry || e.Kind == GateEventKind.Exit)).ToListAsync(ct);
 
     public Task<GateEvent?> GetEventAsync(Guid id, CancellationToken ct) => db.GateEvents.FirstOrDefaultAsync(e => e.Id == id, ct);
 
@@ -78,6 +78,9 @@ public sealed class GateRepository(RexiDbContext db) : IGateRepository
         await db.GateEvents.AsNoTracking()
             .Where(e => e.ComplexId == complexId && e.UndoneAt == null && e.At >= from.ToUniversalTime() && e.At < to.ToUniversalTime())
             .OrderByDescending(e => e.At).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Visit>> VisitsInsideAsync(Guid complexId, CancellationToken ct) =>
+        await db.Visits.AsNoTracking().Where(v => v.ComplexId == complexId && v.EnteredAt != null && v.ExitedAt == null).OrderBy(v => v.EnteredAt).ToListAsync(ct);
 
     public void Add(GateEvent e) => db.GateEvents.Add(e);
 
