@@ -45,7 +45,7 @@ public static class FeeErrors
     public const string BlockedCode = "requisitos-pendientes";
 
     public static Error Blocked(IReadOnlyList<FeeRequirementDto> reasons) => new(
-        ErrorKind.Conflict, "Todavía no se pueden generar las cuotas.",
+        ErrorKind.Conflict, "Aún no se pueden generar cuotas",
         Extensions: new Dictionary<string, object?> { ["code"] = BlockedCode, ["reasons"] = reasons });
 
     public static readonly Error NoDraft = new(ErrorKind.NotFound, "No hay un borrador de cuotas para ese mes.");

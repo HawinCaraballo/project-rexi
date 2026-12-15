@@ -19,5 +19,5 @@ public static class ResidentialErrors
         $"Con este cambio los coeficientes sumarían {Percent(sum)}. Puedes guardar, pero no generar cuotas hasta que sumen 100 %.",
         Extensions: new Dictionary<string, object?> { ["code"] = UnbalancedCode, ["coefficientSum"] = sum });
 
-    public static string Percent(decimal value) => value.ToString("0.####", Es) + " %";
+    public static string Percent(decimal value) => value.ToString("0.00##", Es) + " %";
 }

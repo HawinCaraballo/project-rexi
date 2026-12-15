@@ -46,7 +46,58 @@ public class FeesEndpointsTests(RexiApiFactory factory)
 
         var preview = await c.GetAsync($"/api/v1/complexes/{id}/fees/preview?period=2027-01");
         Assert.Equal(HttpStatusCode.Conflict, preview.StatusCode);
-        Assert.Equal("requisitos-pendientes", (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+        var problem = await preview.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("requisitos-pendientes", problem.GetProperty("code").GetString());
+        Assert.Equal("Aún no se pueden generar cuotas", problem.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Coeficientes_descuadrados_dicen_donde_se_corrige()
+    {
+        // CU-1.02.01-01: la suma da 99,80 %. (Sin presupuesto no se puede crear el conjunto; ese motivo se prueba en FeeRequirementsTests.)
+        var c = await Admin();
+        var res = await c.PostAsJsonAsync("/api/v1/complexes", new
+        {
+            name = "Conjunto Bloqueado", nit = "900.000.098-1", address = "Calle 1 # 2-3", city = "Montería", feeMethod = "coefficient", annualBudget = 120_000_000,
+        });
+        var id = (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+        (await c.PostAsJsonAsync($"/api/v1/complexes/{id}/units", new { newTowerName = "Torre A", number = "101", coefficient = 99.8m, confirmUnbalanced = true }))
+            .EnsureSuccessStatusCode();
+
+        var req = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees/requirements");
+        var reasons = req.GetProperty("reasons").EnumerateArray().ToDictionary(r => r.GetProperty("code").GetString()!);
+        Assert.Equal("Los coeficientes suman 99,80 %. Deben quedar entre 99,99 % y 100,01 %.", reasons["coeficientes-descuadrados"].GetProperty("message").GetString());
+        Assert.Equal("estructura", reasons["coeficientes-descuadrados"].GetProperty("fix").GetString());
+        Assert.Single(reasons);
+        Assert.Equal(HttpStatusCode.Conflict, (await c.GetAsync($"/api/v1/complexes/{id}/fees/preview?period=2027-01")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Unidad_nueva_a_mitad_de_mes_y_cambio_de_cuota_no_tocan_lo_generado()
+    {
+        // CU-1.02.02-06 y CU-1.01.02-06, con cuota fija para no descuadrar coeficientes.
+        var c = await Admin();
+        var body = new { name = "Edificio Cuota Fija", nit = "900.000.097-1", address = "Calle 1 # 2-3", city = "Cereté", feeMethod = "fixed", fixedMonthlyFee = 560_000, paymentDeadlineDay = 10 };
+        var id = (await (await c.PostAsJsonAsync("/api/v1/complexes", body)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+        (await c.PostAsJsonAsync($"/api/v1/complexes/{id}/units", new { newTowerName = "Torre A", number = "101" })).EnsureSuccessStatusCode();
+        var gen = await (await c.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period = "2027-03" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, gen.GetProperty("created").GetInt32());
+        Assert.Equal("2027-03-10", gen.GetProperty("dueDate").GetString());
+
+        var towerId = (await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/structure")).GetProperty("towers")[0].GetProperty("id").GetString();
+        (await c.PostAsJsonAsync($"/api/v1/complexes/{id}/units", new { towerId, number = "102" })).EnsureSuccessStatusCode();
+        var preview = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees/preview?period=2027-03");
+        Assert.Equal(1, preview.GetProperty("alreadyGenerated").GetInt32());
+        Assert.Equal("102", preview.GetProperty("rows").EnumerateArray().Single().GetProperty("number").GetString());
+
+        // Cambia la cuota: lo ya generado conserva su valor y lo próximo usa el nuevo.
+        (await c.PutAsJsonAsync($"/api/v1/complexes/{id}", body with { fixedMonthlyFee = 600_000 })).EnsureSuccessStatusCode();
+        var marzo = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees?period=2027-03");
+        Assert.Equal(560_000m, marzo.EnumerateArray().Single().GetProperty("total").GetDecimal());
+        var restante = await (await c.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period = "2027-03" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, restante.GetProperty("created").GetInt32());
+        Assert.Equal(1, restante.GetProperty("skipped").GetInt32());
+        Assert.Equal(600_000m, restante.GetProperty("totalAmount").GetDecimal());
     }
 
     [Fact]

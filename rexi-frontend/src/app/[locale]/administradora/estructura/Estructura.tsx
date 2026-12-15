@@ -153,7 +153,7 @@ function EstructuraApi({ nuevo, guardada, conjunto: elegido }: Props) {
     fija,
     valor: (fija ? s?.complex.fixedMonthlyFee : s?.complex.annualBudget) ?? null,
     sinValor: s?.warnings.feeValueMissing ?? false,
-    pendientes: 0,
+    pendientes: s?.pendingImport?.rows ?? 0,
   };
   const estado = q.isError ? "error" : !s ? "cargando" : s.unitCount === 0 ? "vacio" : "normal";
   return (
