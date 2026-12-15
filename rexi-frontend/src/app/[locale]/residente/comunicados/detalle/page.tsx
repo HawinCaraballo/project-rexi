@@ -22,6 +22,9 @@ const escenarios = [
   { value: "com-99", label: "No existe" },
 ];
 
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { DetalleApi } from "./DetalleApi";
+
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const p = await searchParams;
   const id = param(p, "id");
@@ -43,7 +46,9 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      {!existe ? (
+      {!USE_DEMO_DATA ? (
+        <DetalleApi key={id ?? ""} id={id ?? ""} />
+      ) : !existe ? (
         <NoExiste titulo="Este comunicado no existe" descripcion="El enlace es viejo o está incompleto." volver="/residente/comunicados" etiqueta="Ver comunicados" />
       ) : estado === "error" ? (
         <Banner tone="error" action={<ButtonLink href={`${path}?id=${c.id}`} size="sm" variant="secondary">Reintentar</ButtonLink>}>

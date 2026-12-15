@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Buildings, CaretRight, CheckCircle, Circle, Eye, EyeSlash } from "@phosphor-icons/react";
+import { ArrowRight, Buildings, CaretRight, CheckCircle, Circle, Eye, EyeSlash, PushPin } from "@phosphor-icons/react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +15,7 @@ import { PageTitle, Panel } from "@/app/_wireframes/Shell";
 import { cx, formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
+import { useMyAnnouncements } from "@/modules/announcements/hooks/useAnnouncements";
 import { useMyAccount } from "@/modules/finance/hooks/useFees";
 import type { Account } from "@/modules/finance/types";
 import { useMyParcels } from "@/modules/parcels/hooks/useParcels";
@@ -23,6 +24,7 @@ import { homeService } from "@/modules/residential/services/homeService";
 import { textoTipo } from "../../porteria/encomiendas/datos";
 import { primerNombre, textoFinContrato } from "../../administradora/residentes/datos";
 import { AVISO, GRACIA, diasHasta, sumarDias, type Paso } from "../hogar/hogar";
+import { esImportanteApi } from "../../administradora/comunicados/ComunicadosApi";
 import { accesos, pasos } from "./Inicio";
 
 const aPaso: Record<"vehicle" | "family" | "tenant", Paso> = { vehicle: "vehiculo", family: "familia", tenant: "arrendatario" };
@@ -58,6 +60,8 @@ export function InicioApi({ nuevo, unidad }: { nuevo: boolean; unidad?: string }
   const router = useRouter();
   const hogar = useQuery({ queryKey: ["my-home", unidad ?? null], queryFn: () => homeService.get(unidad), enabled: listo });
   const cuenta = useMyAccount(listo);
+  // F8: el comunicado importante queda fijo arriba hasta la fecha que eligió la administradora.
+  const fijos = (useMyAnnouncements(listo).data ?? []).filter(esImportanteApi);
 
   if (hogar.isError)
     return (
@@ -152,6 +156,21 @@ export function InicioApi({ nuevo, unidad }: { nuevo: boolean; unidad?: string }
           })}
         </nav>
       )}
+
+      {fijos.map((c) => (
+        <Link
+          key={c.id}
+          href={`/residente/comunicados/detalle?id=${c.id}`}
+          className="group flex items-start gap-3 rounded-lg bg-primary-tint p-card text-primary active:bg-primary-tint/80"
+        >
+          <PushPin size={24} weight="fill" aria-hidden className="shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="type-label group-hover:underline group-hover:underline-offset-4">{c.title}</span>
+            <span className="line-clamp-2 type-body-sm">{c.body}</span>
+          </span>
+          <CaretRight size={20} aria-hidden className="mt-1 shrink-0" />
+        </Link>
+      ))}
 
       {fin && dias <= AVISO && (
         <Banner tone={dias < 0 ? "error" : "warning"} action={esPropietario ? <ButtonLink href={`/residente/hogar?unidad=${h.unitId}`} size="sm" variant="secondary">Extender contrato</ButtonLink> : undefined}>
