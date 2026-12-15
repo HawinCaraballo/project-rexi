@@ -3,6 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import type { Conjunto } from "@/data";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { fieldErrors } from "@/lib/apiErrors";
+import { useCreateComplex, useUpdateComplex } from "@/modules/residential/hooks/useResidential";
+import type { ComplexInput } from "@/modules/residential/types";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -25,12 +29,22 @@ const PRESUPUESTO_NUEVO = "320000000";
 
 const muestra = { nombre: "Edificio Palma Real", nit: "900.000.003-2", ciudad: "Cereté", direccion: "Carrera 00 # 00-00", valor: "184000000" };
 
+/** Lo que el formulario necesita del conjunto. `presupuestoAnual` es el valor de la cuota según el método: presupuesto o cuota fija. */
+export type DatosConjunto = Pick<Conjunto, "id" | "nombre" | "nit" | "ciudad" | "direccion" | "metodoCuota" | "diaLimitePago"> & { presupuestoAnual: number | null };
+
+/** Errores de la API (camelCase) → campos del formulario. */
+const camposApi: Record<string, Campo> = { name: "nombre", nit: "nit", city: "ciudad", address: "direccion", annualBudget: "valor", fixedMonthlyFee: "valor" };
+
 /** Crear conjunto o, con `actual`, editar sus datos (presupuesto incluido). */
-export function NuevoConjunto({ estado, actual }: { estado: string; actual?: Conjunto }) {
+export function NuevoConjunto({ estado, actual }: { estado: string; actual?: DatosConjunto }) {
   const router = useRouter();
+  const crear = useCreateComplex();
+  const actualizar = useUpdateComplex(actual?.id ?? "");
+  const [errorApi, setErrorApi] = useState(false);
   const editando = Boolean(actual);
+  const guardado = actual?.presupuestoAnual == null ? "" : String(actual.presupuestoAnual);
   const v = actual
-    ? { nombre: actual.nombre, nit: actual.nit, ciudad: actual.ciudad, direccion: actual.direccion, valor: estado === "presupuesto-cambiado" ? PRESUPUESTO_NUEVO : String(actual.presupuestoAnual) }
+    ? { nombre: actual.nombre, nit: actual.nit, ciudad: actual.ciudad, direccion: actual.direccion, valor: estado === "presupuesto-cambiado" ? PRESUPUESTO_NUEVO : guardado }
     : estado === "error"
       ? muestra
       : undefined;
@@ -39,7 +53,7 @@ export function NuevoConjunto({ estado, actual }: { estado: string; actual?: Con
   const [enviando, setEnviando] = useState(false);
   const [valor, setValor] = useState(v?.valor ?? "");
   // Presupuesto cambiado a mitad de año: solo al editar, con cuota por coeficiente y un valor distinto al guardado.
-  const cambiaPresupuesto = Boolean(actual) && metodo === "coeficiente" && Boolean(valor) && valor !== String(actual?.presupuestoAnual);
+  const cambiaPresupuesto = Boolean(actual) && actual?.metodoCuota === "coeficiente" && metodo === "coeficiente" && Boolean(valor) && Boolean(guardado) && valor !== guardado;
 
   if (estado === "tiempo-agotado") return <TiempoAgotado reintentar="/administradora/conjuntos/datos" />;
   if (estado === "cargando")
@@ -56,9 +70,10 @@ export function NuevoConjunto({ estado, actual }: { estado: string; actual?: Con
       </div>
     );
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const d = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const d = new FormData(form);
     const t = (k: string) => String(d.get(k) ?? "").trim();
     const valor = Number(t("valor").replace(/\D/g, ""));
     const next: Errores = {
@@ -71,16 +86,41 @@ export function NuevoConjunto({ estado, actual }: { estado: string; actual?: Con
     setErr(next);
     const primero = (Object.keys(next) as Campo[]).find((k) => next[k]);
     if (primero) {
-      (e.currentTarget.elements.namedItem(primero) as HTMLElement | null)?.focus();
+      (form.elements.namedItem(primero) as HTMLElement | null)?.focus();
       return;
     }
     setEnviando(true);
-    router.push(editando ? "/administradora/estructura?guardada=datos" : "/administradora/estructura?estado=vacio&nuevo=1");
+    if (USE_DEMO_DATA) {
+      router.push(editando ? "/administradora/estructura?guardada=datos" : "/administradora/estructura?estado=vacio&nuevo=1");
+      return;
+    }
+    const input: ComplexInput = {
+      name: t("nombre"),
+      nit: t("nit"),
+      city: t("ciudad"),
+      address: t("direccion"),
+      feeMethod: metodo === "coeficiente" ? "coefficient" : "fixed",
+      annualBudget: metodo === "coeficiente" ? valor : null,
+      fixedMonthlyFee: metodo === "fija" ? valor : null,
+      paymentDeadlineDay: Number(t("dia")) || 15,
+    };
+    setErrorApi(false);
+    try {
+      await (editando ? actualizar : crear).mutateAsync(input);
+      router.push(editando ? "/administradora/estructura?guardada=datos" : "/administradora/estructura?nuevo=1");
+    } catch (error) {
+      setEnviando(false);
+      const campos = fieldErrors(error, camposApi);
+      const primeroApi = (Object.keys(campos) as Campo[])[0];
+      if (!primeroApi) return setErrorApi(true);
+      setErr(campos);
+      (form.elements.namedItem(primeroApi) as HTMLElement | null)?.focus();
+    }
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
-      {estado === "error" && <Banner tone="error">No pudimos {editando ? "guardar los cambios" : "crear el conjunto"}. Revisa la conexión y vuelve a intentarlo; lo que escribiste sigue aquí.</Banner>}
+    <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-6">
+      {(estado === "error" || errorApi) && <Banner tone="error">No pudimos {editando ? "guardar los cambios" : "crear el conjunto"}. Revisa la conexión y vuelve a intentarlo; lo que escribiste sigue aquí.</Banner>}
 
       <Panel title="Identificación">
         <div className="grid max-w-reading gap-6 tablet:grid-cols-2">
@@ -123,7 +163,7 @@ export function NuevoConjunto({ estado, actual }: { estado: string; actual?: Con
 
       <ActionBar note={editando ? undefined : "Después cargas sus torres y unidades."}>
         <Button type="submit" loading={enviando}>
-          {estado === "error" ? "Reintentar" : editando ? "Guardar cambios" : "Crear conjunto"}
+          {estado === "error" || errorApi ? "Reintentar" : editando ? "Guardar cambios" : "Crear conjunto"}
         </Button>
         <ButtonLink href={editando ? "/administradora/estructura" : "/administradora/conjuntos"} variant="ghost">
           Cancelar

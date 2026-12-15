@@ -1,8 +1,7 @@
 import { Suspense } from "react";
-import { conjunto } from "@/data";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
-import { NuevoConjunto } from "../nuevo/NuevoConjunto";
+import { DatosConjunto } from "./DatosConjunto";
 
 export const metadata = { title: "Datos del conjunto | Rexi" };
 
@@ -30,7 +29,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
       }
     >
       <PageTitle title="Datos del conjunto" description="El presupuesto anual se usa para calcular las cuotas por coeficiente." />
-      <NuevoConjunto key={estado} estado={estado} actual={conjunto} />
+      <DatosConjunto key={estado} estado={estado} />
     </Shell>
   );
 }

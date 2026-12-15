@@ -9,6 +9,8 @@ import { useDemo } from "@/lib/demo/store";
 import { cx, formatCOP } from "@/lib/format";
 import { conMayuscula, nombrePeriodo } from "@/lib/fechas";
 import { Banner } from "@/components/ui/Banner";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { AvisoEstructura } from "@/modules/residential/components/AvisoEstructura";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState, Skeleton } from "@/components/ui/DataTable";
 import { TiempoAgotado } from "@/components/ui/Estados";
@@ -138,6 +140,7 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
       {saludo}
 
       {/* Aviso fijo: se queda en el panel mientras falte algo para generar cuotas. */}
+      {real && !USE_DEMO_DATA && <AvisoEstructura />}
       {estado === "estructura" && (
         <Banner
           tone="warning"
