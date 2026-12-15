@@ -58,6 +58,8 @@ export interface AdminVehicleDetail {
   deactivatedAt: string | null;
   deactivatedBy: "resident" | "admin" | "contractEnd" | null;
   canUndo: boolean;
+  correctedAt: string | null;
+  correctedReason: string | null;
 }
 
 export interface VehicleListParams {
@@ -74,3 +76,6 @@ export interface BatchApproveResult {
 }
 
 export type VehicleDecision = "approve" | "reject" | "undo" | "deactivate";
+
+/** Corregir o editar: los mismos datos del registro, con la tarjeta opcional. */
+export type UpdateVehicleInput = Omit<RegisterVehicleInput, "card"> & { card: File | null };

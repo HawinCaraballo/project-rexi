@@ -47,8 +47,7 @@ const sinSuscripcion = () => () => {};
 const useMontado = () => useSyncExternalStore(sinSuscripcion, () => true, () => false);
 
 export function RegistrarVehiculo(props: { unidad: string; id?: string; estado: string }) {
-  // Dato pendiente: corregir y editar (CU-1.03.03 y .04) aún no están en la API.
-  return USE_DEMO_DATA ? <RegistrarVehiculoDemo {...props} /> : <RegistrarVehiculoApi />;
+  return USE_DEMO_DATA ? <RegistrarVehiculoDemo {...props} /> : <RegistrarVehiculoApi id={props.id} />;
 }
 
 /** Lo que el formulario manda al guardar con API. */
@@ -58,7 +57,8 @@ export interface VehiculoNuevo {
   marca: string;
   color: string;
   otroFormato: boolean;
-  tarjeta: File;
+  /** Al corregir o editar puede faltar: se usa la que ya estaba. */
+  tarjeta: File | null;
 }
 
 /** Resultado del guardado con API: la placa repetida va al campo; otra falla conserva lo escrito. */
@@ -134,7 +134,7 @@ export function Formulario({
     setEnviando(true);
     setFallo(false);
     if (guardar) {
-      void guardar({ tipo, placa, marca: t("marca"), color: t("color"), otroFormato, tarjeta: archivo! }).then((r) => {
+      void guardar({ tipo, placa, marca: t("marca"), color: t("color"), otroFormato, tarjeta: archivo }).then((r) => {
         if (r === "ok") return;
         setEnviando(false);
         if (r === "placa-repetida") {

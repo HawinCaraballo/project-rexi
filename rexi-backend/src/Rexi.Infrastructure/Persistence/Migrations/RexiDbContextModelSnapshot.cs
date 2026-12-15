@@ -748,6 +748,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("alerts");
 
+                    b.Property<string>("AuthorizedPlate")
+                        .HasColumnType("text")
+                        .HasColumnName("authorized_plate");
+
                     b.Property<string>("Brand")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -778,6 +782,14 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ComplexId")
                         .HasColumnType("uuid")
                         .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset?>("CorrectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("corrected_at");
+
+                    b.Property<string>("CorrectedReason")
+                        .HasColumnType("text")
+                        .HasColumnName("corrected_reason");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")

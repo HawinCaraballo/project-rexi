@@ -111,9 +111,104 @@ public sealed class RegisterVehicleHandler(
     }
 }
 
+/// <summary>
+/// CU-1.03.03 y .04: corregir un rechazado o editar un aprobado (o uno por aprobar, como en el prototipo). Mismo multipart que el registro, con la tarjeta opcional.
+/// Corregir lo devuelve a revisión; editar solo vuelve a revisión si cambia la placa o la tarjeta, y mientras tanto
+/// la placa aprobada sigue autorizada.
+/// </summary>
+public sealed record UpdateMyVehicleCommand(
+    Guid VehicleId, VehicleType? Type, string? Plate, string? Brand, string? Color, bool OtherFormat,
+    Stream? Card, string? CardExtension, string? CardFileName, string? CardContentType) : IRequest<Result<VehicleDto>>;
+
+public sealed class UpdateMyVehicleValidator : AbstractValidator<UpdateMyVehicleCommand>
+{
+    public UpdateMyVehicleValidator()
+    {
+        RuleFor(x => x.Type).NotNull().WithMessage("Elige el tipo");
+        RuleFor(x => Vehicle.CleanPlate(x.Plate)).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("Escribe la placa")
+            .MaximumLength(10).WithMessage("La placa puede tener hasta 10 caracteres")
+            .Must((x, plate) => x.OtherFormat || x.Type is null || Vehicle.IsValidPlate(x.Type.Value, plate))
+            .WithMessage(x => x.Type == VehicleType.Car
+                ? "Escríbela como ABC123: tres letras y tres números"
+                : "Escríbela como ABC12D: tres letras y dos números y una letra")
+            .OverridePropertyName("plate");
+        RuleFor(x => x.Brand).NotEmpty().WithMessage("Escribe la marca").MaximumLength(40);
+        RuleFor(x => x.Color).NotEmpty().WithMessage("Escribe el color").MaximumLength(30);
+    }
+}
+
+public static class VehicleRejection
+{
+    /// <summary>Motivos del prototipo que obligan a subir una foto nueva al corregir (`pidenFotoNueva`).</summary>
+    public static readonly string[] NeedNewCard = ["La foto de la tarjeta de propiedad no se lee", "La tarjeta es de otro vehículo"];
+}
+
+public sealed class UpdateMyVehicleHandler(
+    IResidentialRepository repo, IVehicleRepository vehicles, IStorageService storage, ICurrentUser user, TimeProvider clock, ILogger<UpdateMyVehicleHandler> log)
+    : IRequestHandler<UpdateMyVehicleCommand, Result<VehicleDto>>
+{
+    public static readonly Error CannotEdit = new(ErrorKind.Conflict, "Un vehículo dado de baja ya no se edita.");
+    public static readonly Error NewCardRequired = new(ErrorKind.Validation, "Sube una foto nueva. La anterior fue rechazada", null,
+        new Dictionary<string, object?> { ["errors"] = new Dictionary<string, string[]> { ["card"] = ["Sube una foto nueva. La anterior fue rechazada"] } });
+
+    public async Task<Result<VehicleDto>> Handle(UpdateMyVehicleCommand request, CancellationToken ct)
+    {
+        var (found, error) = await MyVehicle.LoadAsync(repo, vehicles, user, request.VehicleId, ct);
+        if (error is not null) return Result.Failure<VehicleDto>(error);
+        var v = found!;
+        if (v.Status == VehicleStatus.Deactivated) return Result.Failure<VehicleDto>(CannotEdit);
+        var rejected = v.Status == VehicleStatus.Rejected;
+        if (rejected && request.Card is null && VehicleRejection.NeedNewCard.Contains(v.RejectionReason)) return Result.Failure<VehicleDto>(NewCardRequired);
+
+        var plate = Vehicle.CleanPlate(request.Plate);
+        var others = (await vehicles.GetActiveForComplexAsync(v.ComplexId, ct)).Where(x => x.Id != v.Id).ToList();
+        if (others.Any(x => x.UnitId == v.UnitId && x.Plate == plate)) return Result.Failure<VehicleDto>(VehicleErrors.RepeatedPlate);
+
+        var now = clock.GetUtcNow();
+        var approved = v.Status == VehicleStatus.Approved;
+        // El prototipo también deja editar uno por aprobar: sigue por aprobar con los datos nuevos.
+        var toReview = !approved || plate != v.Plate || request.Card is not null;
+        if (request.Card is not null)
+        {
+            var old = v.CardKey;
+            v.CardKey = await storage.SaveAsync(request.Card, $"tarjetas/{v.ComplexId}", request.CardExtension!, ct);
+            v.CardFileName = request.CardFileName;
+            v.CardContentType = request.CardContentType;
+            // Una sola tarjeta por vehículo: la reemplazada ya no se usa.
+            if (old is not null) storage.Delete(old);
+        }
+        if (approved && toReview) v.AuthorizedPlate = v.Plate;
+        if (rejected)
+        {
+            v.CorrectedAt = now;
+            v.CorrectedReason = v.RejectionReason;
+            v.RejectionReason = null;
+        }
+        v.Type = request.Type!.Value;
+        v.Plate = plate;
+        v.Brand = request.Brand!.Trim();
+        v.Color = request.Color!.Trim();
+        v.OtherFormat = request.OtherFormat;
+        if (toReview)
+        {
+            v.Status = VehicleStatus.PendingApproval;
+            v.ReviewedAt = null;
+            var unit = await repo.GetUnitAsync(v.UnitId, ct);
+            v.Alerts = VehicleAlerts.For(v, unit?.AssignedParking ?? 0, others);
+        }
+        v.UpdatedAt = now;
+        v.UpdatedBy = user.UserId;
+        await vehicles.SaveChangesAsync(ct);
+        if (toReview) log.LogInformation("Vehículo {Vehicle} de nuevo por aprobar: aviso a la administradora pendiente", v.Id);
+        return Result.Success(v.ToDto());
+    }
+}
+
 /// <summary>CU-1.03.05: «Retirar» borra la solicitud por aprobar; «Dar de baja» deja el aprobado en el historial.</summary>
 public sealed record WithdrawVehicleCommand(Guid VehicleId) : IRequest<Result<bool>>;
 
+/// <remarks>Si es el cambio en revisión de un vehículo aprobado, vuelve a quedar aprobado con su placa anterior.</remarks>
 public sealed class WithdrawVehicleHandler(IResidentialRepository repo, IVehicleRepository vehicles, IStorageService storage, ICurrentUser user)
     : IRequestHandler<WithdrawVehicleCommand, Result<bool>>
 {
@@ -122,6 +217,16 @@ public sealed class WithdrawVehicleHandler(IResidentialRepository repo, IVehicle
         var (vehicle, error) = await MyVehicle.LoadAsync(repo, vehicles, user, request.VehicleId, ct);
         if (error is not null) return Result.Failure<bool>(error);
         if (vehicle!.Status != VehicleStatus.PendingApproval) return Result.Failure<bool>(VehicleErrors.CannotWithdraw);
+        if (vehicle.AuthorizedPlate is { } authorized)
+        {
+            // Retirar el cambio de un vehículo aprobado lo deja como estaba: aprobado con la placa autorizada (*Supuesto*).
+            vehicle.Plate = authorized;
+            vehicle.AuthorizedPlate = null;
+            vehicle.Status = VehicleStatus.Approved;
+            vehicle.Alerts = [];
+            await vehicles.SaveChangesAsync(ct);
+            return Result.Success(true);
+        }
         vehicles.Remove(vehicle);
         await vehicles.SaveChangesAsync(ct);
         if (vehicle.CardKey is not null) storage.Delete(vehicle.CardKey);
@@ -143,6 +248,7 @@ public sealed class DeactivateMyVehicleHandler(IResidentialRepository repo, IVeh
         vehicle.Status = VehicleStatus.Deactivated;
         vehicle.DeactivatedAt = now;
         vehicle.DeactivatedBy = DeactivatedBy.Resident;
+        vehicle.AuthorizedPlate = null;
         vehicle.UpdatedAt = now;
         vehicle.UpdatedBy = user.UserId;
         // La foto de la tarjeta se conserva: la política de retención está bloqueada (T-1.03.01).

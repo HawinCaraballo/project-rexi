@@ -1,6 +1,6 @@
 import { apiClient } from "@/services/api";
 import type { PagedResult } from "@/types/api";
-import type { AdminVehicle, AdminVehicleDetail, BatchApproveResult, MyVehicles, RegisterVehicleInput, Vehicle, VehicleDecision, VehicleListParams } from "../types";
+import type { AdminVehicle, AdminVehicleDetail, BatchApproveResult, MyVehicles, RegisterVehicleInput, UpdateVehicleInput, Vehicle, VehicleDecision, VehicleListParams } from "../types";
 
 /** C3 Mis vehículos (CU-1.03.01, .02 y .05). Endpoints de rexi-backend › MyVehiclesController. */
 export const myVehicleService = {
@@ -15,6 +15,17 @@ export const myVehicleService = {
     form.append("card", card);
     // Sin esto axios convertiría el FormData a JSON (el cliente manda JSON por defecto).
     return apiClient.post<Vehicle>("/me/vehicles", form, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
+  },
+  /** CU-1.03.03 y .04: corregir o editar. Sin tarjeta nueva se usa la que ya estaba. */
+  update: (id: string, { type, plate, brand, color, otherFormat, card }: UpdateVehicleInput) => {
+    const form = new FormData();
+    form.append("type", type);
+    form.append("plate", plate);
+    form.append("brand", brand);
+    form.append("color", color);
+    form.append("otherFormat", String(otherFormat));
+    if (card) form.append("card", card);
+    return apiClient.put<Vehicle>(`/me/vehicles/${id}`, form, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
   },
   withdraw: (id: string) => apiClient.delete(`/me/vehicles/${id}`).then(() => undefined),
   deactivate: (id: string) => apiClient.post<Vehicle>(`/me/vehicles/${id}/deactivate`).then((r) => r.data),

@@ -65,6 +65,16 @@ public sealed class Vehicle : AuditableEntity
     public string? CardContentType { get; set; }
     /// <summary>Cuándo la administradora lo aprobó o rechazó; con esto se ofrece «Deshacer» (CU-1.03.07).</summary>
     public DateTimeOffset? ReviewedAt { get; set; }
+
+    /// <summary>
+    /// Placa que portería sigue viendo como autorizada mientras un cambio de un vehículo aprobado está en revisión
+    /// (CU-1.03.04). Solo cuenta si el vehículo no está aprobado; se borra al volver a editarlo o al darlo de baja.
+    /// </summary>
+    public string? AuthorizedPlate { get; set; }
+
+    /// <summary>Reenviado por el residente tras corregir un rechazo (CU-1.03.03): cuándo y el motivo del rechazo.</summary>
+    public DateTimeOffset? CorrectedAt { get; set; }
+    public string? CorrectedReason { get; set; }
     public DateTimeOffset? DeactivatedAt { get; set; }
     public DeactivatedBy? DeactivatedBy { get; set; }
 

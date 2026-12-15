@@ -20,7 +20,7 @@ public sealed record OtherUnitPlateDto(Guid VehicleId, string TowerName, string 
 /// <summary>Detalle de la administradora (CU-1.03.07 y .09). <c>CanUndo</c>: la decisión fue hace menos de un minuto.</summary>
 public sealed record AdminVehicleDetailDto(
     AdminVehicleDto Vehicle, IReadOnlyList<string> ParkingSlots, OtherUnitPlateDto? OtherUnit, bool HasCard,
-    DateTimeOffset? DeactivatedAt, DeactivatedBy? DeactivatedBy, bool CanUndo);
+    DateTimeOffset? DeactivatedAt, DeactivatedBy? DeactivatedBy, bool CanUndo, DateTimeOffset? CorrectedAt, string? CorrectedReason);
 
 public sealed record VehicleSummaryDto(int Pending);
 
@@ -122,7 +122,8 @@ internal static class VehicleDetail
         }
         var canUndo = vehicle.Status is VehicleStatus.Approved or VehicleStatus.Rejected && vehicle.ReviewedAt is { } at && now - at <= UndoWindow;
         return new AdminVehicleDetailDto(
-            row.ToAdminDto(), unit?.ParkingSlots ?? [], other, vehicle.CardKey is not null, vehicle.DeactivatedAt, vehicle.DeactivatedBy, canUndo);
+            row.ToAdminDto(), unit?.ParkingSlots ?? [], other, vehicle.CardKey is not null, vehicle.DeactivatedAt, vehicle.DeactivatedBy, canUndo,
+            vehicle.Status == VehicleStatus.PendingApproval ? vehicle.CorrectedAt : null, vehicle.Status == VehicleStatus.PendingApproval ? vehicle.CorrectedReason : null);
     }
 }
 
@@ -197,6 +198,7 @@ public sealed class ReviewVehicleHandler(
                 v.Status = VehicleStatus.Deactivated;
                 v.DeactivatedAt = now;
                 v.DeactivatedBy = DeactivatedBy.Admin;
+                v.AuthorizedPlate = null;
                 // La foto de la tarjeta se conserva: la política de retención está bloqueada (T-1.03.01, CU-1.03.09-03).
                 break;
         }

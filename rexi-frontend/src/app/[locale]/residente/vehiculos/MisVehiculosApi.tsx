@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle, Plus } from "@phosphor-icons/react";
+import { CheckCircle, PencilSimple, Plus } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -44,7 +44,8 @@ export function MisVehiculosApi({ enviado }: { enviado?: string }) {
   const [avisoAccion, setAviso] = useState<string | null>(null);
   const [falloBaja, setFalloBaja] = useState(false);
   const lista = q.data?.vehicles ?? [];
-  const recien = enviado ? lista.find((v) => v.id === enviado) : undefined;
+  // Solo lo que quedó por aprobar: editar únicamente el color o la marca no lo manda a revisión.
+  const recien = enviado ? lista.find((v) => v.id === enviado && v.status === "pendingApproval") : undefined;
   const aviso = avisoAccion ?? (recien ? `Enviamos ${recien.plate} a la administración. Te avisamos cuando lo revise.` : null);
   const unidad = q.data ? unitLabel(q.data) : "";
 
@@ -78,13 +79,21 @@ export function MisVehiculosApi({ enviado }: { enviado?: string }) {
           rows={lista}
           loading={!q.data}
           rowKey={(v) => v.id}
-          // Dato pendiente: «Editar» y «Corregir» llegan con CU-1.03.03 y .04.
           actions={(v) =>
-            v.status === "approved" || v.status === "pendingApproval" ? (
-              <Button size="sm" variant="ghost" onClick={() => setBaja(v)}>
-                {v.status === "pendingApproval" ? "Retirar" : "Dar de baja"} <span className="sr-only">{v.plate}</span>
-              </Button>
-            ) : null
+            v.status === "rejected" ? (
+              <ButtonLink href={`/residente/vehiculos/nuevo?id=${v.id}`} size="sm" variant="ghost" icon={PencilSimple}>
+                Corregir <span className="sr-only">{v.plate}</span>
+              </ButtonLink>
+            ) : v.status === "deactivated" ? null : (
+              <div className="flex flex-wrap gap-2">
+                <ButtonLink href={`/residente/vehiculos/nuevo?id=${v.id}`} size="sm" variant="ghost" icon={PencilSimple}>
+                  Editar <span className="sr-only">{v.plate}</span>
+                </ButtonLink>
+                <Button size="sm" variant="ghost" onClick={() => setBaja(v)}>
+                  {v.status === "pendingApproval" ? "Retirar" : "Dar de baja"} <span className="sr-only">{v.plate}</span>
+                </Button>
+              </div>
+            )
           }
           empty={<EmptyState title="Aún no registras vehículos" description="Regístralo para que portería lo reconozca al llegar." action={registrar} />}
         />

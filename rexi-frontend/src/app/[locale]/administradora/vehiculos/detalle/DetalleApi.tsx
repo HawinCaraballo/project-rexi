@@ -150,6 +150,9 @@ export function DetalleApi({ id }: { id: string }) {
             <Datum label="Parqueaderos de la unidad">{d.parkingSlots.length ? d.parkingSlots.join(", ") : "Ninguno asignado"}</Datum>
             <Datum label="Registrado por">{v.origin === "import" ? "Importación" : "Residente"}</Datum>
             {v.status === "rejected" && <Datum label="Motivo del rechazo">{v.rejectionReason}</Datum>}
+            {pendiente && d.correctedAt && (
+              <Datum label="Reenviado tras corregir">{`${fechaCorta(d.correctedAt.slice(0, 10))}. Lo rechazaste por: ${d.correctedReason}`}</Datum>
+            )}
             {v.status === "deactivated" && d.deactivatedAt && (
               <Datum label="Dado de baja">
                 {d.deactivatedBy === "contractEnd"
