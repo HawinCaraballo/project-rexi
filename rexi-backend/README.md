@@ -57,3 +57,20 @@ dotnet ef migrations add <Nombre> -p src/Rexi.Infrastructure -s src/Rexi.API -o 
 - Contraseña de al menos 8 caracteres, sin exigir mayúsculas ni números (regla de producto, E06).
 - Bloqueo de 15 minutos tras 5 intentos fallidos y límite de 10 intentos por minuto por IP.
 - Errores como ProblemDetails, con títulos en español listos para mostrar; validación en 422 con errores por campo.
+
+## Estructura del conjunto (E01 › CU-1.01.01, .02, .06, .07, .08)
+Solo la administradora del conjunto (o la plataforma). Un conjunto ajeno responde 404. Esquema `residential`.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/v1/complexes` | Mis conjuntos, con `units` y `structureStatus`: `ready` (Listo para cobrar), `empty` (Sin torres ni unidades) o `unbalanced` (Coeficientes por cuadrar) |
+| POST | `/api/v1/complexes` | Crear un conjunto; quien lo crea queda como su administradora |
+| GET · PUT | `/api/v1/complexes/{id}` | Ver y editar los datos (NIT con dígito, `feeMethod` `coefficient` o `fixed`, presupuesto o cuota fija, día límite 1–28) |
+| GET | `/api/v1/complexes/{id}/structure?towerId=&page=&pageSize=20` | Resumen, avisos (`coefficientsUnbalanced`, `feeValueMissing`), torres y unidades paginadas |
+| POST | `/api/v1/complexes/{id}/units` | Agregar una unidad. `newTowerName` crea la torre |
+| GET · PUT | `/api/v1/units/{id}` | Ver y editar una unidad. La torre y el número no cambian |
+
+- Coeficientes en porcentaje (2,8125 = 2,8125 %). La suma (unidad + parqueadero + depósito) cuadra entre 99,99 % y 100,01 %.
+- Si guardar una unidad descuadra la suma: 409 con `code: "coeficientes-descuadrados"` y `coefficientSum`; con `confirmUnbalanced: true` se guarda igual («Guardar de todos modos»). Con cuota fija no se valida.
+- En desarrollo se crea el conjunto de ejemplo del prototipo (Mirador del Sinú: 2 torres, 40 unidades, 100 %), administrado por `admin@ejemplo.test`.
+- Pendiente para el siguiente PR: importar la estructura desde Excel o CSV (CU-1.01.03 a .05).

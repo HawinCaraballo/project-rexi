@@ -5,7 +5,8 @@ using System.Text.Json;
 
 namespace Rexi.IntegrationTests;
 
-public class AuthEndpointsTests(RexiApiFactory factory) : IClassFixture<RexiApiFactory>
+[Collection(ApiCollection.Name)]
+public class AuthEndpointsTests(RexiApiFactory factory)
 {
     private const string Admin = "admin@ejemplo.test";
 

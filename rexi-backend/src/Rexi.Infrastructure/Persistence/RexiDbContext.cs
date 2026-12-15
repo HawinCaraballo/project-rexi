@@ -1,21 +1,28 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Rexi.Domain.Residential;
 using Rexi.Infrastructure.Identity;
 
 namespace Rexi.Infrastructure.Persistence;
 
 /// <summary>
-/// Un esquema de PostgreSQL por módulo (docs/architecture/database.md). Esta entrega crea `identity`;
-/// los demás (residential, people, finance, security, facilities, communication…) llegan con su módulo.
+/// Un esquema de PostgreSQL por módulo (docs/architecture/database.md): `identity` y `residential` por ahora;
+/// los demás (people, finance, security, facilities, communication…) llegan con su módulo.
+/// Los módulos no se enlazan con llaves foráneas entre esquemas (por ejemplo, residential guarda el id del usuario sin FK a identity).
 /// Tablas y columnas en snake_case.
 /// </summary>
 public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     : IdentityDbContext<AppUser, AppRole, Guid>(options)
 {
     public const string IdentitySchema = "identity";
+    public const string ResidentialSchema = "residential";
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Complex> Complexes => Set<Complex>();
+    public DbSet<ComplexManager> ComplexManagers => Set<ComplexManager>();
+    public DbSet<Tower> Towers => Set<Tower>();
+    public DbSet<Unit> Units => Set<Unit>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -42,6 +49,64 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(t => t.TokenHash).IsUnique();
             b.HasIndex(t => t.UserId);
             b.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        ConfigureResidential(builder);
+    }
+
+    private static void ConfigureResidential(ModelBuilder builder)
+    {
+        builder.Entity<Complex>(b =>
+        {
+            b.ToTable("complexes", ResidentialSchema);
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Name).HasMaxLength(200).IsRequired();
+            b.Property(c => c.Nit).HasMaxLength(20).IsRequired();
+            b.Property(c => c.Address).HasMaxLength(300).IsRequired();
+            b.Property(c => c.City).HasMaxLength(100).IsRequired();
+            b.Property(c => c.FeeMethod).HasConversion<string>().HasMaxLength(20);
+            b.Property(c => c.AnnualBudget).HasPrecision(18, 2);
+            b.Property(c => c.FixedMonthlyFee).HasPrecision(18, 2);
+            b.Ignore(c => c.IsFeeValueMissing);
+            b.ToTable(t => t.HasCheckConstraint("ck_complexes_payment_deadline_day", "payment_deadline_day BETWEEN 1 AND 28"));
+        });
+
+        builder.Entity<ComplexManager>(b =>
+        {
+            b.ToTable("complex_managers", ResidentialSchema);
+            b.HasKey(m => new { m.ComplexId, m.UserId });
+            b.HasIndex(m => m.UserId);
+            b.HasOne<Complex>().WithMany().HasForeignKey(m => m.ComplexId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Tower>(b =>
+        {
+            b.ToTable("towers", ResidentialSchema);
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Name).HasMaxLength(100).IsRequired();
+            b.HasIndex(t => new { t.ComplexId, t.Name }).IsUnique();
+            b.HasOne<Complex>().WithMany().HasForeignKey(t => t.ComplexId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Unit>(b =>
+        {
+            b.ToTable("units", ResidentialSchema);
+            b.HasKey(u => u.Id);
+            b.Property(u => u.Number).HasMaxLength(20).IsRequired();
+            b.Property(u => u.AreaSqm).HasPrecision(8, 2);
+            // Porcentaje con 6 decimales: 2,812500 %. La suma del conjunto se compara con 99,99–100,01.
+            b.Property(u => u.Coefficient).HasPrecision(9, 6);
+            b.Property(u => u.ParkingCoefficient).HasPrecision(9, 6);
+            b.Property(u => u.StorageCoefficient).HasPrecision(9, 6);
+            b.Property(u => u.ParkingSlots).HasColumnType("text[]");
+            b.Property(u => u.Storage).HasMaxLength(20);
+            b.Ignore(u => u.TotalCoefficient);
+            // Torre + número es la llave de la re-importación: nunca se duplica.
+            b.HasIndex(u => new { u.TowerId, u.Number }).IsUnique();
+            b.HasIndex(u => u.ComplexId);
+            b.HasIndex(u => u.ParkingSlots).HasMethod("gin");
+            b.HasOne<Tower>().WithMany().HasForeignKey(u => u.TowerId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Complex>().WithMany().HasForeignKey(u => u.ComplexId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

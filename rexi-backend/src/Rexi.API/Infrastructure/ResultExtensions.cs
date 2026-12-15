@@ -17,6 +17,9 @@ public static class ResultExtensions
             ErrorKind.Conflict => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest,
         };
-        return controller.Problem(title: error.Title, detail: error.Detail, statusCode: status);
+        var result = controller.Problem(title: error.Title, detail: error.Detail, statusCode: status);
+        if (error.Extensions is not null && result.Value is ProblemDetails problem)
+            foreach (var (key, value) in error.Extensions) problem.Extensions[key] = value;
+        return result;
     }
 }

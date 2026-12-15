@@ -4,7 +4,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Infrastructure.Identity;
+using Rexi.Application.Residential;
 using Rexi.Infrastructure.Persistence;
+using Rexi.Infrastructure.Residential;
 using Rexi.Infrastructure.Services;
 
 namespace Rexi.Infrastructure;
@@ -16,7 +18,8 @@ public static class DependencyInjection
         var connection = config.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Falta ConnectionStrings:DefaultConnection.");
 
-        services.AddDbContext<RexiDbContext>(o => o
+        services.AddDbContext<RexiDbContext>((sp, o) => o
+            .AddInterceptors(new AuditInterceptor(sp.GetRequiredService<TimeProvider>(), sp.GetService<ICurrentUser>()))
             .UseNpgsql(connection, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", RexiDbContext.IdentitySchema))
             .UseSnakeCaseNamingConvention());
 
@@ -47,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
         services.AddScoped<IEmailService, LogEmailService>();
+        services.AddScoped<IResidentialRepository, ResidentialRepository>();
         return services;
     }
 }

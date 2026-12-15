@@ -39,3 +39,10 @@ public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifet
 
     Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
 }
+
+/// <summary>Las clases de prueba comparten una sola API y una sola base, y corren una tras otra.</summary>
+[CollectionDefinition(Name)]
+public sealed class ApiCollection : ICollectionFixture<RexiApiFactory>
+{
+    public const string Name = "api";
+}
