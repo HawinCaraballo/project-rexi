@@ -63,6 +63,8 @@ public sealed class Vehicle : AuditableEntity
     public string? CardKey { get; set; }
     public string? CardFileName { get; set; }
     public string? CardContentType { get; set; }
+    /// <summary>Cuándo la administradora lo aprobó o rechazó; con esto se ofrece «Deshacer» (CU-1.03.07).</summary>
+    public DateTimeOffset? ReviewedAt { get; set; }
     public DateTimeOffset? DeactivatedAt { get; set; }
     public DeactivatedBy? DeactivatedBy { get; set; }
 

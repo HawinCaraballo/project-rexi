@@ -85,4 +85,76 @@ public class VehicleEndpointsTests(RexiApiFactory factory)
         var admin = await As("admin@ejemplo.test");
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/me/vehicles")).StatusCode);
     }
+
+    [Fact]
+    public async Task La_administradora_revisa_aprueba_rechaza_y_da_de_baja()
+    {
+        // A-103 empieza sin vehículos activos: así las alertas de esta prueba no dependen de las demás.
+        var owner = await As("propietario@ejemplo.test");
+        foreach (var v in (await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/vehicles")).GetProperty("vehicles").EnumerateArray())
+        {
+            var vid = v.GetProperty("id").GetString();
+            if (v.GetProperty("status").GetString() == "pendingApproval") await owner.DeleteAsync($"/api/v1/me/vehicles/{vid}");
+        }
+        var admin = await As("admin@ejemplo.test");
+        var complexes = await admin.GetFromJsonAsync<JsonElement>("/api/v1/complexes");
+        var id = complexes.EnumerateArray().First(c => c.GetProperty("name").GetString()!.Contains("Mirador")).GetProperty("id").GetString();
+        var url = $"/api/v1/complexes/{id}/vehicles";
+        foreach (var v in (await admin.GetFromJsonAsync<JsonElement>($"{url}?view=approved&pageSize=100")).GetProperty("items").EnumerateArray())
+            if (v.GetProperty("number").GetString() == "103") await admin.PostAsync($"{url}/{v.GetProperty("id").GetString()}/deactivate", null);
+
+        var clean = await (await owner.PostAsync("/api/v1/me/vehicles", Form("car", "LPK236"))).Content.ReadFromJsonAsync<JsonElement>();
+        var flagged = await (await owner.PostAsync("/api/v1/me/vehicles", Form("car", "CD0412", "Toyota", "Blanco", otherFormat: true))).Content.ReadFromJsonAsync<JsonElement>();
+        var cleanId = clean.GetProperty("id").GetString();
+        var flaggedId = flagged.GetProperty("id").GetString();
+
+        // CU-1.03.06: por aprobar, del más antiguo al más reciente, con unidad y residente; «Con alertas» filtra.
+        var pending = (await admin.GetFromJsonAsync<JsonElement>($"{url}?view=pending&pageSize=100")).GetProperty("items").EnumerateArray().ToList();
+        var mine = pending.Where(v => v.GetProperty("number").GetString() == "103").Select(v => v.GetProperty("plate").GetString()!).ToList();
+        Assert.Equal(["LPK236", "CD0412"], mine);
+        Assert.False(string.IsNullOrEmpty(pending.First(v => v.GetProperty("plate").GetString() == "LPK236").GetProperty("residentName").GetString()));
+        var alerts = (await admin.GetFromJsonAsync<JsonElement>($"{url}?view=alerts&pageSize=100")).GetProperty("items").EnumerateArray().Select(v => v.GetProperty("id").GetString()).ToList();
+        Assert.Contains(flaggedId, alerts);
+        Assert.DoesNotContain(cleanId, alerts);
+        Assert.True((await admin.GetFromJsonAsync<JsonElement>($"{url}/summary")).GetProperty("pending").GetInt32() >= 2);
+
+        // CU-1.03.08: el lote aprueba solo lo que no tiene alertas; repetirlo no cambia nada.
+        var batch = await (await admin.PostAsJsonAsync($"{url}/approve-batch", new { ids = new[] { cleanId, flaggedId } })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal([cleanId!], batch.GetProperty("approved").EnumerateArray().Select(x => x.GetString()!).ToArray());
+        Assert.Equal(flaggedId, batch.GetProperty("failed")[0].GetProperty("id").GetString());
+        var again = await (await admin.PostAsJsonAsync($"{url}/approve-batch", new { ids = new[] { cleanId } })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, again.GetProperty("failed").GetArrayLength());
+
+        // CU-1.03.07: la tarjeta solo la ve la administradora; rechazar pide motivo; deshacer y aprobar.
+        var detail = await admin.GetFromJsonAsync<JsonElement>($"{url}/{flaggedId}");
+        Assert.True(detail.GetProperty("hasCard").GetBoolean());
+        var card = await admin.GetAsync($"{url}/{flaggedId}/card");
+        Assert.Equal("image/jpeg", card.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync($"{url}/{flaggedId}/card")).StatusCode);
+
+        var noReason = await admin.PostAsJsonAsync($"{url}/{flaggedId}/reject", new { reason = "" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, noReason.StatusCode);
+        Assert.Contains("Elige el motivo", await noReason.Content.ReadAsStringAsync());
+        var rejected = await (await admin.PostAsJsonAsync($"{url}/{flaggedId}/reject", new { reason = "La foto de la tarjeta de propiedad no se lee" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("rejected", rejected.GetProperty("vehicle").GetProperty("status").GetString());
+        Assert.True(rejected.GetProperty("canUndo").GetBoolean());
+        var seen = (await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/vehicles")).GetProperty("vehicles").EnumerateArray().First(v => v.GetProperty("id").GetString() == flaggedId);
+        Assert.Equal("La foto de la tarjeta de propiedad no se lee", seen.GetProperty("rejectionReason").GetString());
+
+        var undone = await (await admin.PostAsync($"{url}/{flaggedId}/undo", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("pendingApproval", undone.GetProperty("vehicle").GetProperty("status").GetString());
+        var approved = await (await admin.PostAsync($"{url}/{flaggedId}/approve", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("approved", approved.GetProperty("vehicle").GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{url}/{flaggedId}/approve", null)).StatusCode);
+
+        // CU-1.03.09: la administradora da de baja lo aprobado.
+        var off = await (await admin.PostAsync($"{url}/{cleanId}/deactivate", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("deactivated", off.GetProperty("vehicle").GetProperty("status").GetString());
+        Assert.Equal("admin", off.GetProperty("deactivatedBy").GetString());
+
+        // El residente da de baja su vehículo aprobado (CU-1.03.05).
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync($"/api/v1/me/vehicles/{flaggedId}/deactivate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(url)).StatusCode);
+    }
 }

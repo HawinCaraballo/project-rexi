@@ -17,9 +17,11 @@ import { FieldNote, TextArea } from "@/components/ui/Field";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { Skeleton } from "@/components/ui/DataTable";
 import { Datum, PageTitle, Panel } from "@/app/_wireframes/Shell";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { DetalleApi } from "./DetalleApi";
 import { motivosRechazo, parqueaderosDe, textoAlerta, textoEstado, textoOrigen, textoTipo, vehiculoPorId, vehiculosAdmin, type VehiculoAdmin } from "../datos";
 
-const OTRO = "otro";
+export const OTRO = "otro";
 const HOY = AHORA.slice(0, 10);
 
 const sinSuscripcion = () => () => {};
@@ -27,7 +29,11 @@ const sinSuscripcion = () => () => {};
 const useMontado = () => useSyncExternalStore(sinSuscripcion, () => true, () => false);
 
 /** `id`: el vehículo pedido; `vehiculo`: el de ejemplo que encontró el servidor (o el de respaldo). */
-export function Detalle({ id, vehiculo, estado }: { id: string; vehiculo: VehiculoAdmin; estado: string }) {
+export function Detalle(props: { id: string; vehiculo: VehiculoAdmin; estado: string }) {
+  return USE_DEMO_DATA ? <DetalleDemo {...props} /> : <DetalleApi id={props.id} />;
+}
+
+function DetalleDemo({ id, vehiculo, estado }: { id: string; vehiculo: VehiculoAdmin; estado: string }) {
   // Con datos, el vehículo sale del almacén de la demo y lo que se decide aquí le llega al residente.
   // Los demás escenarios de la barra de estados trabajan sobre una copia local.
   const usaAlmacen = estado === "normal";
