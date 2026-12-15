@@ -118,7 +118,7 @@ export function GenerarCuotasApi() {
         return {
           id: r.unitId,
           unidad,
-          propietario: "",
+          propietario: r.ownerName ?? "Sin nombre",
           base: r.base,
           parqueadero: r.parking,
           deposito: r.storage,
@@ -137,8 +137,7 @@ export function GenerarCuotasApi() {
   const corto = (conjunto.data?.name ?? "").replace("Conjunto Residencial ", "");
   const totalBorrador = borradores.reduce((s, c) => s + c.total, 0);
   const errorEnviar = enviar.error as ErrorCuotas | null;
-  // La API no trae el propietario en la vista previa: la columna se omite.
-  const cols = columnas().filter((c) => c.key !== "propietario");
+  const cols = columnas();
 
   if (!listo || activo.loading || req.isPending) {
     return (

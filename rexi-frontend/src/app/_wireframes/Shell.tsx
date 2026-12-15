@@ -35,7 +35,9 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { conjunto } from "@/data";
 import { cx } from "@/lib/format";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { deTurno } from "@/app/[locale]/administradora/porteria/datos";
+import { Avatar } from "./Avatar";
 import { MenuMovil } from "./MenuMovil";
 
 export type Surface = "administradora" | "porteria" | "residente" | "acceso" | "porteria-acceso";
@@ -183,7 +185,7 @@ function Marco({
   surface,
   current,
   back = "/",
-  states,
+  states: estados,
   children,
 }: {
   surface: Surface;
@@ -192,6 +194,8 @@ function Marco({
   states?: ReactNode;
   children: ReactNode;
 }) {
+  // Con la API, la barra de escenarios del prototipo no se muestra: los datos son reales.
+  const states = USE_DEMO_DATA ? estados : null;
   const t = useTranslations("shell");
   const tn = useTranslations("nav");
   const volver = back !== "/" ? <Volver href={back} /> : null;
@@ -221,9 +225,7 @@ function Marco({
               <Bell size={24} aria-hidden />
               <span className="sr-only">{t("notifications")}</span>
             </button>
-            <span role="img" aria-label="Carolina Ruiz" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-tint type-label font-semibold text-primary">
-              CR
-            </span>
+            <Avatar />
           </header>
           {states}
           <main className="mx-auto flex w-full max-w-content flex-1 flex-col gap-6 px-page pt-6 pb-12 tablet:pt-8">
