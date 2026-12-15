@@ -18,6 +18,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string IdentitySchema = "identity";
     public const string ResidentialSchema = "residential";
     public const string FinanceSchema = "finance";
+    public const string VehiclesSchema = "vehicles";
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Complex> Complexes => Set<Complex>();
@@ -28,6 +29,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<StructureImport> StructureImports => Set<StructureImport>();
     public DbSet<Rexi.Domain.Finance.Fee> Fees => Set<Rexi.Domain.Finance.Fee>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
+    public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -144,6 +146,36 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasOne<Unit>().WithMany().HasForeignKey(p => p.UnitId).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(p => new { p.ComplexId, p.Status });
             b.HasIndex(p => p.UnitId);
+        });
+
+        builder.Entity<Rexi.Domain.Vehicles.Vehicle>(b =>
+        {
+            b.ToTable("vehicles", VehiclesSchema);
+            b.HasKey(v => v.Id);
+            b.Property(v => v.Type).HasConversion<string>().HasMaxLength(20);
+            b.Property(v => v.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(v => v.Origin).HasConversion<string>().HasMaxLength(20);
+            b.Property(v => v.DeactivatedBy).HasConversion<string>().HasMaxLength(20);
+            b.Property(v => v.Plate).HasMaxLength(10).IsRequired();
+            b.Property(v => v.Brand).HasMaxLength(40).IsRequired();
+            b.Property(v => v.Color).HasMaxLength(30).IsRequired();
+            b.Property(v => v.RejectionReason).HasMaxLength(200);
+            b.Property(v => v.CardKey).HasMaxLength(300);
+            b.Property(v => v.CardFileName).HasMaxLength(200);
+            b.Property(v => v.CardContentType).HasMaxLength(100);
+            b.Property(v => v.Alerts)
+                .HasConversion(
+                    a => a.Select(x => x.ToString()).ToArray(),
+                    a => a.Select(Enum.Parse<Rexi.Domain.Vehicles.VehicleAlert>).ToList(),
+                    new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<Rexi.Domain.Vehicles.VehicleAlert>>(
+                        (x, y) => x!.SequenceEqual(y!), x => x.Aggregate(0, (h, e) => HashCode.Combine(h, e)), x => x.ToList()))
+                .HasColumnType("text[]");
+            b.Ignore(v => v.IsActive);
+            b.HasOne<Unit>().WithMany().HasForeignKey(v => v.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Complex>().WithMany().HasForeignKey(v => v.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(v => new { v.ComplexId, v.Status });
+            b.HasIndex(v => new { v.ComplexId, v.Plate });
+            b.HasIndex(v => v.UnitId);
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>

@@ -13,17 +13,55 @@ import { PageTitle } from "@/app/_wireframes/Shell";
 import { actualizarDemo, useDemo } from "@/lib/demo/store";
 import { mientrasTanto, textoEstado, textoTipo, vehiculoPorId, vehiculosDeUnidad, type VehiculoAdmin } from "../../administradora/vehiculos/datos";
 import { iconoDeVehiculo } from "@/components/ui/iconos";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { MisVehiculosApi } from "./MisVehiculosApi";
 
 /** Qué significa cada estado para el residente, en una frase. */
-const ayuda: Record<VehiculoAdmin["estado"], string> = {
+export const ayuda: Record<VehiculoAdmin["estado"], string> = {
   por_aprobar: mientrasTanto,
   aprobado: "Portería lo ve como autorizado.",
   rechazado: "Corrígelo y vuelve a enviarlo.",
   dado_de_baja: "Ya no sale como autorizado en portería.",
 };
 
-/** `enviado`: id del vehículo que el formulario acaba de guardar en el almacén de la demo. */
-export function MisVehiculos({ unidad, estado, enviado, rol = "vive" }: { unidad: string; estado: string; enviado?: string; rol?: Rol }) {
+/** `enviado`: id del vehículo que el formulario acaba de guardar. */
+export function MisVehiculos(props: { unidad: string; estado: string; enviado?: string; rol?: Rol }) {
+  return USE_DEMO_DATA ? <MisVehiculosDemo {...props} /> : <MisVehiculosApi enviado={props.enviado} />;
+}
+
+/** Confirmación de «Retirar» (por aprobar) o «Dar de baja» (aprobado), con los textos del prototipo. */
+export function ConfirmarBaja({
+  vehiculo,
+  trabajando,
+  onConfirm,
+  onClose,
+}: {
+  vehiculo: { placa: string; pendiente: boolean } | null;
+  trabajando: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      open={vehiculo !== null}
+      onOpenChange={(o) => !o && onClose()}
+      title={vehiculo?.pendiente ? `¿Retirar la solicitud de ${vehiculo.placa}?` : `¿Dar de baja ${vehiculo?.placa ?? ""}?`}
+      description={vehiculo?.pendiente ? "La administración ya no lo revisa. Para usarlo tienes que registrarlo de nuevo." : "Deja de salir como autorizado en portería desde ya. Para volver a usarlo tienes que registrarlo de nuevo."}
+      footer={
+        <>
+          <Button variant="danger" loading={trabajando} onClick={onConfirm}>
+            {vehiculo?.pendiente ? "Retirar solicitud" : "Dar de baja"}
+          </Button>
+          <DialogClose asChild>
+            <Button variant="ghost">Cancelar</Button>
+          </DialogClose>
+        </>
+      }
+    />
+  );
+}
+
+function MisVehiculosDemo({ unidad, estado, enviado, rol = "vive" }: { unidad: string; estado: string; enviado?: string; rol?: Rol }) {
   const offline = estado === "sin-conexion";
   // Los vehículos salen del almacén de la demo: lo que aprueba o rechaza la administradora se ve aquí.
   const { vehiculos } = useDemo();
@@ -126,21 +164,11 @@ export function MisVehiculos({ unidad, estado, enviado, rol = "vive" }: { unidad
         />
       )}
 
-      <Dialog
-        open={baja !== null}
-        onOpenChange={(o) => !o && setBaja(null)}
-        title={baja?.estado === "por_aprobar" ? `¿Retirar la solicitud de ${baja.placa}?` : `¿Dar de baja ${baja?.placa ?? ""}?`}
-        description={baja?.estado === "por_aprobar" ? "La administración ya no lo revisa. Para usarlo tienes que registrarlo de nuevo." : "Deja de salir como autorizado en portería desde ya. Para volver a usarlo tienes que registrarlo de nuevo."}
-        footer={
-          <>
-            <Button variant="danger" loading={trabajando} onClick={darDeBaja}>
-              {baja?.estado === "por_aprobar" ? "Retirar solicitud" : "Dar de baja"}
-            </Button>
-            <DialogClose asChild>
-              <Button variant="ghost">Cancelar</Button>
-            </DialogClose>
-          </>
-        }
+      <ConfirmarBaja
+        vehiculo={baja && { placa: baja.placa, pendiente: baja.estado === "por_aprobar" }}
+        trabajando={trabajando}
+        onConfirm={darDeBaja}
+        onClose={() => setBaja(null)}
       />
     </>
   );
