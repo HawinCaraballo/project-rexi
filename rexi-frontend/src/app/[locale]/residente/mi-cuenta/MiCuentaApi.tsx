@@ -142,6 +142,11 @@ export function MiCuentaApi() {
           {c.overdueCount > 0 && " Mientras tanto, los bloqueos por mora están suspendidos."}
         </Banner>
       )}
+      {c.lastVoided && (
+        <Banner tone="error">
+          La administración anuló tu pago de {formatCOP(c.lastVoided.amount)} del {fechaCorta(c.lastVoided.paidOn)}. Motivo: {c.lastVoided.reason}. La cuota vuelve a estar pendiente.
+        </Banner>
+      )}
       {c.lastRejected && c.status !== "inValidation" && (
         <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => setSubiendo(true)}>Subir de nuevo</Button>}>
           La administración rechazó tu comprobante de {formatCOP(c.lastRejected.amount)}. Motivo: {c.lastRejected.reason}

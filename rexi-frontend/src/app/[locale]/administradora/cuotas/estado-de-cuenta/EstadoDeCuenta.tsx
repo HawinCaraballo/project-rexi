@@ -246,7 +246,8 @@ function EstadoDeCuentaDemo({ estado, unidadInicial }: { estado: string; unidadI
         devuelveMora={anulando ? devuelveMora(anulando) : false}
         intentar={() => intentar("anular")}
         onClose={() => setAnulando(null)}
-        onSave={(p, motivo) => {
+        onSave={(motivo) => {
+          const p = anulando!;
           const mora = devuelveMora(p);
           escribir((l) => l.map((x) => (x.id === p.id ? { ...x, estado: "anulado", motivo } : x)));
           setAnulando(null);
@@ -346,28 +347,31 @@ export function RegistrarPago({
   );
 }
 
-function AnularPago({
+export function AnularPago({
   pago,
   unidad,
   devuelveMora,
-  intentar,
+  intentar = () => true,
   onClose,
   onSave,
 }: {
-  pago: Pago | null;
+  pago: Pick<Pago, "monto" | "fecha"> | null;
   unidad: string;
   devuelveMora: boolean;
-  intentar: () => boolean;
+  /** E1 (demo): false simula que el servidor falló. */
+  intentar?: () => boolean;
   onClose: () => void;
-  onSave: (p: Pago, motivo: string) => void;
+  /** Con API devuelve una promesa: false muestra el error y deja el diálogo abierto. */
+  onSave: (motivo: string) => void | Promise<boolean>;
 }) {
   const [err, setErr] = useState<string>();
   const [fallo, setFallo] = useState(false);
+  const [enviando, setEnviando] = useState(false);
   return (
     <Dialog
       footer={
         <>
-        <Button type="submit" form="form-anular" variant="danger">
+        <Button type="submit" form="form-anular" variant="danger" loading={enviando}>
           Anular pago
         </Button>
         <DialogClose asChild>
@@ -396,7 +400,14 @@ function AnularPago({
             setErr(undefined);
             if (!intentar()) return setFallo(true);
             setFallo(false);
-            onSave(pago, motivo);
+            const r = onSave(motivo);
+            if (r instanceof Promise) {
+              setEnviando(true);
+              r.then((ok) => {
+                setEnviando(false);
+                setFallo(!ok);
+              });
+            }
           }}
         >
           {devuelveMora && <Banner tone="warning">Al anularlo, {unidad} vuelve a quedar en mora: Vuelven los bloqueos por mora y le avisamos al residente.</Banner>}

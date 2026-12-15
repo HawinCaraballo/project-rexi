@@ -119,6 +119,8 @@ export interface Account {
   lastRejected: { amount: number; reason: string } | null;
   /** Lo aplicado que sobra después de cubrir las cuotas. */
   creditBalance: number;
+  /** Último pago anulado, si nada pasó después (CU-1.02.10-03). */
+  lastVoided: { amount: number; paidOn: string; reason: string } | null;
 }
 
 export interface SubmitReceiptInput {
@@ -174,6 +176,14 @@ export interface PaymentRow {
   amount: number;
   rejectionReason: string | null;
   periods: string[];
+  voidReason: string | null;
+  /** Anular este pago aplicado deja la unidad en mora (CU-1.02.10-02). */
+  voidReturnsArrears: boolean;
+}
+
+export interface VoidPaymentResult {
+  returnedToArrears: boolean;
+  account: UnitAccount;
 }
 
 export interface UnitAccount {

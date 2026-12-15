@@ -1,5 +1,5 @@
 import { apiClient } from "@/services/api";
-import type { Account, RegisterPaymentInput, RegisterPaymentResult, SubmitReceiptInput, UnitAccount, UnitOption, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
+import type { Account, VoidPaymentResult, RegisterPaymentInput, RegisterPaymentResult, SubmitReceiptInput, UnitAccount, UnitOption, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
 
 /** A5 Generar cuotas (CU-1.02.01 a .04). Endpoints de rexi-backend › FeesController. */
 export const feeService = {
@@ -50,4 +50,7 @@ export const unitAccountService = {
   get: (complexId: string, unitId: string) => apiClient.get<UnitAccount>(`/complexes/${complexId}/accounts/${unitId}`).then((r) => r.data),
   register: (complexId: string, unitId: string, body: RegisterPaymentInput) =>
     apiClient.post<RegisterPaymentResult>(`/complexes/${complexId}/accounts/${unitId}/payments`, body).then((r) => r.data),
+  /** CU-1.02.10: anula un pago aplicado con motivo. */
+  void: (complexId: string, unitId: string, paymentId: string, reason: string) =>
+    apiClient.post<VoidPaymentResult>(`/complexes/${complexId}/accounts/${unitId}/payments/${paymentId}/void`, { reason }).then((r) => r.data),
 };
