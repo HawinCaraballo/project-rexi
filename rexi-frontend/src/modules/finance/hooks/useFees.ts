@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { feeService } from "../services/feeService";
+import { accountService, feeService } from "../services/feeService";
 import type { GenerateFeesInput } from "../types";
 
 export const feeKeys = {
@@ -73,4 +73,8 @@ export function useCancelDispatch(complexId: string) {
       return qc.invalidateQueries({ queryKey: feeKeys.list(complexId, period) });
     },
   });
+}
+
+export function useMyAccount(enabled: boolean) {
+  return useQuery({ queryKey: ["me", "account"], queryFn: accountService.mine, enabled });
 }

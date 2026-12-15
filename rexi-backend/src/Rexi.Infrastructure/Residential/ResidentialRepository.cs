@@ -80,6 +80,14 @@ public sealed class ResidentialRepository(RexiDbContext db) : IResidentialReposi
     public Task<Unit?> GetUnitAsync(Guid unitId, CancellationToken ct) =>
         db.Units.FirstOrDefaultAsync(u => u.Id == unitId && u.IsActive, ct);
 
+    public Task<ResidencyRow?> GetResidencyAsync(Guid userId, CancellationToken ct) =>
+        (from r in db.UnitResidents
+         join u in db.Units on r.UnitId equals u.Id
+         join t in db.Towers on u.TowerId equals t.Id
+         where r.UserId == userId && u.IsActive
+         orderby r.Relation
+         select new ResidencyRow(r.ComplexId, u.Id, t.Name, u.Number, r.Relation)).FirstOrDefaultAsync(ct);
+
     public Task<bool> UnitExistsAsync(Guid towerId, string number, CancellationToken ct) =>
         db.Units.AnyAsync(u => u.TowerId == towerId && u.Number == number, ct);
 

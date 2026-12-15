@@ -17,11 +17,13 @@ import { Chulo, CifraQueCambia } from "@/components/ui/Movimiento";
 import { cx, formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { aStatus } from "@/app/_wireframes/estados";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { MiCuentaApi } from "./MiCuentaApi";
 import { Datum } from "@/app/_wireframes/Shell";
 import { Brillo, conBrillo } from "@/components/ui/Brillo";
 
 const HOY = AHORA.slice(0, 10);
-type Fila = ReturnType<typeof saldoPorCuota>[number];
+export type Fila = ReturnType<typeof saldoPorCuota>[number];
 
 const columns: Column<Fila>[] = [
   { key: "periodo", header: "Cuota", mobile: "title", render: (d) => nombrePeriodo(d.cuota.periodo) },
@@ -40,7 +42,12 @@ const columns: Column<Fila>[] = [
 /** Supuesto: pago de ejemplo que la administración anuló (B10). Monto, fecha y motivo inventados. */
 const ANULADO = { monto: 380000, fecha: "2026-12-02", motivo: "El banco no confirmó la consignación" };
 
-export function MiCuenta({ unidad, estado, arrendatario = false }: { unidad: string; estado: string; arrendatario?: boolean }) {
+/** Con API, la cuenta de la unidad del residente que ingresó; sin ella, la demo con sus escenarios. */
+export function MiCuenta(props: { unidad: string; estado: string; arrendatario?: boolean }) {
+  return USE_DEMO_DATA ? <MiCuentaDemo {...props} /> : <MiCuentaApi />;
+}
+
+function MiCuentaDemo({ unidad, estado, arrendatario = false }: { unidad: string; estado: string; arrendatario?: boolean }) {
   const [subiendo, setSubiendo] = useState(false);
   const [viendo, setViendo] = useState<Fila | null>(null);
   const offline = estado === "sin-conexion";
@@ -222,7 +229,7 @@ export function MiCuenta({ unidad, estado, arrendatario = false }: { unidad: str
 }
 
 /** Detalle y recibo de una cuota (C2). */
-function DetalleCuota({ fila, onClose }: { fila: Fila | null; onClose: () => void }) {
+export function DetalleCuota({ fila, onClose }: { fila: Fila | null; onClose: () => void }) {
   const c = fila?.cuota;
   const partes = c
     ? [

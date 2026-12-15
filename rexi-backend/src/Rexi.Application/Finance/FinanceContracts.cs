@@ -8,6 +8,8 @@ public interface IFinanceRepository
     /// <summary>Cuotas del mes que cuentan (borrador o enviadas); con <paramref name="includeVoided"/>, también las anuladas.</summary>
     Task<IReadOnlyList<Fee>> GetFeesAsync(Guid complexId, string period, bool includeVoided, CancellationToken ct);
     void AddFees(IEnumerable<Fee> fees);
+    /// <summary>Cuotas enviadas de una unidad (las que ve el residente), de la más reciente a la más antigua.</summary>
+    Task<IReadOnlyList<Fee>> GetSentFeesForUnitAsync(Guid unitId, CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
 }
 

@@ -22,6 +22,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Complex> Complexes => Set<Complex>();
     public DbSet<ComplexManager> ComplexManagers => Set<ComplexManager>();
+    public DbSet<UnitResident> UnitResidents => Set<UnitResident>();
     public DbSet<Tower> Towers => Set<Tower>();
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<StructureImport> StructureImports => Set<StructureImport>();
@@ -80,6 +81,15 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasKey(m => new { m.ComplexId, m.UserId });
             b.HasIndex(m => m.UserId);
             b.HasOne<Complex>().WithMany().HasForeignKey(m => m.ComplexId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<UnitResident>(b =>
+        {
+            b.ToTable("unit_residents", ResidentialSchema);
+            b.HasKey(r => new { r.UnitId, r.UserId });
+            b.HasIndex(r => r.UserId);
+            b.Property(r => r.Relation).HasConversion<string>().HasMaxLength(10);
+            b.HasOne<Unit>().WithMany().HasForeignKey(r => r.UnitId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Tower>(b =>

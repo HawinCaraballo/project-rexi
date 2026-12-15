@@ -56,6 +56,7 @@ public static class DevSeeder
             {
                 // Una base creada antes del conjunto de ejemplo ya tiene el usuario: solo falta vincularlo.
                 if (role == Roles.Admin) await LinkManagerAsync(db, user.Id, ct);
+                await LinkResidentAsync(db, user.Id, role, ct);
                 continue;
             }
             user = new AppUser
@@ -74,6 +75,7 @@ public static class DevSeeder
             }
             await users.AddToRoleAsync(user, role);
             if (role == Roles.Admin) await LinkManagerAsync(db, user.Id, ct);
+            await LinkResidentAsync(db, user.Id, role, ct);
         }
     }
 
@@ -122,6 +124,26 @@ public static class DevSeeder
                 });
             }
         }
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>El propietario y el arrendatario de ejemplo viven en A-103 (inventado, igual que el prototipo).</summary>
+    private static async Task LinkResidentAsync(RexiDbContext db, Guid userId, string role, CancellationToken ct)
+    {
+        if (role != Roles.Owner && role != Roles.Tenant) return;
+        if (await db.UnitResidents.AnyAsync(r => r.UserId == userId, ct)) return;
+        var unit = await db.Units
+            .Where(u => u.ComplexId == DemoComplexId && u.Number == "103")
+            .Join(db.Towers.Where(t => t.Name == "Torre A"), u => u.TowerId, t => t.Id, (u, _) => u)
+            .FirstOrDefaultAsync(ct);
+        if (unit is null) return;
+        db.UnitResidents.Add(new UnitResident
+        {
+            ComplexId = DemoComplexId,
+            UnitId = unit.Id,
+            UserId = userId,
+            Relation = role == Roles.Owner ? ResidentRelation.Owner : ResidentRelation.Tenant,
+        });
         await db.SaveChangesAsync(ct);
     }
 

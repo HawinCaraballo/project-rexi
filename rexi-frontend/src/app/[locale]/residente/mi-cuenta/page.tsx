@@ -3,6 +3,7 @@ import { residentePrincipal } from "@/data";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, errorAccion, param, sinConexion, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
 import { MiCuenta } from "./MiCuenta";
+import { USE_DEMO_DATA } from "@/lib/constants";
 
 export const metadata = { title: "Mi cuenta | Rexi" };
 
@@ -49,7 +50,8 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         </>
       }
     >
-      <PageTitle title="Mi cuenta" description={`Unidad ${unidad} | ${residentePrincipal(unidad).nombre}`} />
+      {/* Con API, la unidad la dice la propia cuenta. */}
+      <PageTitle title="Mi cuenta" description={USE_DEMO_DATA ? `Unidad ${unidad} | ${residentePrincipal(unidad).nombre}` : undefined} />
       <MiCuenta key={`${unidad}-${estado}-${rol}`} unidad={unidad} estado={estado} arrendatario={rol === "arrendatario"} />
     </Shell>
   );
