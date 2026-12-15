@@ -1,0 +1,14 @@
+import { apiClient } from "@/services/api";
+import type { Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult } from "../types";
+
+/** A5 Generar cuotas (CU-1.02.01 a .04). Endpoints de rexi-backend › FeesController. */
+export const feeService = {
+  requirements: (complexId: string) => apiClient.get<FeeRequirements>(`/complexes/${complexId}/fees/requirements`).then((r) => r.data),
+  preview: (complexId: string, period: string, dueDate?: string) =>
+    apiClient.get<FeePreview>(`/complexes/${complexId}/fees/preview`, { params: { period, dueDate: dueDate || undefined } }).then((r) => r.data),
+  list: (complexId: string, period: string) => apiClient.get<Fee[]>(`/complexes/${complexId}/fees`, { params: { period } }).then((r) => r.data),
+  generate: (complexId: string, body: GenerateFeesInput) =>
+    apiClient.post<GenerateFeesResult>(`/complexes/${complexId}/fees/generate`, { ...body, dueDate: body.dueDate || undefined }).then((r) => r.data),
+  voidDraft: (complexId: string, period: string) =>
+    apiClient.post<{ voided: number }>(`/complexes/${complexId}/fees/${period}/void-draft`).then((r) => r.data.voided),
+};

@@ -17,9 +17,13 @@ import { formatCOP } from "@/lib/format";
 import { fechaConAnio, nombrePeriodo } from "@/lib/fechas";
 import { Datum, Panel } from "@/app/_wireframes/Shell";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { GenerarCuotasApi } from "./GenerarCuotasApi";
 
 type Paso = "periodo" | "vista" | "borrador" | "enviando" | "enviada" | "anulada";
-type Fila = {
+export type Fila = {
+  /** Id de la unidad en la API; en la demo no hace falta. */
+  id?: string;
   unidad: string;
   propietario: string;
   base: number;
@@ -61,9 +65,9 @@ function vistaPrevia(): Fila[] {
   });
 }
 
-const pasos = ["Periodo", "Vista previa", "Generar", "Enviar recibos"];
+export const pasos = ["Periodo", "Vista previa", "Generar", "Enviar recibos"];
 const indice: Record<Paso, number> = { periodo: 0, vista: 1, borrador: 3, enviando: 3, enviada: 4, anulada: 2 };
-const PATH = "/administradora/cuotas/generar";
+export const PATH = "/administradora/cuotas/generar";
 /** Supuesto del prototipo: en el escenario «Enviando recibos» el envío se ve detenido en este punto. */
 const ENVIADOS_EJEMPLO = 16;
 
@@ -75,7 +79,12 @@ function pasoInicial(estado: string): Paso {
   return "periodo";
 }
 
+/** Con API (`NEXT_PUBLIC_API_URL`) la pantalla real; sin ella, la demo con sus escenarios. */
 export function GenerarCuotas({ estado }: { estado: string }) {
+  return USE_DEMO_DATA ? <GenerarCuotasDemo estado={estado} /> : <GenerarCuotasApi />;
+}
+
+function GenerarCuotasDemo({ estado }: { estado: string }) {
   const [paso, setPaso] = useState<Paso>(pasoInicial(estado));
   const [periodo, setPeriodo] = useState(PERIODOS[0].value);
   const [limite, setLimite] = useState(PERIODOS[0].limite);
@@ -443,7 +452,7 @@ export function GenerarCuotas({ estado }: { estado: string }) {
   );
 }
 
-function columnas(): Column<Fila>[] {
+export function columnas(): Column<Fila>[] {
   return [
     { key: "unidad", header: "Unidad", mobile: "title", render: (f) => f.unidad },
     { key: "propietario", header: "Propietario", mobile: "hidden", render: (f) => f.propietario },
@@ -470,7 +479,7 @@ function columnas(): Column<Fila>[] {
   ];
 }
 
-function AjusteDialog({ fila, onClose, onSave }: { fila: Fila | null; onClose: () => void; onSave: (unidad: string, total: number, motivo: string) => void }) {
+export function AjusteDialog({ fila, onClose, onSave }: { fila: Fila | null; onClose: () => void; onSave: (unidad: string, total: number, motivo: string) => void }) {
   const [errores, setErrores] = useState<{ total?: string; motivo?: string }>({});
   return (
     <Dialog

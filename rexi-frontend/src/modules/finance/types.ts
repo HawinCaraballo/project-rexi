@@ -1,0 +1,80 @@
+/** Contratos de cuotas (E02). Espejo de rexi-backend › Rexi.Application/Finance/FinanceContracts.cs. */
+
+export type FeeStatus = "draft" | "sent" | "voided";
+
+/** Dónde se corrige un requisito que falta. */
+export type FeeFix = "estructura" | "datos-del-conjunto" | "importar";
+
+export interface FeeRequirement {
+  code: string;
+  message: string;
+  fix: FeeFix;
+}
+
+export interface FeeRequirements {
+  ready: boolean;
+  reasons: FeeRequirement[];
+}
+
+export interface FeePreviewRow {
+  unitId: string;
+  towerName: string;
+  number: string;
+  base: number;
+  parking: number;
+  storage: number;
+  extraordinary: number;
+  lateInterest: number;
+  creditApplied: number;
+  total: number;
+}
+
+export interface FeePreview {
+  period: string;
+  dueDate: string;
+  unitsInComplex: number;
+  alreadyGenerated: number;
+  existingStatus: FeeStatus | null;
+  rows: FeePreviewRow[];
+  totalAmount: number;
+  withLateInterest: number;
+}
+
+export interface FeeAdjustment {
+  unitId: string;
+  total: number;
+  reason: string;
+}
+
+export interface GenerateFeesInput {
+  period: string;
+  dueDate?: string;
+  adjustments?: FeeAdjustment[];
+}
+
+export interface GenerateFeesResult {
+  period: string;
+  dueDate: string;
+  created: number;
+  skipped: number;
+  adjusted: number;
+  totalAmount: number;
+  status: FeeStatus;
+}
+
+export interface Fee {
+  id: string;
+  unitId: string;
+  towerName: string;
+  number: string;
+  period: string;
+  dueDate: string;
+  calculatedTotal: number;
+  total: number;
+  adjusted: boolean;
+  adjustmentReason: string | null;
+  status: FeeStatus;
+}
+
+/** Código del 409 cuando faltan requisitos; trae `reasons` como extensión del ProblemDetails. */
+export const FEES_BLOCKED = "requisitos-pendientes";
