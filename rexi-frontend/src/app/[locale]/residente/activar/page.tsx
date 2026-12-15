@@ -3,6 +3,7 @@ import { conjunto } from "@/data";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
 import { primerNombre, residentePorId } from "../../administradora/residentes/datos";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { Activar } from "./Activar";
 
 export const metadata = { title: "Activar mi cuenta | Rexi" };
@@ -10,7 +11,10 @@ export const metadata = { title: "Activar mi cuenta | Rexi" };
 const path = "/residente/activar";
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
-  const escenario = param(await searchParams, "enlace") ?? "normal";
+  const p = await searchParams;
+  const escenario = param(p, "enlace") ?? "normal";
+  // Con la API, el enlace del correo trae el token: /residente/activar?t=…
+  const token = param(p, "t");
   // La misma persona del Inicio de ejemplo (A-103), para seguir el recorrido completo.
   const residente = residentePorId("res-p-A-103")!;
   return (
@@ -34,8 +38,8 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         />
       }
     >
-      <PageTitle title={`Hola, ${primerNombre(residente.nombre)}`} description={`Activa tu cuenta de ${conjunto.nombre.replace("Conjunto Residencial ", "")} en un minuto.`} />
-      <Activar key={escenario} residente={residente} escenario={escenario} />
+      {USE_DEMO_DATA && <PageTitle title={`Hola, ${primerNombre(residente.nombre)}`} description={`Activa tu cuenta de ${conjunto.nombre.replace("Conjunto Residencial ", "")} en un minuto.`} />}
+      <Activar key={escenario} residente={residente} escenario={escenario} token={token} />
     </Shell>
   );
 }
