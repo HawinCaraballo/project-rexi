@@ -180,7 +180,7 @@ public sealed class UpdateMyVehicleHandler(
             v.CardFileName = request.CardFileName;
             v.CardContentType = request.CardContentType;
             // Una sola tarjeta por vehículo: la reemplazada ya no se usa.
-            if (old is not null) storage.Delete(old);
+            if (old is not null) await storage.DeleteAsync(old, ct);
         }
         if (approved && toReview) v.AuthorizedPlate = v.Plate;
         if (rejected)
@@ -233,7 +233,7 @@ public sealed class WithdrawVehicleHandler(IResidentialRepository repo, IVehicle
         }
         vehicles.Remove(vehicle);
         await vehicles.SaveChangesAsync(ct);
-        if (vehicle.CardKey is not null) storage.Delete(vehicle.CardKey);
+        if (vehicle.CardKey is not null) await storage.DeleteAsync(vehicle.CardKey, ct);
         return Result.Success(true);
     }
 }

@@ -11,19 +11,20 @@ public sealed class LocalStorageService(IConfiguration config) : IStorageService
 {
     private string Root => config["Storage:Path"] ?? Path.Combine(Path.GetTempPath(), "rexi-uploads");
 
-    public Stream? Open(string key)
+    public Task<Stream?> OpenAsync(string key, CancellationToken ct)
     {
         var root = Path.GetFullPath(Root);
         var path = Path.GetFullPath(Path.Combine(root, key));
         // La llave la genera el servidor; aun así, nunca se lee fuera de la carpeta.
-        return path.StartsWith(root, StringComparison.Ordinal) && File.Exists(path) ? File.OpenRead(path) : null;
+        return Task.FromResult<Stream?>(path.StartsWith(root, StringComparison.Ordinal) && File.Exists(path) ? File.OpenRead(path) : null);
     }
 
-    public void Delete(string key)
+    public Task DeleteAsync(string key, CancellationToken ct)
     {
         var root = Path.GetFullPath(Root);
         var path = Path.GetFullPath(Path.Combine(root, key));
         if (path.StartsWith(root, StringComparison.Ordinal) && File.Exists(path)) File.Delete(path);
+        return Task.CompletedTask;
     }
 
     public async Task<string> SaveAsync(Stream content, string folder, string extension, CancellationToken ct)

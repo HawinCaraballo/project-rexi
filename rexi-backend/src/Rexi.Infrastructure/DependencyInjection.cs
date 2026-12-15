@@ -50,7 +50,16 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
         services.AddScoped<IEmailService, LogEmailService>();
-        services.AddSingleton<IStorageService, LocalStorageService>();
+        // Archivos: Supabase Storage con `Storage:Provider=supabase`; si no, disco local (desarrollo y pruebas).
+        if (string.Equals(config["Storage:Provider"], "supabase", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient(SupabaseStorageService.HttpClientName, c => SupabaseStorageService.Configure(c, config));
+            services.AddSingleton<IStorageService, SupabaseStorageService>();
+        }
+        else
+        {
+            services.AddSingleton<IStorageService, LocalStorageService>();
+        }
         services.AddSingleton<IPdfService, Rexi.Infrastructure.Documents.SimplePdfService>();
         services.AddScoped<IResidentialRepository, ResidentialRepository>();
         services.AddScoped<Rexi.Application.Finance.IFinanceRepository, Rexi.Infrastructure.Finance.FinanceRepository>();

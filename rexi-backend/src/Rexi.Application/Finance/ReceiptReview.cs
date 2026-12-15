@@ -73,7 +73,7 @@ public sealed class GetReceiptFileHandler(IResidentialRepository repo, IFinanceR
         if (loaded.IsFailure) return Result.Failure<ReceiptFile>(loaded.Error!);
         var p = await finance.GetPaymentAsync(request.ComplexId, request.PaymentId, ct);
         if (p?.ReceiptKey is null) return Result.Failure<ReceiptFile>(ReceiptReviewErrors.FileMissing);
-        var stream = storage.Open(p.ReceiptKey);
+        var stream = await storage.OpenAsync(p.ReceiptKey, ct);
         return stream is null
             ? Result.Failure<ReceiptFile>(ReceiptReviewErrors.FileMissing)
             : Result.Success(new ReceiptFile(stream, p.ReceiptContentType ?? "application/octet-stream", p.ReceiptFileName ?? "comprobante"));
