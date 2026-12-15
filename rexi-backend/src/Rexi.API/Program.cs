@@ -1,0 +1,109 @@
+using System.Threading.RateLimiting;
+using Hangfire;
+using Hangfire.PostgreSql;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Rexi.API.Infrastructure;
+using Rexi.Application;
+using Rexi.Application.Common.Interfaces;
+using Rexi.Infrastructure;
+using Rexi.Infrastructure.Identity;
+using Rexi.Infrastructure.Persistence;
+using Scalar.AspNetCore;
+using Serilog;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. Log
+builder.Host.UseSerilog((context, log) => log.ReadFrom.Configuration(context.Configuration).WriteTo.Console());
+
+// 2–6. Casos de uso (MediatR, FluentValidation) y persistencia (EF Core, Identity, servicios)
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+
+// 7–8. JWT y políticas por rol
+var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Issuer,
+            ValidAudience = jwt.Audience,
+            IssuerSigningKey = TokenService.SigningKey(jwt),
+            ValidateIssuerSigningKey = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+            NameClaimType = "name",
+        };
+    });
+builder.Services.AddAuthorization(Policies.Add);
+
+// Límite de intentos en ingreso y recuperación: 10 por minuto por IP (configurable).
+var authPerMinute = builder.Configuration.GetValue("RateLimit:AuthPerMinute", 10);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
+});
+
+// 9. Tareas programadas (Hangfire sobre PostgreSQL)
+var hangfire = builder.Configuration.GetValue("Hangfire:Enabled", true);
+if (hangfire)
+{
+    builder.Services.AddHangfire(c => c.UsePostgreSqlStorage(o =>
+        o.UseNpgsqlConnection(builder.Configuration.GetConnectionString("DefaultConnection"))));
+    builder.Services.AddHangfireServer();
+}
+
+// 10. OpenAPI + Scalar
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+
+// 11. CORS: solo el frontend, con credenciales (cookie de refresco)
+var frontend = builder.Configuration["App:FrontendUrl"] ?? "http://localhost:3000";
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(frontend).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
+// 12. Errores como ProblemDetails
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ExceptionHandler>();
+builder.Services.AddHealthChecks().AddDbContextCheck<RexiDbContext>("db");
+
+var app = builder.Build();
+
+if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
+    await DevSeeder.MigrateAndSeedAsync(app.Services, app.Environment.IsDevelopment());
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseSerilogRequestLogging();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference("/scalar");
+    if (hangfire) app.UseHangfireDashboard(builder.Configuration["Hangfire:Dashboard"] ?? "/jobs");
+}
+else
+{
+    app.UseHsts();
+}
+
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapControllers();
+app.MapHealthChecks("/health");
+
+app.Run();
+
+/// <summary>Visible para las pruebas de integración (WebApplicationFactory).</summary>
+public partial class Program;

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: rexi_dev
+          POSTGRES_PASSWORD: rexi_dev
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U rexi_dev" --health-interval 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: rexi-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore
+      - run: dotnet build --no-restore -warnaserror:NU1903
+      - run: dotnet test --no-build
+        env:
+          REXI_TEST_DB: Host=localhost;Port=5432;Database=rexi_test;Username=rexi_dev;Password=rexi_dev
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rexi-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: rexi-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run tokens:check
+      - run: npx next build
+      - run: npx tsc --noEmit
+      - run: npx eslint .

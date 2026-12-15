@@ -1,0 +1,68 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Rexi.Application.Auth.Dtos;
+using Rexi.Application.Common.Interfaces;
+
+namespace Rexi.Infrastructure.Identity;
+
+public sealed class IdentityService(UserManager<AppUser> users) : IIdentityService
+{
+    public async Task<AuthUser?> FindByEmailAsync(string email, CancellationToken ct)
+    {
+        var user = await users.FindByEmailAsync(email);
+        return user is null ? null : await ToAuthUser(user);
+    }
+
+    public async Task<AuthUser?> FindByIdAsync(Guid userId, CancellationToken ct)
+    {
+        var user = await users.Users.SingleOrDefaultAsync(u => u.Id == userId, ct);
+        return user is null ? null : await ToAuthUser(user);
+    }
+
+    public async Task<PasswordCheck> CheckPasswordAsync(Guid userId, string password, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null) return PasswordCheck.Invalid;
+        if (!user.IsActive) return PasswordCheck.Inactive;
+        if (await users.IsLockedOutAsync(user)) return PasswordCheck.LockedOut;
+
+        if (await users.CheckPasswordAsync(user, password))
+        {
+            await users.ResetAccessFailedCountAsync(user);
+            return PasswordCheck.Success;
+        }
+
+        await users.AccessFailedAsync(user);
+        return await users.IsLockedOutAsync(user) ? PasswordCheck.LockedOut : PasswordCheck.Invalid;
+    }
+
+    public async Task<string> GeneratePasswordResetTokenAsync(Guid userId, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException("Usuario inexistente.");
+        return await users.GeneratePasswordResetTokenAsync(user);
+    }
+
+    public async Task<IReadOnlyList<string>> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null) return ["invalid"];
+        var result = await users.ResetPasswordAsync(user, token, newPassword);
+        if (result.Succeeded) await users.ResetAccessFailedCountAsync(user);
+        return Errors(result);
+    }
+
+    public async Task<IReadOnlyList<string>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null) return ["invalid"];
+        return Errors(await users.ChangePasswordAsync(user, currentPassword, newPassword));
+    }
+
+    private async Task<AuthUser> ToAuthUser(AppUser user)
+    {
+        var role = (await users.GetRolesAsync(user)).FirstOrDefault() ?? "";
+        return new AuthUser(user.Id, user.Email ?? "", user.FullName, role, user.ComplexId, user.IsActive);
+    }
+
+    private static IReadOnlyList<string> Errors(IdentityResult result) => result.Errors.Select(e => e.Code).ToList();
+}

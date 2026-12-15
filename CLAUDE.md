@@ -24,8 +24,12 @@ Producto SaaS para administrar conjuntos residenciales (propiedad horizontal) en
 - Mientras no exista backend, los servicios usan `src/lib/demo/store.ts` (`USE_DEMO_DATA`). Cada acción de ese almacén es un endpoint del backend.
 - Antes de abrir un PR: `npx next build` y `npm run check` (tokens, layout a 390/768/1280, foco, axe, texto al 200 %, alto contraste y consistencia) sin problemas.
 
-## Backend (`rexi-backend/`, por crear)
-- .NET 10, ASP.NET Core, arquitectura limpia, monolito modular, EF Core + PostgreSQL con un esquema por módulo, MediatR/CQRS. Ver `docs/architecture/backend.md` y `database.md`.
+## Backend (`rexi-backend/`)
+- .NET 10, ASP.NET Core, arquitectura limpia, monolito modular, EF Core + PostgreSQL con un esquema por módulo (snake_case), MediatR 12 (última versión con licencia libre)/CQRS, FluentValidation. Ver `docs/architecture/backend.md`, `database.md` y `rexi-backend/README.md`.
+- Cada caso de uso es un comando o consulta en `Rexi.Application/<Módulo>/` que devuelve `Result`; el controlador lo traduce a ProblemDetails. Los títulos de error van en español, listos para mostrar.
+- Reglas de negocio de `docs/producto` mandan sobre `docs/architecture` y `docs/tasks` (por ejemplo: interés de mora simple mensual, contraseña de 8 caracteres sin más exigencias).
+- Antes de abrir un PR: `dotnet build` sin advertencias de vulnerabilidad (NU1903) y `dotnet test` en verde. Las pruebas de arquitectura impiden que Domain o Application dependan de Infrastructure o de la API.
+- Secretos (`Jwt__Secret`, contraseñas) solo en variables de entorno o `.env` (ignorado).
 
 ## Git
 - Nunca trabajes directo en `main`: crea una rama (`feat/…`, `fix/…`, `docs/…`) y abre un **pull request**.

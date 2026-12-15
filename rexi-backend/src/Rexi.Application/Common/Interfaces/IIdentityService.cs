@@ -1,0 +1,24 @@
+using Rexi.Application.Auth.Dtos;
+
+namespace Rexi.Application.Common.Interfaces;
+
+public enum PasswordCheck
+{
+    Success,
+    Invalid,
+    LockedOut,
+    Inactive,
+}
+
+/// <summary>Usuarios y contraseñas. Lo implementa Infrastructure con ASP.NET Core Identity.</summary>
+public interface IIdentityService
+{
+    Task<AuthUser?> FindByEmailAsync(string email, CancellationToken ct);
+    Task<AuthUser?> FindByIdAsync(Guid userId, CancellationToken ct);
+    /// <summary>Revisa la contraseña y aplica el bloqueo tras intentos fallidos.</summary>
+    Task<PasswordCheck> CheckPasswordAsync(Guid userId, string password, CancellationToken ct);
+    Task<string> GeneratePasswordResetTokenAsync(Guid userId, CancellationToken ct);
+    /// <summary>Devuelve los errores; vacío si se cambió.</summary>
+    Task<IReadOnlyList<string>> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken ct);
+    Task<IReadOnlyList<string>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken ct);
+}
