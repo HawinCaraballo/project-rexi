@@ -423,6 +423,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("complex_id");
 
+                    b.Property<Guid?>("CorrectsId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("corrects_id");
+
                     b.Property<Guid>("GuardUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("guard_user_id");
@@ -434,8 +438,8 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnName("kind");
 
                     b.Property<string>("Note")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
                         .HasColumnName("note");
 
                     b.Property<DateTimeOffset?>("UndoneAt")
@@ -459,6 +463,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("VisitId")
                         .HasColumnType("uuid")
                         .HasColumnName("visit_id");
+
+                    b.Property<Guid?>("VoidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voided_by");
 
                     b.Property<string>("Who")
                         .IsRequired()

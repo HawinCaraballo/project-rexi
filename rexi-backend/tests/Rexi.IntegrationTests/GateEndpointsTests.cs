@@ -74,11 +74,27 @@ public class GateEndpointsTests(RexiApiFactory factory)
         Assert.Equal("Autorizada por llamada", rapido.GetProperty("note").GetString());
         await guard.PostAsJsonAsync("/api/v1/gate/denials", new { unitId, note = "La unidad no autorizó o no contestó" });
 
+        // B2: Luis está adentro; corregir su entrada («no pasó») lo saca y libera el cupo, sin borrar el registro.
+        var dentro = await guard.GetFromJsonAsync<JsonElement>("/api/v1/gate/inside");
+        Assert.Contains(dentro.EnumerateArray(), x => x.GetProperty("name").GetString() == "Luis Vargas");
+        var sinMotivo = await guard.PostAsJsonAsync("/api/v1/gate/corrections", new { eventId = rapido.GetProperty("id").GetString(), kind = "void", reason = "" });
+        Assert.Contains("Cuenta qué pasó", await sinMotivo.Content.ReadAsStringAsync());
+        var correccion = await (await guard.PostAsJsonAsync("/api/v1/gate/corrections",
+            new { eventId = rapido.GetProperty("id").GetString(), kind = "void", reason = "Se registró en la unidad equivocada" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("correction", correccion.GetProperty("kind").GetString());
+        Assert.Equal("Entrada de Luis Vargas anulada. Motivo: Se registró en la unidad equivocada", correccion.GetProperty("note").GetString());
+        Assert.DoesNotContain((await guard.GetFromJsonAsync<JsonElement>("/api/v1/gate/inside")).EnumerateArray(), x => x.GetProperty("name").GetString() == "Luis Vargas");
+        Assert.Equal(HttpStatusCode.Conflict, (await guard.PostAsync($"/api/v1/gate/events/{correccion.GetProperty("id").GetString()}/undo", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await guard.PostAsJsonAsync("/api/v1/gate/corrections",
+            new { eventId = rapido.GetProperty("id").GetString(), kind = "void", reason = "Otra vez lo mismo" })).StatusCode);
+
         var bitacora = await guard.GetFromJsonAsync<JsonElement>("/api/v1/gate/log");
         var tipos = bitacora.EnumerateArray().Select(e => (e.GetProperty("kind").GetString(), e.GetProperty("who").GetString())).ToList();
         Assert.Contains(("denied", "Visitante sin registro"), tipos);
         Assert.Contains(("exit", "Camila Ortiz | QR"), tipos);
         // Lo deshecho no aparece: una sola entrada de Camila.
         Assert.Single(tipos, t => t == ("entry", "Camila Ortiz | QR"));
+        // La entrada anulada sigue en la bitácora, marcada.
+        Assert.Contains(bitacora.EnumerateArray(), e => e.GetProperty("who").GetString() == "Luis Vargas | Llamada" && e.GetProperty("voided").GetBoolean());
     }
 }

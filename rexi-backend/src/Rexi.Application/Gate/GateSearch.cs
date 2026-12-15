@@ -235,5 +235,5 @@ public sealed class GetGateLogHandler(IGateRepository repo, ICurrentUser user, T
 
 public static class GateEventMapping
 {
-    public static GateEventDto ToDto(this GateEvent e) => new(e.Id, e.Kind, e.Who, e.UnitLabel, e.Note, e.At);
+    public static GateEventDto ToDto(this GateEvent e) => new(e.Id, e.Kind, e.Who, e.UnitLabel, e.Note, e.At, e.VoidedBy is not null);
 }

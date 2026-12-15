@@ -54,4 +54,18 @@ export interface GateEvent {
   unit: string;
   note: string | null;
   at: string;
+  /** Una corrección lo anuló: sigue en la bitácora, ya no se corrige. */
+  voided: boolean;
+}
+
+/** B2 «En el conjunto»: visita adentro. */
+export interface GateInside {
+  id: string;
+  name: string;
+  unit: string;
+  plate: string | null;
+  enteredAt: string;
+  until: string | null;
+  expired: boolean;
+  usesParking: boolean;
 }

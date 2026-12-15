@@ -15,6 +15,10 @@ export function useGateUnit(enabled: boolean, id: string | null) {
   return useQuery({ queryKey: [...clave, "unit", id], queryFn: () => gateService.unit(id!), enabled: enabled && Boolean(id) });
 }
 
+export function useGateInside(enabled: boolean) {
+  return useQuery({ queryKey: [...clave, "inside"], queryFn: gateService.inside, enabled });
+}
+
 export function useGateLog(enabled: boolean) {
   return useQuery({ queryKey: [...clave, "log"], queryFn: gateService.log, enabled });
 }
@@ -26,6 +30,7 @@ export function useGateRefresh() {
     void qc.invalidateQueries({ queryKey: [...clave, "summary"] });
     void qc.invalidateQueries({ queryKey: [...clave, "log"] });
     void qc.invalidateQueries({ queryKey: [...clave, "unit"] });
+    void qc.invalidateQueries({ queryKey: [...clave, "inside"] });
   };
 }
 

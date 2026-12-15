@@ -1,18 +1,21 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Car, MagnifyingGlass, Phone, UsersThree } from "@phosphor-icons/react";
+import { Car, MagnifyingGlass, PencilSimple, Phone, UsersThree } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { Combobox } from "@/components/ui/Combobox";
 import { Skeleton } from "@/components/ui/DataTable";
-import { Field, Select } from "@/components/ui/Field";
+import { Field, Select, TextArea } from "@/components/ui/Field";
 import { GuardResult, type GuardOutcome } from "@/components/ui/GuardResult";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { Panel } from "@/app/_wireframes/Shell";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
-import { useGateRefresh, useGateSummary, useGateUndo, useGateUnit, useGateUnits } from "@/modules/gate/hooks/useGate";
+import { useGateLog, useGateRefresh, useGateSummary, useGateUndo, useGateUnit, useGateUnits } from "@/modules/gate/hooks/useGate";
+import { horaCorta } from "@/lib/fechas";
+import { textoEvento } from "./bitacora/datos";
+import { aTipo } from "./bitacora/BitacoraApi";
 import { gateService } from "@/modules/gate/services/gateService";
 import type { GateEvent, GateMatch, GateOutcome } from "@/modules/gate/types";
 import type { ApiError } from "@/types/api";
@@ -27,12 +30,13 @@ type Vista =
   | { tipo: "elegir-unidad"; visitante?: string }
   | { tipo: "llamar"; unidad: string; visitante?: string }
   | { tipo: "rapido"; unidad: string; etiqueta: string; visitante?: string }
-  | { tipo: "tiempo"; buscado: string };
+  | { tipo: "tiempo"; buscado: string }
+  | { tipo: "corregir" };
 
 /**
  * B1 Buscar contra la API (CU-1.05.01, .02 y .04 a .08). El backend decide el resultado; aquí solo se muestra.
  * Dato pendiente: «Dice ser residente» (documentos del núcleo familiar, E06), la mora y las urgencias (E09),
- * «Corregir un registro» (siguiente corte de E05) y la lista descargada sin conexión (E09).
+ * y la lista descargada sin conexión (E09).
  */
 export function BuscarApi() {
   const listo = useRequireSession();
@@ -129,6 +133,11 @@ export function BuscarApi() {
           <Button type="submit" size="lg" icon={MagnifyingGlass} block disabled={buscando} loading={buscando}>
             Buscar
           </Button>
+          {vista.tipo === "inicio" && (
+            <Button variant="ghost" icon={PencilSimple} onClick={() => setVista({ tipo: "corregir" })} className="self-start">
+              Corregir un registro
+            </Button>
+          )}
         </form>
       )}
 
@@ -226,6 +235,8 @@ export function BuscarApi() {
           </ButtonGroup>
         </Panel>
       )}
+
+      {vista.tipo === "corregir" && <CorregirApi listo={listo} onHecho={(desc) => hecho(`${desc}. Quedó en la bitácora como «Corrección»`)} onCancelar={() => setVista({ tipo: "inicio" })} />}
 
       {vista.tipo === "elegir-unidad" && (
         <ElegirUnidad listo={listo} onElegir={(u) => setVista({ tipo: "llamar", unidad: u, visitante: vista.visitante })} onCancelar={() => setVista({ tipo: "inicio" })} />
@@ -427,6 +438,85 @@ function Rapido({
         <ButtonGroup>
           <Button type="submit" size="lg" loading={trabajando} block>
             Registrar entrada
+          </Button>
+          <Button variant="ghost" onClick={onCancelar} block>
+            Cancelar
+          </Button>
+        </ButtonGroup>
+      </form>
+    </Panel>
+  );
+}
+
+/**
+ * CU-1.05.10: corregir una entrada o salida. El registro original no se borra: la corrección queda como uno nuevo,
+ * con motivo obligatorio y a nombre del vigilante. Los errores de campo vienen de la API con los textos del prototipo.
+ */
+function CorregirApi({ listo, onHecho, onCancelar }: { listo: boolean; onHecho: (desc: string) => void; onCancelar: () => void }) {
+  const log = useGateLog(listo);
+  const corregibles = (log.data ?? []).filter((e) => !e.voided && ["entry", "exit", "resident"].includes(e.kind)).slice(0, 6);
+  const [que, setQue] = useState<"void" | "time">("void");
+  const [err, setErr] = useState<{ registro?: string; hora?: string; motivo?: string }>({});
+  const [enviando, setEnviando] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  return (
+    <Panel title="Corregir un registro">
+      <p className="type-body-sm text-text-secondary">El registro original no se borra. La corrección queda en la bitácora a tu nombre.</p>
+      {fallo && <Banner tone="error">No se pudo guardar la corrección. Revisa tu conexión e intenta de nuevo.</Banner>}
+      <form
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const d = new FormData(form);
+          const t = (k: string) => String(d.get(k) ?? "").trim();
+          const next = {
+            registro: t("registro") ? undefined : "Elige el registro",
+            hora: que === "time" && !t("hora") ? "Escribe la hora correcta" : undefined,
+            motivo: t("motivo").length >= 6 ? undefined : "Cuenta qué pasó",
+          };
+          setErr(next);
+          const primero = (["registro", "hora", "motivo"] as const).find((k) => next[k]);
+          if (primero) return (form.elements.namedItem(primero) as HTMLElement | null)?.focus();
+          setEnviando(true);
+          setFallo(false);
+          gateService
+            .correct({ eventId: t("registro"), kind: que, time: que === "time" ? t("hora") : undefined, reason: t("motivo") })
+            .then(
+              (ev) => onHecho(ev.note?.split(". Motivo: ")[0] ?? "Registro corregido"),
+              (x: ApiError) => {
+                setEnviando(false);
+                const e2 = x.errors ?? {};
+                const campo = (k: string) => Object.entries(e2).find(([n]) => n.toLowerCase() === k)?.[1]?.[0];
+                if (campo("eventid") || campo("time") || campo("reason")) setErr({ registro: campo("eventid"), hora: campo("time"), motivo: campo("reason") });
+                else if (x.status === 409) {
+                  setErr({ registro: x.title });
+                  void log.refetch();
+                } else setFallo(true);
+              },
+            );
+        }}
+      >
+        <Select label="Registro" name="registro" defaultValue="" error={err.registro} required>
+          <option value="" disabled>
+            Elige el registro
+          </option>
+          {corregibles.map((r) => (
+            <option key={r.id} value={r.id}>
+              {horaCorta(r.at)} | {textoEvento[aTipo[r.kind]]} | {r.who.split(" | ")[0]} | {r.unit}
+            </option>
+          ))}
+        </Select>
+        <Select label="Corrección" name="que" value={que} onChange={(e) => setQue(e.target.value as "void" | "time")}>
+          <option value="void">No pasó, se registró por error</option>
+          <option value="time">La hora es otra</option>
+        </Select>
+        {que === "time" && <Field label="Hora correcta" name="hora" type="time" error={err.hora} required className="tablet:max-w-filter" />}
+        <TextArea label="Motivo" name="motivo" rows={2} maxLength={300} error={err.motivo} required />
+        <ButtonGroup>
+          <Button type="submit" size="lg" loading={enviando} block>
+            Guardar corrección
           </Button>
           <Button variant="ghost" onClick={onCancelar} block>
             Cancelar

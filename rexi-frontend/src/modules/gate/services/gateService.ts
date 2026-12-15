@@ -1,5 +1,5 @@
 import { apiClient } from "@/services/api";
-import type { GateEvent, GateMatch, GateMatchType, GateSearch, GateSummary, GateUnit, GateUnitOption } from "../types";
+import type { GateEvent, GateInside, GateMatch, GateMatchType, GateSearch, GateSummary, GateUnit, GateUnitOption } from "../types";
 
 /** Superficie B, portería (E05). El conjunto sale del token del vigilante. */
 export const gateService = {
@@ -12,5 +12,7 @@ export const gateService = {
   move: (entry: boolean, type: GateMatchType, id: string) => apiClient.post<GateEvent>(entry ? "/gate/entries" : "/gate/exits", { type, id }).then((r) => r.data),
   deny: (body: { name?: string; unitId?: string | null; note?: string | null }) => apiClient.post<GateEvent>("/gate/denials", body).then((r) => r.data),
   quick: (body: { unitId: string; visitorName: string; plate?: string; durationHours: number }) => apiClient.post<GateEvent>("/gate/quick-visits", body).then((r) => r.data),
+  inside: () => apiClient.get<GateInside[]>("/gate/inside").then((r) => r.data),
+  correct: (body: { eventId: string; kind: "void" | "time"; time?: string; reason: string }) => apiClient.post<GateEvent>("/gate/corrections", body).then((r) => r.data),
   undo: (id: string) => apiClient.post(`/gate/events/${id}/undo`).then(() => undefined),
 };
