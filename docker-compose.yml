@@ -24,6 +24,10 @@ services:
       Jwt__Secret: ${JWT_SECRET:?Falta JWT_SECRET en .env}
       Seed__DevPassword: ${SEED_DEV_PASSWORD:-}
       App__FrontendUrl: http://localhost:3000
+      # Archivos: local por defecto; con STORAGE_PROVIDER=supabase usa el bucket privado de Supabase.
+      Storage__Provider: ${STORAGE_PROVIDER:-local}
+      Supabase__Url: ${SUPABASE_URL:-}
+      Supabase__ServiceKey: ${SUPABASE_SERVICE_KEY:-}
     ports: ["5080:8080"]
 
   web:

@@ -137,7 +137,7 @@ public sealed class GetVehicleCardHandler(IResidentialRepository repo, IVehicleR
     {
         var (vehicle, error) = await ComplexVehicle.LoadAsync(repo, vehicles, user, request.ComplexId, request.VehicleId, ct);
         if (error is not null) return Result.Failure<ReceiptFile>(error);
-        var stream = vehicle!.CardKey is null ? null : storage.Open(vehicle.CardKey);
+        var stream = vehicle!.CardKey is null ? null : await storage.OpenAsync(vehicle.CardKey, ct);
         if (stream is null) return Result.Failure<ReceiptFile>(VehicleReviewErrors.NoCard);
         return Result.Success(new ReceiptFile(stream, vehicle.CardContentType ?? "application/octet-stream", vehicle.CardFileName ?? "tarjeta"));
     }

@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Rexi.API.Infrastructure;
 using Rexi.Application;
@@ -53,6 +54,22 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 
+// Detrás de un proxy (Azure Container Apps y el reenvío de Next.js) la IP del cliente llega en
+// X-Forwarded-For. Sin esto el límite de intentos contaría a todos como una sola IP.
+// Solo se activa por configuración, porque la API debe ser accesible solo desde esos proxies.
+var forwarded = builder.Configuration.GetValue("ForwardedHeaders:Enabled", false);
+if (forwarded)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        // Dos saltos: el ingreso de Container Apps y el proxy de Next.js.
+        o.ForwardLimit = builder.Configuration.GetValue("ForwardedHeaders:ForwardLimit", 2);
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+}
+
 // 9. Tareas programadas (Hangfire sobre PostgreSQL)
 var hangfire = builder.Configuration.GetValue("Hangfire:Enabled", true);
 if (hangfire)
@@ -80,6 +97,8 @@ var app = builder.Build();
 
 if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
     await DevSeeder.MigrateAndSeedAsync(app.Services, app.Environment.IsDevelopment());
+
+if (forwarded) app.UseForwardedHeaders();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

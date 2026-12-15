@@ -1,0 +1,85 @@
+name: Desplegar en Azure
+
+# Manual (Actions → Desplegar en Azure → Run workflow). Para desplegar solo con cada merge a main,
+# crea la variable del repositorio AZURE_DEPLOY_ENABLED = true.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write # ingreso a Azure con OIDC, sin claves guardadas
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rexi-prod-rg' }}
+  LOCATION: ${{ vars.AZURE_LOCATION || 'eastus2' }}
+  TAG: ${{ github.sha }}
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.AZURE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # 1. Base: grupo de recursos, registro, logs y entorno (sin apps: aún no hay imágenes).
+      - name: Crear la base
+        id: base
+        run: |
+          az group create -n "$RESOURCE_GROUP" -l "$LOCATION" -o none
+          az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
+            -p deployApps=false -o none
+          out=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs -o json)
+          echo "acr=$(echo "$out" | jq -r .acrName.value)" >> "$GITHUB_OUTPUT"
+          echo "server=$(echo "$out" | jq -r .acrLoginServer.value)" >> "$GITHUB_OUTPUT"
+          echo "api_url=$(echo "$out" | jq -r .apiInternalUrl.value)" >> "$GITHUB_OUTPUT"
+
+      # 2. Imágenes: se construyen aquí y se suben al registro.
+      - name: Subir imágenes
+        run: |
+          az acr login -n "${{ steps.base.outputs.acr }}"
+          server="${{ steps.base.outputs.server }}"
+          docker build -t "$server/rexi-api:$TAG" rexi-backend
+          # El navegador llama a /api/v1 en el mismo sitio; Next lo reenvía a la API interna.
+          docker build -t "$server/rexi-web:$TAG" \
+            --build-arg NEXT_PUBLIC_API_URL=/api/v1 \
+            --build-arg API_INTERNAL_URL="${{ steps.base.outputs.api_url }}" \
+            rexi-frontend
+          docker push "$server/rexi-api:$TAG"
+          docker push "$server/rexi-web:$TAG"
+
+      # 3. Apps: la API aplica las migraciones en Supabase al arrancar.
+      - name: Desplegar las apps
+        env:
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION_STRING }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep -o none \
+            -p deployApps=true apiImage="rexi-api:$TAG" webImage="rexi-web:$TAG" \
+               dbConnectionString="$DB_CONNECTION" jwtSecret="$JWT_SECRET" \
+               supabaseUrl="$SUPABASE_URL" supabaseServiceKey="$SUPABASE_SERVICE_KEY"
+          url=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs.webUrl.value -o tsv)
+          echo "WEB_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Verificar el sitio
+        run: |
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$WEB_URL" || true)
+            [ "$code" -ge 200 ] && [ "$code" -lt 400 ] && { echo "OK $code $WEB_URL"; exit 0; }
+            echo "intento $i: $code"; sleep 10
+          done
+          exit 1
