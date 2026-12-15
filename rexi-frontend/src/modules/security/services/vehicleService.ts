@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api";
-import type { MyVehicles, RegisterVehicleInput, Vehicle } from "../types";
+import type { PagedResult } from "@/types/api";
+import type { AdminVehicle, AdminVehicleDetail, BatchApproveResult, MyVehicles, RegisterVehicleInput, Vehicle, VehicleDecision, VehicleListParams } from "../types";
 
 /** C3 Mis vehículos (CU-1.03.01, .02 y .05). Endpoints de rexi-backend › MyVehiclesController. */
 export const myVehicleService = {
@@ -17,4 +18,18 @@ export const myVehicleService = {
   },
   withdraw: (id: string) => apiClient.delete(`/me/vehicles/${id}`).then(() => undefined),
   deactivate: (id: string) => apiClient.post<Vehicle>(`/me/vehicles/${id}/deactivate`).then((r) => r.data),
+};
+
+/** A4 Vehículos de la administradora (CU-1.03.06 a .09). Endpoints de rexi-backend › ComplexVehiclesController. */
+export const complexVehicleService = {
+  list: (complexId: string, params: VehicleListParams) =>
+    apiClient.get<PagedResult<AdminVehicle>>(`/complexes/${complexId}/vehicles`, { params }).then((r) => r.data),
+  summary: (complexId: string) => apiClient.get<{ pending: number }>(`/complexes/${complexId}/vehicles/summary`).then((r) => r.data),
+  get: (complexId: string, id: string) => apiClient.get<AdminVehicleDetail>(`/complexes/${complexId}/vehicles/${id}`).then((r) => r.data),
+  /** La foto llega como blob porque la petición lleva el token. Solo la administradora. */
+  card: (complexId: string, id: string) => apiClient.get<Blob>(`/complexes/${complexId}/vehicles/${id}/card`, { responseType: "blob" }).then((r) => r.data),
+  decide: (complexId: string, id: string, decision: VehicleDecision, reason?: string) =>
+    apiClient.post<AdminVehicleDetail>(`/complexes/${complexId}/vehicles/${id}/${decision}`, decision === "reject" ? { reason } : undefined).then((r) => r.data),
+  approveBatch: (complexId: string, ids: string[]) =>
+    apiClient.post<BatchApproveResult>(`/complexes/${complexId}/vehicles/approve-batch`, { ids }).then((r) => r.data),
 };

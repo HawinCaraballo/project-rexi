@@ -161,3 +161,11 @@ export function vehiculoDelResidente(
     corregido: opciones.corregido,
   };
 }
+
+/** Alertas que calcula el backend, con el nombre del prototipo. «Tarjeta a otro nombre» aún no se calcula (*Dato pendiente*). */
+export const deAlertaApi: Record<"plateInOtherUnit" | "moreVehiclesThanParking" | "noParking" | "otherFormat", Alerta> = {
+  plateInOtherUnit: "placa_en_otra_unidad",
+  moreVehiclesThanParking: "mas_vehiculos_que_parqueaderos",
+  noParking: "sin_parqueadero",
+  otherFormat: "placa_otro_formato",
+};

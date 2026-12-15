@@ -1,5 +1,6 @@
 "use client";
 
+import { urlDe } from "@/lib/archivos";
 import { useMemo, useState } from "react";
 import { FileImage, MagnifyingGlass } from "@phosphor-icons/react";
 import { Datum } from "@/app/_wireframes/Shell";
@@ -117,16 +118,6 @@ export function ComprobantesApi() {
   );
 }
 
-/**
- * Una sola dirección por archivo: el blob queda en caché de la consulta y se reutiliza al volver a abrir.
- * Revocarla al desmontar rompía la imagen al reabrir el diálogo.
- */
-const urls = new WeakMap<Blob, string>();
-function urlDe(blob: Blob) {
-  let u = urls.get(blob);
-  if (!u) urls.set(blob, (u = URL.createObjectURL(blob)));
-  return u;
-}
 
 /** La foto o el PDF que subió el residente; mientras llega, el espacio reservado de la demo. */
 function Archivo({ complexId, recibo }: { complexId: string | null; recibo: ValidatingReceipt }) {

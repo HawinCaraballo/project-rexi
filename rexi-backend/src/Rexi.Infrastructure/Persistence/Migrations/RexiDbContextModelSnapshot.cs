@@ -743,7 +743,7 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string[]>("Alerts")
+                    b.PrimitiveCollection<string[]>("Alerts")
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("alerts");
@@ -820,6 +820,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ResidentUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("resident_user_id");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
 
                     b.Property<string>("Status")
                         .IsRequired()

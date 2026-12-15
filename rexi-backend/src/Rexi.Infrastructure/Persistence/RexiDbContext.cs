@@ -163,13 +163,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(v => v.CardKey).HasMaxLength(300);
             b.Property(v => v.CardFileName).HasMaxLength(200);
             b.Property(v => v.CardContentType).HasMaxLength(100);
-            b.Property(v => v.Alerts)
-                .HasConversion(
-                    a => a.Select(x => x.ToString()).ToArray(),
-                    a => a.Select(Enum.Parse<Rexi.Domain.Vehicles.VehicleAlert>).ToList(),
-                    new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<Rexi.Domain.Vehicles.VehicleAlert>>(
-                        (x, y) => x!.SequenceEqual(y!), x => x.Aggregate(0, (h, e) => HashCode.Combine(h, e)), x => x.ToList()))
-                .HasColumnType("text[]");
+            // Colección primitiva con cada alerta en texto: así «Con alertas» (cardinality) se traduce a SQL.
+            b.PrimitiveCollection(v => v.Alerts).ElementType(e => e.HasConversion<string>());
             b.Ignore(v => v.IsActive);
             b.HasOne<Unit>().WithMany().HasForeignKey(v => v.UnitId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Complex>().WithMany().HasForeignKey(v => v.ComplexId).OnDelete(DeleteBehavior.Restrict);

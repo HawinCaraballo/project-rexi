@@ -1,3 +1,4 @@
+using Rexi.Application.Common;
 using Rexi.Domain.Vehicles;
 
 namespace Rexi.Application.Vehicles;
@@ -9,10 +10,29 @@ public interface IVehicleRepository
     /// <summary>Vehículos por aprobar o aprobados del conjunto (para calcular las alertas).</summary>
     Task<IReadOnlyList<Vehicle>> GetActiveForComplexAsync(Guid complexId, CancellationToken ct);
     Task<Vehicle?> GetAsync(Guid vehicleId, CancellationToken ct);
+    /// <summary>Lista de la administradora, del registrado más antiguo al más reciente (CU-1.03.06).</summary>
+    Task<PagedResult<AdminVehicleRow>> ListAsync(Guid complexId, VehicleView view, Guid? towerId, DateOnly? since, int page, int pageSize, CancellationToken ct);
+    Task<int> CountPendingAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Unidad (torre y número) y nombre del residente de un vehículo.</summary>
+    Task<AdminVehicleRow?> GetRowAsync(Guid vehicleId, CancellationToken ct);
+    Task<IReadOnlyList<Vehicle>> GetManyAsync(Guid complexId, IEnumerable<Guid> ids, CancellationToken ct);
     void Add(Vehicle vehicle);
     void Remove(Vehicle vehicle);
     Task SaveChangesAsync(CancellationToken ct);
 }
+
+/// <summary>Vistas de «Mostrar» en la lista de la administradora.</summary>
+public enum VehicleView
+{
+    Pending,
+    Alerts,
+    Approved,
+    Rejected,
+    Deactivated,
+}
+
+/// <summary>Un vehículo con su unidad y su residente (lista y detalle de la administradora).</summary>
+public sealed record AdminVehicleRow(Vehicle Vehicle, string TowerName, string Number, string? ResidentName);
 
 /// <summary>Vehículo como lo ve el residente. <c>Alerts</c> no se muestran al residente; las usa la administradora.</summary>
 public sealed record VehicleDto(

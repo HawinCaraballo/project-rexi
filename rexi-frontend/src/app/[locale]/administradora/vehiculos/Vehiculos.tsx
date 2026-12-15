@@ -21,6 +21,8 @@ import { Pagination, pagina } from "@/components/ui/Pagination";
 import { PageTitle } from "@/app/_wireframes/Shell";
 import { textoAlerta, textoOrigen, textoTipo, vehiculosAdmin, type VehiculoAdmin } from "./datos";
 import { iconoDeVehiculo } from "@/components/ui/iconos";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { VehiculosApi } from "./VehiculosApi";
 
 const HOY = AHORA.slice(0, 10);
 /** Fecha de hace `n` días (AAAA-MM-DD), para los filtros de «Registrado». */
@@ -44,7 +46,7 @@ const enVista: Record<Vista, (v: VehiculoAdmin) => boolean> = {
   baja: (v) => v.estado === "dado_de_baja",
 };
 
-const vacios: Record<Vista, { title: string; description: string }> = {
+export const vacios: Record<Vista, { title: string; description: string }> = {
   "por-aprobar": { title: "Nada por aprobar", description: "Cuando un residente registre un vehículo, aparece aquí." },
   alertas: { title: "Ningún vehículo con alertas", description: "Los que tengan una alerta se revisan uno por uno." },
   aprobados: { title: "Aún no hay vehículos aprobados", description: "Los que apruebes aparecen aquí." },
@@ -55,6 +57,11 @@ const vacios: Record<Vista, { title: string; description: string }> = {
 const nombreDe = (id: string) => residentes.find((r) => r.id === id)?.nombre ?? "";
 
 export function Vehiculos({ estado }: { estado: string }) {
+  return USE_DEMO_DATA ? <VehiculosDemo estado={estado} /> : <VehiculosApi />;
+}
+
+/** Pantalla del prototipo con los datos de ejemplo y la barra de estados. */
+function VehiculosDemo({ estado }: { estado: string }) {
   // Con datos, la lista es la del almacén de la demo: aprobar o rechazar le llega al residente.
   // Los demás escenarios de la barra de estados trabajan sobre una copia local de los de ejemplo.
   const usaAlmacen = estado === "normal";
