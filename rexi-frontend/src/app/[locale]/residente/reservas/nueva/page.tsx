@@ -3,7 +3,9 @@ import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
 import { SinAccesoRol, rolDe, roles, viveAhi } from "../../rol";
 import { MI_UNIDAD } from "../datos";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { NuevaReserva } from "./NuevaReserva";
+import { NuevaReservaApi } from "./NuevaReservaApi";
 
 export const metadata = { title: "Reservar | Rexi" };
 
@@ -43,7 +45,15 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
     >
       <PageTitle title="Reservar zona común" />
       {/* E6: reservar es solo de quien vive en la unidad (F6). */}
-      {viveAhi(rol) ? <NuevaReserva key={escenario} unidad={unidad} escenario={escenario} /> : <SinAccesoRol titulo="Solo quien vive en la unidad reserva zonas comunes" />}
+      {USE_DEMO_DATA ? (
+        viveAhi(rol) ? (
+          <NuevaReserva key={escenario} unidad={unidad} escenario={escenario} />
+        ) : (
+          <SinAccesoRol titulo="Solo quien vive en la unidad reserva zonas comunes" />
+        )
+      ) : (
+        <NuevaReservaApi />
+      )}
     </Shell>
   );
 }

@@ -29,7 +29,7 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "S
  * Indicadores principales: cada cifra en su propia caja, la etiqueta arriba y el número grande.
  * `nota` es una línea de apoyo bajo el número (por ejemplo, el porcentaje).
  */
-function Indicadores({ items }: { items: { label: string; valor: ReactNode; nota?: string; destacado?: boolean }[] }) {
+export function Indicadores({ items }: { items: { label: string; valor: ReactNode; nota?: string; destacado?: boolean }[] }) {
   return (
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
       {items.map((x) => {
@@ -59,7 +59,7 @@ function Indicadores({ items }: { items: { label: string; valor: ReactNode; nota
  * Desglose de un total (por categoría, por zona): una fila por parte, con su número y una barra proporcional.
  * La barra es apoyo visual (oculta al lector): el número va en texto.
  */
-function Desglose({ titulo, items }: { titulo: string; items: { label: string; n: number; texto?: string }[] }) {
+export function Desglose({ titulo, items }: { titulo: string; items: { label: string; n: number; texto?: string }[] }) {
   const max = Math.max(1, ...items.map((x) => x.n));
   return (
     <div className="flex flex-col gap-2">
