@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
 import { Informe } from "./Informe";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { InformeApi } from "./InformeApi";
 
 export const metadata = { title: "Informe de asamblea | Rexi" };
 
@@ -30,7 +32,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
       }
     >
       <PageTitle title="Informe de asamblea" description="Cifras agregadas del periodo para proyectar o imprimir. Sin datos personales." />
-      <Informe key={estado} estado={estado} />
+      {USE_DEMO_DATA ? <Informe key={estado} estado={estado} /> : <InformeApi />}
     </Shell>
   );
 }
