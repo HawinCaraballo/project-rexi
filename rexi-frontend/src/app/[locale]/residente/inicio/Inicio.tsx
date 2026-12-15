@@ -14,12 +14,14 @@ import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Panel } from "@/app/_wireframes/Shell";
+import { USE_DEMO_DATA } from "@/lib/constants";
+import { InicioApi } from "./InicioApi";
 import { primerNombre, textoFinContrato } from "../../administradora/residentes/datos";
 import { comunicadosPara, esImportante } from "../../administradora/comunicados/datos";
 import { codigoDe, encomiendasIniciales, porEntregar, textoTipo } from "../../porteria/encomiendas/datos";
 import { AVISO, GRACIA, diasHasta, hogarDe, sumarDias, type Escenario, type Paso } from "../hogar/hogar";
 
-const accesos = [
+export const accesos = [
   { href: "/residente/visitantes/nuevo", label: "Invitar visitante", icon: QrCode, mora: conjunto.reglas.bloquearVisitantesPorMora },
   { href: "/residente/mi-cuenta", label: "Reportar pago", icon: Receipt, mora: false },
   { href: "/residente/reservas/nueva", label: "Reservar zona", icon: CalendarBlank, mora: conjunto.reglas.bloquearReservasPorMora },
@@ -44,13 +46,18 @@ const textoCuota: Record<EstadoCuenta, string> = {
   en_mora: "Tienes cuotas vencidas. Ponte al día para evitar restricciones.",
 };
 
-const pasos: Record<Paso, { texto: string; href: string }> = {
+export const pasos: Record<Paso, { texto: string; href: string }> = {
   vehiculo: { texto: "Registra tu vehículo", href: "/residente/vehiculos/nuevo" },
   familia: { texto: "Agrega a quienes viven contigo", href: "/residente/hogar" },
   arrendatario: { texto: "Invita a tu arrendatario", href: "/residente/hogar/arrendatario" },
 };
 
-export function Inicio({ escenario, estado, nuevo }: { escenario: Escenario; estado: string; nuevo: boolean }) {
+export function Inicio({ escenario, estado, nuevo, unidad }: { escenario: Escenario; estado: string; nuevo: boolean; unidad?: string }) {
+  if (!USE_DEMO_DATA) return <InicioApi nuevo={nuevo} unidad={unidad} />;
+  return <InicioDemo escenario={escenario} estado={estado} nuevo={nuevo} />;
+}
+
+function InicioDemo({ escenario, estado, nuevo }: { escenario: Escenario; estado: string; nuevo: boolean }) {
   const h = hogarDe(escenario);
   const [hechos] = useState<Paso[]>(nuevo ? [] : h.hechos);
   // Decisión 2026-12-11: el código de retiro se ve solo al tocarlo, para que no quede a la vista.

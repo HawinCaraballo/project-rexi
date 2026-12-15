@@ -13,6 +13,8 @@ import { useMyVehicles, useRemoveVehicle } from "@/modules/security/hooks/useVeh
 import type { Vehicle, VehicleStatus } from "@/modules/security/types";
 import { unitLabel } from "@/modules/residential/types";
 import { textoEstado, textoTipo } from "../../administradora/vehiculos/datos";
+import type { ApiError } from "@/types/api";
+import { SinAccesoRol } from "../rol";
 import { ConfirmarBaja, ayuda } from "./MisVehiculos";
 
 /** Estado de la API → estado del prototipo (textos y ayuda). */
@@ -56,6 +58,15 @@ export function MisVehiculosApi({ enviado }: { enviado?: string }) {
   );
 
   // Dato pendiente: el propietario que no vive en la unidad (F6) aún no se distingue en la API; hoy todos registran.
+  // E6: el propietario que no vive en la unidad no registra vehículos (F6); la API responde 403.
+  if ((q.error as ApiError | null)?.status === 403)
+    return (
+      <>
+        <PageTitle title="Mis vehículos" />
+        <SinAccesoRol titulo="Solo quien vive en la unidad registra vehículos" volver="/residente/inicio" />
+      </>
+    );
+
   return (
     <>
       <PageTitle title="Mis vehículos" description={unidad ? `Unidad ${unidad}` : undefined} aside={lista.length > 0 ? registrar : undefined} />

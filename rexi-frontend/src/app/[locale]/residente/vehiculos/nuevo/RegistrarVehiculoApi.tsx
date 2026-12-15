@@ -8,6 +8,7 @@ import { useMyVehicles, useRegisterVehicle, useUpdateVehicle } from "@/modules/s
 import { unitLabel } from "@/modules/residential/types";
 import type { Vehicle } from "@/modules/security/types";
 import type { ApiError } from "@/types/api";
+import { SinAccesoRol } from "../../rol";
 import type { VehiculoAdmin } from "../../../administradora/vehiculos/datos";
 import { aEstado, aTipo } from "../MisVehiculosApi";
 import { Formulario, type ResultadoGuardar, type VehiculoNuevo } from "./RegistrarVehiculo";
@@ -53,6 +54,7 @@ export function RegistrarVehiculoApi({ id }: { id?: string }) {
   const encontrado = id ? q.data?.vehicles.find((v) => v.id === id) : undefined;
   const actual = encontrado ? comoPrototipo(encontrado, unidad) : undefined;
 
+  if ((q.error as ApiError | null)?.status === 403) return <SinAccesoRol titulo="Solo quien vive en la unidad registra vehículos" volver="/residente/inicio" />;
   if (id && !q.data)
     return (
       <div aria-busy="true" className="flex flex-col gap-6">
