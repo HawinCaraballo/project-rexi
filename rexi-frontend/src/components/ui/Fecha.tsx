@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
 import { CalendarBlank, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { cx } from "@/lib/format";
-import { hoy } from "@/lib/fechas";
+import { useHoy } from "@/lib/useHoy";
 import { Button } from "./Button";
 
 /**
@@ -107,7 +107,7 @@ export function GrillaMes({
   /** Pone el foco en el día activo al montar (al abrir el desplegable). */
   enfocar?: boolean;
 }) {
-  const HOY = hoy();
+  const HOY = useHoy();
   const fuera = (d: string) => (min !== undefined && d < min) || (max !== undefined && d > max) || Boolean(desactivado?.(d));
   const inicial = () => {
     for (const d of [elegido, HOY, `${mes}-01`]) if (d && d.startsWith(mes)) return d;
@@ -246,7 +246,7 @@ type FechaFieldProps = {
 export function FechaField({ label, name, id, value, defaultValue, onChange, min, max, required, disabled, error, claseControl, describedBy }: FechaFieldProps) {
   const auto = useId();
   const tituloId = `${auto}-mes`;
-  const HOY = hoy();
+  const HOY = useHoy();
   const [propio, setPropio] = useState(defaultValue ?? "");
   const valor = value ?? propio;
   const [abierto, setAbierto] = useState(false);

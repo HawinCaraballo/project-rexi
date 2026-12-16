@@ -47,5 +47,10 @@ jobs:
       - run: npm ci
       - run: npm run tokens:check
       - run: npx next build
+      # Igual que el despliegue: con la API real, el prerender no admite leer la hora al renderizar.
+      - run: npx next build
+        env:
+          NEXT_PUBLIC_API_URL: /api/v1
+          API_INTERNAL_URL: http://rexi-api
       - run: npx tsc --noEmit
       - run: npx eslint .
