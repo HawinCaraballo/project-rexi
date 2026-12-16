@@ -40,6 +40,14 @@ param supabaseServiceKey string = ''
 @description('Bucket privado de Supabase Storage.')
 param supabaseBucket string = 'rexi-files'
 
+@description('Correo del SuperAdmin inicial. Si va vacío, no se crea ninguno.')
+param seedAdminEmail string = ''
+
+@secure()
+@description('Contraseña del SuperAdmin inicial. Solo se usa si el correo aún no existe.')
+param seedAdminPassword string = ''
+
+var seedAdmin = !empty(seedAdminEmail) && !empty(seedAdminPassword)
 var apiName = '${prefix}-api'
 var webName = '${prefix}-web'
 var acrName = toLower('${prefix}${environmentName}${uniqueString(resourceGroup().id)}')
@@ -115,11 +123,13 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
       registries: [
         { server: acr.properties.loginServer, identity: identity.id }
       ]
-      secrets: [
+      secrets: concat([
         { name: 'db-connection', value: dbConnectionString }
         { name: 'jwt-secret', value: jwtSecret }
         { name: 'supabase-key', value: supabaseServiceKey }
-      ]
+      ], seedAdmin ? [
+        { name: 'seed-admin-password', value: seedAdminPassword }
+      ] : [])
     }
     template: {
       containers: [
@@ -127,7 +137,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
           name: 'api'
           image: '${acr.properties.loginServer}/${apiImage}'
           resources: { cpu: json('0.5'), memory: '1Gi' }
-          env: [
+          env: concat([
             { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
             { name: 'ConnectionStrings__DefaultConnection', secretRef: 'db-connection' }
             { name: 'Jwt__Secret', secretRef: 'jwt-secret' }
@@ -142,7 +152,11 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             // IP real del cliente para el límite de intentos (Container Apps → Next.js → API).
             { name: 'ForwardedHeaders__Enabled', value: 'true' }
             { name: 'ForwardedHeaders__ForwardLimit', value: '2' }
-          ]
+          ], seedAdmin ? [
+            // SuperAdmin inicial (opcional): se crea al arrancar si el correo aún no existe.
+            { name: 'Seed__AdminEmail', value: seedAdminEmail }
+            { name: 'Seed__AdminPassword', secretRef: 'seed-admin-password' }
+          ] : [])
           probes: [
             {
               type: 'Startup'
