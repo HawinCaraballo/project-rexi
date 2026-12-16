@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Buildings, CaretRight, CheckCircle, Circle, Eye, EyeSlash, PushPin } from "@phosphor-icons/react";
+import { ArrowRight, Buildings, CaretRight, CheckCircle, Circle, Eye, EyeSlash, Lock, PushPin } from "@phosphor-icons/react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,7 @@ import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useMyAnnouncements } from "@/modules/announcements/hooks/useAnnouncements";
 import { useMyAccount } from "@/modules/finance/hooks/useFees";
+import { accesoDeRegla, cuotasVencidas, textoAvisoPrevio, textoBloqueo } from "@/modules/finance/mora";
 import type { Account } from "@/modules/finance/types";
 import { useMyParcels } from "@/modules/parcels/hooks/useParcels";
 import { KIND_A_TIPO } from "@/modules/parcels/types";
@@ -81,6 +82,8 @@ export function InicioApi({ nuevo, unidad }: { nuevo: boolean; unidad?: string }
 
   // La cuenta del residente es la de su primera unidad; con otra unidad elegida se muestra solo el enlace.
   const a = cuenta.data && cuenta.data.unitId === h.unitId ? cuenta.data : undefined;
+  const mora = a?.arrears ?? null;
+  const bloqueados = new Set((mora?.blocked ?? []).map((r) => accesoDeRegla[r]));
   const esPropietario = h.relation === "owner";
   const fin = esPropietario ? h.tenant?.contractEnd : h.contractEnd;
   const dias = fin ? diasHasta(fin) : Infinity;
@@ -140,11 +143,35 @@ export function InicioApi({ nuevo, unidad }: { nuevo: boolean; unidad?: string }
         </ButtonLink>
       </section>
 
+      {/* Mora (E09): lo que bloquea hoy o, en el aviso previo, desde cuándo. Un comprobante en validación lo suspende. */}
+      {mora && mora.blocked.length > 0 && (
+        <Banner tone="error">
+          <p className="font-semibold">Tienes {cuotasVencidas(a!.overdueCount)}</p>
+          <p>{textoBloqueo(mora)}</p>
+        </Banner>
+      )}
+      {mora && mora.blocked.length === 0 && mora.upcoming.length > 0 && mora.appliesFrom && a!.status === "overdue" && (
+        <Banner tone="warning">{textoAvisoPrevio(mora, diasHasta(mora.appliesFrom))}</Banner>
+      )}
+
       {/* F6: registrar vehículos y visitantes, reservar y PQRS es solo de quien vive en la unidad. */}
       {h.livesInUnit && (
         <nav aria-label="Accesos rápidos" className="grid grid-cols-2 gap-3 tablet:grid-cols-4">
           {accesos.map((x) => {
             const Icono = x.icon;
+            // En mora, lo bloqueado se ve, sin enlace (como en el prototipo).
+            if (bloqueados.has(x.href))
+              return (
+                <div key={x.href} aria-disabled="true" className="flex min-h-24 flex-col justify-between gap-3 rounded-lg bg-surface shadow-card p-4 text-text-tertiary">
+                  <span aria-hidden className="flex size-10 items-center justify-center rounded-md bg-surface-subtle">
+                    <Lock size={24} />
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="type-label">{x.label}</span>
+                    <span className="type-caption">Bloqueado por mora</span>
+                  </span>
+                </div>
+              );
             return (
               <Link key={x.href} href={x.href} className="flex min-h-24 flex-col justify-between gap-3 rounded-lg bg-surface shadow-card p-4 hover:bg-primary-tint/60 active:bg-primary-tint">
                 <span aria-hidden className="flex size-10 items-center justify-center rounded-md bg-primary-tint text-primary">

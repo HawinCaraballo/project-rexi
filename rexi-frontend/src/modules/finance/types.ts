@@ -123,6 +123,25 @@ export interface Account {
   creditBalance: number;
   /** Último pago anulado, si nada pasó después (CU-1.02.10-03). */
   lastVoided: { amount: number; paidOn: string; reason: string } | null;
+  /** Reglas de mora que afectan al residente (solo en Mi cuenta; la ficha de la administradora no lo trae). */
+  arrears?: AccountArrears | null;
+}
+
+/** Regla de mora que el residente siente (E09). */
+export type ResidentArrearsRule = "bloquear-reservas" | "bloquear-visitantes";
+
+/**
+ * Mora del residente en Mi cuenta (CU-1.02.06-03 y -04): reglas activas, las que bloquean hoy, las suspendidas por un
+ * comprobante en validación y las que vienen tras el aviso previo, desde `appliesFrom`.
+ */
+export interface AccountArrears {
+  overdueToBlock: number;
+  noticeDays: number;
+  rules: ResidentArrearsRule[];
+  blocked: ResidentArrearsRule[];
+  suspended: ResidentArrearsRule[];
+  upcoming: ResidentArrearsRule[];
+  appliesFrom: string | null;
 }
 
 export interface SubmitReceiptInput {

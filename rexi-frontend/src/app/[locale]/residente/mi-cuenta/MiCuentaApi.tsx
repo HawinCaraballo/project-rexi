@@ -12,6 +12,7 @@ import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useMyAccount, useSubmitReceipt } from "@/modules/finance/hooks/useFees";
 import { accountService } from "@/modules/finance/services/feeService";
+import { cuotasVencidas, textoMora } from "@/modules/finance/mora";
 import type { AccountFee, AccountStatus } from "@/modules/finance/types";
 import { unitLabel } from "@/modules/residential/types";
 import { Chulo } from "@/components/ui/Movimiento";
@@ -154,13 +155,13 @@ export function MiCuentaApi() {
       {c.status === "inValidation" && (
         <Banner tone="warning">
           Tu pago de {formatCOP(c.validatingAmount)} está en validación. La administración lo revisa en los próximos días.
-          {/* Dato pendiente: el umbral de bloqueo es regla del conjunto (E09); se avisa si hay cuotas vencidas. */}
-          {c.overdueCount > 0 && " Mientras tanto, los bloqueos por mora están suspendidos."}
+          {(c.arrears?.suspended.length ?? 0) > 0 && " Mientras tanto, los bloqueos por mora están suspendidos."}
         </Banner>
       )}
       {c.lastVoided && (
         <Banner tone="error">
-          La administración anuló tu pago de {formatCOP(c.lastVoided.amount)} del {fechaCorta(c.lastVoided.paidOn)}. Motivo: {c.lastVoided.reason}. La cuota vuelve a estar pendiente.
+          La administración anuló tu pago de {formatCOP(c.lastVoided.amount)} del {fechaCorta(c.lastVoided.paidOn)}. Motivo: {c.lastVoided.reason}. La cuota vuelve a estar pendiente
+          {(c.arrears?.blocked.length ?? 0) > 0 ? " y vuelven los bloqueos por mora." : "."}
         </Banner>
       )}
       {c.lastRejected && c.status !== "inValidation" && (
@@ -169,10 +170,9 @@ export function MiCuentaApi() {
         </Banner>
       )}
       {c.status === "overdue" && (
-        // Dato pendiente: los bloqueos por mora dependen de las reglas del conjunto (E09), que aún no están en la API.
         <Banner tone="error">
-          <p className="font-semibold">Tienes {c.overdueCount === 1 ? "1 cuota vencida" : `${c.overdueCount} cuotas vencidas`}</p>
-          <p>Generan interés de mora simple. Tu acceso y el de tu familia no cambian.</p>
+          <p className="font-semibold">Tienes {cuotasVencidas(c.overdueCount)}</p>
+          <p>{textoMora(c.arrears)}</p>
         </Banner>
       )}
       {favor > 0 && c.fees[0] && (

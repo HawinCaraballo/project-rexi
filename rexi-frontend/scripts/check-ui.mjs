@@ -17,6 +17,7 @@
 import { spawn } from "node:child_process";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const require = createRequire(import.meta.url);
@@ -26,7 +27,8 @@ if (!["layout", "focus", "a11y", "texto", "contraste", "consistencia"].includes(
   process.exit(2);
 }
 
-const raiz = new URL("..", import.meta.url).pathname;
+// fileURLToPath y no .pathname: en Windows .pathname da «/C:/…» y no encuentra el build.
+const raiz = fileURLToPath(new URL("..", import.meta.url));
 const manifiesto = `${raiz}.next/prerender-manifest.json`;
 if (!existsSync(manifiesto)) {
   console.error("Falta el build: corre `npx next build` antes.");
@@ -46,7 +48,7 @@ async function levantar() {
   if (base) return;
   const puerto = 3019;
   base = `http://localhost:${puerto}`;
-  servidor = spawn("npx", ["next", "start", "-p", String(puerto)], { cwd: raiz, stdio: "ignore" });
+  servidor = spawn("npx", ["next", "start", "-p", String(puerto)], { cwd: raiz, stdio: "ignore", shell: process.platform === "win32" });
   for (let i = 0; i < 60; i++) {
     try {
       const r = await fetch(base);
