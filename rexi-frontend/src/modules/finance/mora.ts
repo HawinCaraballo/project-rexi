@@ -46,3 +46,12 @@ export function textoMora(a: AccountArrears | null | undefined): string {
   const verbo = a.rules.length === 1 && a.rules[0] === "bloquear-visitantes" ? "se bloquea" : "se bloquean";
   return `Generan interés de mora simple. Si llegas a ${cuotasVencidas(a.overdueToBlock)}, ${verbo} ${a.rules.map((r) => cosa[r]).join(" y ")}; te avisamos ${a.noticeDays} días antes.`;
 }
+
+/** Lo que bloquea cada regla en el estado de cuenta de la administradora (el prototipo trae «Reservas de zonas comunes»). */
+const bloqueoAdmin: Record<ResidentArrearsRule, string> = { "bloquear-reservas": "reservas de zonas comunes", "bloquear-visitantes": "registro de visitantes" };
+
+/** Aviso del estado de cuenta de la administradora (CU-1.02.09, CU-1.09.06): los bloqueos que aplican hoy a la unidad. */
+export function textoBloqueosAdmin(reglas: ResidentArrearsRule[]): string {
+  const lista = reglas.map((r) => bloqueoAdmin[r]).join(" y ");
+  return `Bloqueos por mora activos: ${lista.charAt(0).toUpperCase()}${lista.slice(1)}. Se quitan cuando la unidad quede al día.`;
+}
