@@ -66,6 +66,7 @@ Pruebas: `dotnet test` da 184 de 184 (111 unitarias, 4 de arquitectura, 69 de in
 1. **E09:** no queda nada sin depender del PIN. Vigilantes y turnos (CU-1.09.07 en adelante) esperan el método de ingreso con PIN.
 
 Bloqueado por una decisión externa (no se implementa hasta que llegue):
+- Qué hace el selector de conjunto de la cabecera al tocarlo (*Dato pendiente* del CEO; el nombre del conjunto activo ya se muestra).
 - Proveedor de correo y app (avisos, invitaciones, recibos): hoy todo queda en el log.
 - Librería de PDF (recibo y paz y salvo definitivos) y librería de QR con dominio del pase público: decisión de Hawin.
 - Ingreso de portería con usuario y PIN (CU-1.09.09): Ingeniería confirma el método de ingreso seguro.
@@ -101,9 +102,9 @@ Pendientes menores:
 - **Cola del envío en memoria** (`ReceiptDispatcher`): *Supuesto* de una sola instancia de la API. Si se reinicia a mitad, lo que falta sigue en borrador y se reenvía sin duplicar. Para varias instancias, pasarla a Hangfire o a una tabla. Se eligió en memoria porque Hangfire está pensado aquí para tareas programadas y está apagado en las pruebas.
 - `npm run check` corre en modo demo; la versión API se probó a mano contra la API local.
 - Si `next dev` no encuentra `@radix-ui/react-dropdown-menu`, la instalación quedó a medias: `npm ci` en `rexi-frontend`.
-- El selector de conjunto de la cabecera muestra el nombre real (#54), pero todavía no abre nada: para cambiar de conjunto se entra por «Mis conjuntos».
+- El selector de conjunto de la cabecera muestra el nombre real (#54), pero todavía no abre nada: para cambiar de conjunto se entra por «Mis conjuntos». Qué hace al tocarlo es *Dato pendiente* de producto (`specs.md` › «En el prototipo no hacen nada»); no se implementa hasta que el CEO lo defina. CU-1.00.07 solo pide ver siempre el conjunto activo, y eso ya está.
 - Pasar los textos a next-intl.
-- `npm run check`: `/componentes/vista` (el catálogo en tres iframes con `src="/componentes"`, sin el prefijo del idioma) a veces no llega a `networkidle` y la revisión se corta por tiempo; en `main` falló en 6 de 12 cargas. Se recarga varias veces (la vista en inglés pidió su propia página 6 veces). Falta revisar el idioma de los iframes. Mientras tanto se puede revisar sin esa página con `CHECK_RUTAS` (rutas separadas por comas, sacadas de `.next/prerender-manifest.json`); en Git Bash hay que exportar `MSYS2_ENV_CONV_EXCL=CHECK_RUTAS`, porque si no convierte `/es/...` en una ruta de Windows.
+- `npm run check`: `/componentes/vista` se cortaba por tiempo (no llegaba a `networkidle` en 1 de cada 4 cargas, aproximadamente). Cada uno de sus tres iframes precargaba `/componentes/vista` y cargaba `/componentes` sin el idioma. Desde #56 el enlace no precarga y los iframes cargan el catálogo en el idioma de la página: 0 de 48 cargas atascadas. Si vuelve a pasar, se puede revisar sin esa página con `CHECK_RUTAS` (rutas separadas por comas, sacadas de `.next/prerender-manifest.json`); en Git Bash hay que exportar `MSYS2_ENV_CONV_EXCL=CHECK_RUTAS`, porque si no convierte `/es/...` en una ruta de Windows.
 - Revisar un 401 de refresh que apareció una vez tras reiniciar la API.
 
 ## Cómo correrlo en local

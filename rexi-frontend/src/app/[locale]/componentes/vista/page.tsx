@@ -1,3 +1,6 @@
+import { getPathname } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
+
 export const metadata = { title: "Vista por pantalla | Rexi" };
 
 const frames = [
@@ -6,8 +9,10 @@ const frames = [
   { name: "Escritorio", width: 1280, height: 900, scale: 0.5 },
 ];
 
-/** Los mismos componentes en tres anchos a la vez (390, 768 y 1280 px). */
-export default function Vista() {
+/** Los mismos componentes en tres anchos a la vez (390, 768 y 1280 px), en el idioma de la página. */
+export default async function Vista({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const catalogo = getPathname({ href: "/componentes", locale: locale as Locale });
   return (
     <main className="flex flex-col gap-6 px-page py-8">
       <h1 className="type-title-2">Vista por tamaño de pantalla</h1>
@@ -20,7 +25,7 @@ export default function Vista() {
             <div className="overflow-hidden rounded-lg border-2 border-divider bg-surface" style={{ width: f.width * f.scale, height: f.height * f.scale }}>
               <iframe
                 title={`${f.name}, ${f.width} px`}
-                src="/componentes"
+                src={catalogo}
                 style={{ width: f.width, height: f.height, transform: `scale(${f.scale})`, transformOrigin: "0 0", border: 0 }}
               />
             </div>
