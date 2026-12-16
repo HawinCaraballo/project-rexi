@@ -13,7 +13,6 @@ import {
   Buildings,
   CalendarBlank,
   Car,
-  CaretUpDown,
   ChatCircleText,
   Clock,
   CurrencyCircleDollar,
@@ -33,11 +32,10 @@ import {
   Wallet,
 
 } from "@phosphor-icons/react/ssr";
-import { conjunto } from "@/data";
 import { cx } from "@/lib/format";
 import { USE_DEMO_DATA } from "@/lib/constants";
-import { deTurno } from "@/app/[locale]/administradora/porteria/datos";
 import { Avatar } from "./Avatar";
+import { NombreConjunto, SelectorConjunto, TurnoPorteria } from "./Conjunto";
 import { MenuMovil } from "./MenuMovil";
 
 export type Surface = "administradora" | "porteria" | "residente" | "acceso" | "porteria-acceso";
@@ -98,8 +96,6 @@ const navPorteria: Item[] = [
   { href: "/porteria/encomiendas", label: "packages", icon: Package },
   { href: "/porteria/bitacora", label: "log", icon: Clock },
 ];
-
-const NOMBRE_CONJUNTO = conjunto.nombre.replace("Conjunto Residencial ", "");
 
 /** El destino activo es el más largo que coincide con la ruta actual. */
 function activo(items: Item[], current: string) {
@@ -211,11 +207,7 @@ function Marco({
             <MenuMovil claseLateral="bg-primary text-on-primary">
               <Lateral current={current} />
             </MenuMovil>
-            <button type="button" className="inline-flex min-h-target min-w-0 items-center gap-2 rounded-md px-2 type-label hover:bg-surface-hover">
-              <Buildings size={20} aria-hidden className="shrink-0 text-text-secondary" />
-              <span className="truncate">{NOMBRE_CONJUNTO}</span>
-              <CaretUpDown size={16} aria-hidden className="shrink-0 text-text-tertiary" />
-            </button>
+            <SelectorConjunto />
             <label className="ml-auto hidden min-h-10 w-80 items-center gap-2 rounded-md border-2 border-border-control bg-surface px-3 has-focus-visible:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus tablet:flex">
               <MagnifyingGlass size={20} aria-hidden className="text-text-tertiary" />
               <span className="sr-only">{t("search")}</span>
@@ -244,7 +236,7 @@ function Marco({
         <header className="sticky top-0 z-(--z-sticky) bg-surface shadow-floating">
           <div className="mx-auto flex min-h-16 max-w-residente items-center gap-3 px-page">
             <Marca />
-            <span className="ml-auto truncate type-body-sm text-text-secondary">{NOMBRE_CONJUNTO}</span>
+            <NombreConjunto className="ml-auto truncate type-body-sm text-text-secondary" />
             <button type="button" className="inline-flex size-target items-center justify-center rounded-md hover:bg-surface-hover">
               <Bell size={24} aria-hidden />
               <span className="sr-only">{t("notifications")}</span>
@@ -306,12 +298,8 @@ function Marco({
                 );
               })}
             </nav>
-            <p className="ml-auto flex min-w-0 items-center gap-3 type-body-sm">
-              {/* F9: en portería el encabezado nombra al vigilante de turno; todo queda a su nombre. */}
-              <span className="font-medium whitespace-nowrap">{deTurno.nombre.split(" ").slice(0, 2).join(" ")}</span>
-              <span aria-hidden className="h-4 w-0.5 bg-on-primary/40" />
-              <span className="truncate text-on-primary/80">{NOMBRE_CONJUNTO}</span>
-            </p>
+            {/* F9: en portería el encabezado nombra al vigilante de turno; todo queda a su nombre. */}
+            <TurnoPorteria />
           </div>
         </header>
         {states}
@@ -330,7 +318,7 @@ function Marco({
       <header className="bg-surface">
         <div className={cx("mx-auto flex min-h-16 items-center gap-3 px-page", ancho)}>
           <Marca />
-          <span className="ml-auto truncate type-body-sm text-text-secondary">{NOMBRE_CONJUNTO}</span>
+          <NombreConjunto className="ml-auto truncate type-body-sm text-text-secondary" />
         </div>
       </header>
       {states}
