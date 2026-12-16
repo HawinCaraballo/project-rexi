@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { AHORA } from "@/data";
+import { hoy as hoyBogota } from "@/lib/fechas";
 import { Button } from "./Button";
 import { CabeceraMes, GrillaMes } from "./Fecha";
 
@@ -36,7 +36,7 @@ export function Calendario({
   desactivado?: (dia: string) => boolean;
 }) {
   const id = useId();
-  const hoy = AHORA.slice(0, 10);
+  const hoy = hoyBogota();
   const enHoy = mes === hoy.slice(0, 7) && dia === hoy;
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-surface p-card">

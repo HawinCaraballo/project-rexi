@@ -2,8 +2,8 @@
  * Escenarios de Inicio (C1) y Mi hogar (C6) para los wireframes de F6.
  * El núcleo familiar y la segunda unidad son *Supuesto*: los datos de ejemplo no los traen.
  */
-import { AHORA, residentes, type Residente } from "@/data";
-import { USE_DEMO_DATA } from "@/lib/constants";
+import { residentes, type Residente } from "@/data";
+import { hoy } from "@/lib/fechas";
 
 const residentePorIdSeguro = (id: string): Residente => residentes.find((r) => r.id === id)!;
 
@@ -53,9 +53,8 @@ export function hogarDe(e: Escenario): Hogar {
 /** Días entre hoy y una fecha (negativo si ya pasó). */
 export function diasHasta(dia: string): number {
   // Con la API cuenta desde hoy en Bogotá; en la demo, desde el día fijo de los datos de ejemplo.
-  const base = USE_DEMO_DATA ? AHORA.slice(0, 10) : new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
-  const hoy = new Date(`${base}T12:00:00-05:00`).getTime();
-  return Math.round((new Date(`${dia}T12:00:00-05:00`).getTime() - hoy) / 86_400_000);
+  const desde = new Date(`${hoy()}T12:00:00-05:00`).getTime();
+  return Math.round((new Date(`${dia}T12:00:00-05:00`).getTime() - desde) / 86_400_000);
 }
 
 export function sumarDias(dia: string, n: number): string {

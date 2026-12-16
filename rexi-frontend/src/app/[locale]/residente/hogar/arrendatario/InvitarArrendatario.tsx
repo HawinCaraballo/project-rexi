@@ -2,13 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
-import { AHORA, residentes, type Residente } from "@/data";
+import { residentes, type Residente } from "@/data";
 import { ActionBar } from "@/components/ui/ActionBar";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Field } from "@/components/ui/Field";
-import { fechaConAnio } from "@/lib/fechas";
+import { fechaConAnio, hoy } from "@/lib/fechas";
 import { SinAccesoRol } from "../../rol";
 import { hogarDe } from "../hogar";
 import { Panel } from "@/app/_wireframes/Shell";
@@ -27,7 +27,7 @@ export type Errores = Partial<Record<Campo, string>>;
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Con la API, el día de hoy en Bogotá; en la demo, el día fijo de los datos de ejemplo.
-const HOY = USE_DEMO_DATA ? AHORA.slice(0, 10) : new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+const HOY = hoy();
 
 /** Datos de muestra para ver «error al guardar» con el formulario lleno (inventados). */
 const muestra = { nombre: "Mónica Patricia Arrieta", documento: "CC 9900000500", correo: "monica.patricia@example.com", inicio: "2026-12-15", fin: "2027-12-14" };
