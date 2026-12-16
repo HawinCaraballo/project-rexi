@@ -123,7 +123,7 @@ export interface Account {
   creditBalance: number;
   /** Último pago anulado, si nada pasó después (CU-1.02.10-03). */
   lastVoided: { amount: number; paidOn: string; reason: string } | null;
-  /** Reglas de mora que afectan al residente (solo en Mi cuenta; la ficha de la administradora no lo trae). */
+  /** Reglas de mora que afectan a la unidad (Mi cuenta y el estado de cuenta de la administradora). */
   arrears?: AccountArrears | null;
 }
 

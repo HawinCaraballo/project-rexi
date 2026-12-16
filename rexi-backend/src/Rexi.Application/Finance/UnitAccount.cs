@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Residential;
+using Rexi.Application.Rules;
 using Rexi.Domain.Finance;
 using Rexi.Domain.Residential;
 
@@ -18,7 +19,10 @@ public sealed record PaymentRowDto(
     Guid Id, DateOnly PaidOn, PaymentStatus Status, PaymentOrigin Origin, PaymentMethod? Method, string? Reference, decimal Amount,
     string? RejectionReason, IReadOnlyList<string> Periods, string? VoidReason = null, bool VoidReturnsArrears = false, string? ReceiptCode = null);
 
-/// <summary>A5 Estado de cuenta de una unidad (CU-1.02.09).</summary>
+/// <summary>
+/// A5 Estado de cuenta de una unidad (CU-1.02.09). <c>Account.Arrears</c> trae los bloqueos por mora que aplican hoy y los
+/// suspendidos por un comprobante en validación (CU-1.09.06), con el mismo cálculo que Mi cuenta del residente.
+/// </summary>
 public sealed record UnitAccountDto(AccountDto Account, string? OwnerName, IReadOnlyList<PaymentRowDto> Payments);
 
 /// <summary>Resultado de registrar un pago: <c>Exact</c> deja la unidad al día; <c>Over</c> deja saldo a favor.</summary>
@@ -62,7 +66,8 @@ public sealed class ListAccountUnitsHandler(IResidentialRepository repo, ICurren
 
 public sealed record GetUnitAccountQuery(Guid ComplexId, Guid UnitId) : IRequest<Result<UnitAccountDto>>;
 
-public sealed class GetUnitAccountHandler(IResidentialRepository repo, IFinanceRepository finance, ICurrentUser user, TimeProvider clock)
+public sealed class GetUnitAccountHandler(
+    IResidentialRepository repo, IFinanceRepository finance, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetUnitAccountQuery, Result<UnitAccountDto>>
 {
     public async Task<Result<UnitAccountDto>> Handle(GetUnitAccountQuery request, CancellationToken ct)
@@ -86,7 +91,8 @@ public sealed class GetUnitAccountHandler(IResidentialRepository repo, IFinanceR
             .Select(p => new PaymentRowDto(p.Id, p.PaidOn, p.Status, p.Origin, p.Method, p.Reference, p.Amount, p.RejectionReason,
                 p.FeeIds.Where(periods.ContainsKey).Select(id => periods[id]).Order().ToList(), p.VoidReason, ReturnsArrears(p), p.ReceiptCode))
             .ToList();
-        return Result.Success(new UnitAccountDto(account, owners.GetValueOrDefault(unit.Id), rows));
+        var arrears = await ArrearsBlocks.ForResidentAsync(rules, request.ComplexId, unit.Id, account, today, ct);
+        return Result.Success(new UnitAccountDto(account with { Arrears = arrears }, owners.GetValueOrDefault(unit.Id), rows));
     }
 }
 

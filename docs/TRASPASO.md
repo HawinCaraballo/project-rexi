@@ -58,12 +58,12 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #51 | «Hoy» real con API: `hoy()` en `lib/fechas` (Bogotá con API; `AHORA` en la demo) en `Fecha` (campo de fecha de todos los formularios y su grilla) y `Calendario`, y en las copias de `hogar.ts` (`diasHasta`) e `InvitarArrendatario` |
 | #52 | `Combobox` dentro de un diálogo: la lista va en el flujo (como el desplegable de `FechaField`) y ya no la corta el scroll del cuerpo del diálogo; al abrir queda a la vista. Arregla «Asignar unidad» de encomiendas y los combobox de los diálogos de Estado de cuenta y Reservas |
 | #54 | Cabecera con el conjunto real: la sesión (`login`, `refresh` y `auth/me`) trae `complexName`. La administradora ve su conjunto activo (el de «Mis conjuntos»); residente y portería, el de su perfil; sin sesión no se muestra. Portería nombra a quien inició sesión en vez del vigilante de la demo. `app/_wireframes/Conjunto.tsx` |
+| #55 | Estado de cuenta de la administradora con los bloqueos por mora (CU-1.02.09, CU-1.09.06): `GET api/v1/complexes/{id}/accounts/{unitId}` trae `account.arrears`, con el mismo cálculo que Mi cuenta (`ArrearsBlocks.ForResidentAsync`). Frontend: «Bloqueos por mora activos: …» con las reglas que aplican hoy (`textoBloqueosAdmin` en `modules/finance/mora.ts`) y el aviso de suspensión solo si un comprobante en validación suspende un bloqueo |
 
 Pruebas: `dotnet test` da 184 de 184 (111 unitarias, 4 de arquitectura, 69 de integración). `AnnouncementEndpointsTests.Programar_cancelar_y_publicar_a_su_hora` falló una vez y pasó al repetir (inestable por tiempo).
 
 ## Siguiente, en este orden
 1. **E09:** no queda nada sin depender del PIN. Vigilantes y turnos (CU-1.09.07 en adelante) esperan el método de ingreso con PIN.
-2. **Pendientes menores sin bloqueo:** Estado de cuenta de la administradora sin los bloqueos activos.
 
 Bloqueado por una decisión externa (no se implementa hasta que llegue):
 - Proveedor de correo y app (avisos, invitaciones, recibos): hoy todo queda en el log.
@@ -90,7 +90,7 @@ Pendientes menores:
 - **Anulación:** el aviso al residente solo se registra en el log (*Dato pendiente*); Mi cuenta muestra el pago anulado mientras sea lo último que pasó. Mi cuenta agrega «y vuelven los bloqueos por mora.» cuando la unidad queda con un bloqueo que aplica (#46).
 - **Abono parcial (CU-1.02.09-03 y -04) bloqueado:** el orden de aplicación lo confirma el contador o el abogado. La API responde 409 con «Por ahora solo puedes registrar pagos por el saldo completo o más.».
 - **«Recibo enviado al residente»:** el aviso tras registrar un pago usa el texto del prototipo, pero el recibo todavía no se envía (*Dato pendiente*, llega con CU-1.02.11).
-- **Propietario en Estado de cuenta:** sale del vínculo `UnitResident`; sin vínculo se muestra «Sin nombre». Los bloqueos por mora activos (E09) aún no se muestran.
+- **Propietario en Estado de cuenta:** sale del vínculo `UnitResident`; sin vínculo se muestra «Sin nombre». Los bloqueos por mora activos salen como en el prototipo («Bloqueos por mora activos: Reservas de zonas comunes…»); «registro de visitantes» se escribe con la guía de UX writing. La nota de mora en portería no aparece en ese aviso porque no bloquea nada (#55).
 - **Inicio de la administradora con API:** solo «Por atender» con comprobantes y vehículos; recaudo, cartera, PQRS, reservas, visitas y encomiendas no tienen endpoint de resumen todavía (*Dato pendiente*).
 - **Medio y referencia del comprobante del residente:** el diálogo «Subir comprobante» del prototipo no los pide; en A5 se muestra «Sin referencia» y se omite «Medio» (*Dato pendiente*). El aviso «Ya hay un pago con esta referencia.» funciona cuando hay referencia.
 - **Aviso y recibo al residente al validar o rechazar:** solo se registra en el log (*Dato pendiente*).
@@ -103,7 +103,7 @@ Pendientes menores:
 - Si `next dev` no encuentra `@radix-ui/react-dropdown-menu`, la instalación quedó a medias: `npm ci` en `rexi-frontend`.
 - El selector de conjunto de la cabecera muestra el nombre real (#54), pero todavía no abre nada: para cambiar de conjunto se entra por «Mis conjuntos».
 - Pasar los textos a next-intl.
-- `npm run check`: `/componentes/vista` (el catálogo en tres iframes con `src="/componentes"`, sin el prefijo del idioma) a veces no llega a `networkidle` y la revisión se corta por tiempo; en `main` falló en 6 de 12 cargas. Se recarga varias veces (la vista en inglés pidió su propia página 6 veces). Falta revisar el idioma de los iframes.
+- `npm run check`: `/componentes/vista` (el catálogo en tres iframes con `src="/componentes"`, sin el prefijo del idioma) a veces no llega a `networkidle` y la revisión se corta por tiempo; en `main` falló en 6 de 12 cargas. Se recarga varias veces (la vista en inglés pidió su propia página 6 veces). Falta revisar el idioma de los iframes. Mientras tanto se puede revisar sin esa página con `CHECK_RUTAS` (rutas separadas por comas, sacadas de `.next/prerender-manifest.json`); en Git Bash hay que exportar `MSYS2_ENV_CONV_EXCL=CHECK_RUTAS`, porque si no convierte `/es/...` en una ruta de Windows.
 - Revisar un 401 de refresh que apareció una vez tras reiniciar la API.
 
 ## Cómo correrlo en local
