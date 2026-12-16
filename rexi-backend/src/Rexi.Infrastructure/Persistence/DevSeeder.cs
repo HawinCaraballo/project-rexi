@@ -38,6 +38,8 @@ public static class DevSeeder
         foreach (var role in Roles.All)
             if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new AppRole(role));
 
+        await SeedInitialSuperAdminAsync(sp, ct);
+
         if (!development) return;
         await SeedDemoComplexAsync(db, ct);
         await SeedDemoResidentsAsync(db, ct);
@@ -82,6 +84,39 @@ public static class DevSeeder
             await LinkResidentAsync(db, user.Id, role, ct);
         }
         await SeedDemoPqrsAsync(db, ct);
+    }
+
+    /// <summary>
+    /// Usuario inicial de la plataforma (SuperAdmin) en cualquier entorno, incluido producción, donde no hay registro público.
+    /// Solo se crea si existen Seed:AdminEmail y Seed:AdminPassword (variables de entorno, nunca en el repositorio)
+    /// y únicamente cuando ese correo aún no existe: no cambia la contraseña de un usuario existente.
+    /// </summary>
+    private static async Task SeedInitialSuperAdminAsync(IServiceProvider sp, CancellationToken ct)
+    {
+        var config = sp.GetRequiredService<IConfiguration>();
+        var email = config["Seed:AdminEmail"]?.Trim();
+        var password = config["Seed:AdminPassword"];
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password)) return;
+
+        var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DevSeeder));
+        var users = sp.GetRequiredService<UserManager<AppUser>>();
+        if (await users.FindByEmailAsync(email) is not null) return;
+
+        var user = new AppUser
+        {
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true,
+            FullName = config["Seed:AdminName"]?.Trim() is { Length: > 0 } name ? name : "Equipo Rexi",
+        };
+        var created = await users.CreateAsync(user, password);
+        if (!created.Succeeded)
+        {
+            log.LogWarning("No se creó el SuperAdmin inicial: {Errors}", string.Join(", ", created.Errors.Select(e => e.Code)));
+            return;
+        }
+        await users.AddToRoleAsync(user, Roles.SuperAdmin);
+        log.LogInformation("SuperAdmin inicial creado.");
     }
 
     /// <summary>
