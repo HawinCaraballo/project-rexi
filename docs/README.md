@@ -24,6 +24,7 @@ El despliegue lo hace el workflow `Desplegar en Azure` (`.github/workflows/deplo
 |---|---|
 | Correo | `superadmin@rexi.com` |
 | Contraseña | _(en blanco: no se guarda en el repositorio)_ |
+| Dónde está | GitHub → *Settings → secrets and variables → actions → Pestaña "Variables" → Repository variables * → `ADMIN_PASSWORD` |
 | Rol | `SuperAdmin` (plataforma completa, sin conjunto asociado) |
 
 Lo crea la API al arrancar a partir de la variable `SEED_ADMIN_EMAIL` y el secreto `SEED_ADMIN_PASSWORD` del environment `production` de GitHub. Solo se crea si el correo no existe: cambiar el secreto no cambia la contraseña de un usuario ya creado.
