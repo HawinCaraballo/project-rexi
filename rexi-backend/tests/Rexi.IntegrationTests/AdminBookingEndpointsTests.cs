@@ -118,8 +118,9 @@ public class AdminBookingEndpointsTests(RexiApiFactory factory)
         Assert.Equal("cancelled", expired.GetProperty("status").GetString());
         Assert.Equal("Se canceló sola: la administración no respondió a tiempo", expired.GetProperty("reason").GetString());
 
-        // El worker hace lo mismo con las que nadie tocó.
-        var other = await Request(owner, zone, Today.AddDays(1), 1);
+        // El worker hace lo mismo con las que nadie tocó. Mañana a las 0:00 (el bloque quedó libre al cancelarse la
+        // anterior) siempre está a menos de 24 horas; a la 1:00 no lo está si la prueba corre entre las 0:00 y la 1:00.
+        var other = await Request(owner, zone, Today.AddDays(1), 0);
         using var scope = factory.Services.CreateScope();
         Assert.True(await scope.ServiceProvider.GetRequiredService<ISender>().Send(new CancelUnansweredBookingsCommand()) >= 1);
         Assert.Equal("cancelled", (await Mine(owner, other)).GetProperty("status").GetString());
