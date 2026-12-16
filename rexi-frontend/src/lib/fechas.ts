@@ -1,5 +1,13 @@
 /** Fechas y horas del prototipo, siempre en la zona de Bogotá. */
+import { AHORA } from "@/data";
+import { USE_DEMO_DATA } from "@/lib/constants";
+
 const zona = "America/Bogota";
+
+/** Hoy en Bogotá, «2026-12-16». Con los datos de la demo, el día fijo de los datos de ejemplo (`AHORA`). */
+export function hoy(): string {
+  return USE_DEMO_DATA ? AHORA.slice(0, 10) : new Date().toLocaleDateString("en-CA", { timeZone: zona });
+}
 
 const dia = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", timeZone: zona });
 const diaAnio = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: zona });
