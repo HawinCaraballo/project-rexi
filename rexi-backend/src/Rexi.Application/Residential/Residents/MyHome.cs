@@ -1,8 +1,10 @@
 using FluentValidation;
 using MediatR;
 using Rexi.Application.Common;
+using Rexi.Application.Bookings;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Finance;
+using Rexi.Domain.Bookings;
 using Rexi.Domain.Residential;
 using Rexi.Domain.Vehicles;
 using Rexi.Domain.Visitors;
@@ -321,8 +323,8 @@ public enum AccessClosedBy
 }
 
 /// <summary>
-/// Cierra el acceso de un arrendatario (CU-1.06.09 y .10): queda retirado, sin vínculo con la unidad, sus vehículos de baja y su
-/// núcleo familiar y sus visitas cancelados. *Dato pendiente:* las reservas futuras, cuando exista el módulo de reservas (E08).
+/// Cierra el acceso de un arrendatario o del vendedor (CU-1.06.09 a .11): queda retirado, sin vínculo con la unidad, sus vehículos
+/// de baja y su núcleo familiar, sus visitas y sus reservas futuras cancelados. La reserva que ya empezó se respeta.
 /// </summary>
 internal static class TenantAccess
 {
@@ -355,6 +357,13 @@ internal static class TenantAccess
                 if (VisitRules.StatusAt(visit, now) is VisitStatus.Expired or VisitStatus.Cancelled) continue;
                 visit.CancelledAt = now;
                 visit.UpdatedAt = now;
+            }
+            foreach (var b in await residents.BookingsOfAsync(t.UnitId, uid, ct))
+            {
+                if (BookingRules.Start(b) <= now) continue;
+                b.Status = BookingStatus.Cancelled;
+                b.Reason = $"Se canceló: terminó el acceso de {b.BookedByName}";
+                b.ClosedAt = now;
             }
         }
         await residents.SaveChangesAsync(ct);
