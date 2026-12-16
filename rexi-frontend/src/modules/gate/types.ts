@@ -17,6 +17,8 @@ export interface GateMatch {
   canEnter: boolean;
   canCall: boolean;
   claimsResident: boolean;
+  /** «Bloquear visitantes por mora»: no entra, salvo una urgencia con motivo (F9a). */
+  emergency: boolean;
 }
 
 export interface GateSearch {
@@ -37,6 +39,8 @@ export interface GateUnit {
   label: string;
   residents: { name: string; role: string; phone: string | null }[];
   expected: { id: string; name: string; window: string }[];
+  /** La unidad tiene los visitantes bloqueados por mora: la llamada no se registra, solo urgencias. */
+  visitorsBlocked: boolean;
 }
 
 export interface GateSummary {

@@ -44,14 +44,9 @@ public interface IBookingNotifier
     Task DecidedAsync(Booking booking, string zone, CancellationToken ct);
 }
 
-/// <summary>
-/// Reglas del conjunto que aún no se configuran (E09). *Supuesto* del prototipo: «Bloquear reservas por mora» encendida
-/// desde 2 cuotas vencidas.
-/// </summary>
+/// <summary>«Bloquear reservas por mora» y su umbral salen de las reglas del conjunto (E09, <c>RuleSet</c>).</summary>
 public static class BookingDefaults
 {
-    public const bool BlockOnArrears = true;
-    public const int OverdueToBlock = 2;
     /// <summary>Días que el residente ve en el calendario.</summary>
     public const int Days = 14;
 }

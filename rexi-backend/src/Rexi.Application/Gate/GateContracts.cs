@@ -40,6 +40,9 @@ public interface IGateRepository
     Task<GateEvent?> GetEventAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<GateEvent>> EventsAsync(Guid complexId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct);
     Task<IReadOnlyList<Visit>> VisitsInsideAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Reglas del conjunto (E09): cupos de visitantes y reglas de mora.</summary>
+    Task<Rexi.Application.Rules.RuleSet> RulesAsync(Guid complexId, CancellationToken ct);
+    Task<Rexi.Application.Rules.UnitArrears> ArrearsAsync(Guid complexId, Guid unitId, DateOnly today, Rexi.Application.Rules.RuleSet rules, CancellationToken ct);
     void Add(GateEvent e);
     void Add(Visit v);
     Task SaveChangesAsync(CancellationToken ct);
@@ -68,7 +71,7 @@ public enum GateMatchType
 /// </summary>
 public sealed record GateMatchDto(
     GateMatchType Type, Guid Id, Guid? UnitId, string Unit, string Name, string Label,
-    GateOutcome Outcome, string Detail, string? Note, bool Inside, bool CanEnter, bool CanCall, bool ClaimsResident);
+    GateOutcome Outcome, string Detail, string? Note, bool Inside, bool CanEnter, bool CanCall, bool ClaimsResident, bool Emergency = false);
 
 public enum GateSearchKind
 {
@@ -92,7 +95,8 @@ public sealed record GateExpectedDto(Guid Id, string Name, string Window);
 
 public sealed record GateResidentDto(string Name, string Role, string? Phone);
 
-public sealed record GateUnitDto(Guid Id, string Label, IReadOnlyList<GateResidentDto> Residents, IReadOnlyList<GateExpectedDto> Expected);
+/// <summary><c>VisitorsBlocked</c>: «Bloquear visitantes por mora» aplica a la unidad; portería no registra la llamada, solo urgencias.</summary>
+public sealed record GateUnitDto(Guid Id, string Label, IReadOnlyList<GateResidentDto> Residents, IReadOnlyList<GateExpectedDto> Expected, bool VisitorsBlocked);
 
 /// <summary>`ParcelsPending`: encomiendas por entregar con y sin unidad (E07).</summary>
 public sealed record GateSummaryDto(int VisitorsInside, int ParkingUsed, int ParkingTotal, int ParcelsPending);
@@ -108,5 +112,6 @@ public static class GateErrors
     public static readonly Error NoComplex = new(ErrorKind.Forbidden, "Tu cuenta no tiene un conjunto asignado");
     public static readonly Error NotFound = new(ErrorKind.NotFound, "No se encontró el registro");
     public static readonly Error CannotEnter = new(ErrorKind.Conflict, "No autorizado: busca de nuevo para ver el motivo.");
+    public static readonly Error VisitorsBlocked = new(ErrorKind.Conflict, "No autorizado: la unidad tiene los visitantes bloqueados. Solo entran urgencias.");
     public static readonly Error CannotUndo = new(ErrorKind.Conflict, "Ya no se puede deshacer. Corrígelo con «Corregir un registro».");
 }

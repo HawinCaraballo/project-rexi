@@ -100,6 +100,13 @@ public sealed class GateRepository(RexiDbContext db) : IGateRepository
     public async Task<IReadOnlyList<Visit>> VisitsInsideAsync(Guid complexId, CancellationToken ct) =>
         await db.Visits.AsNoTracking().Where(v => v.ComplexId == complexId && v.EnteredAt != null && v.ExitedAt == null).OrderBy(v => v.EnteredAt).ToListAsync(ct);
 
+    public Task<Rexi.Application.Rules.RuleSet> RulesAsync(Guid complexId, CancellationToken ct) =>
+        Rexi.Application.Rules.RuleSet.LoadAsync(new Rexi.Infrastructure.Rules.RuleRepository(db), complexId, ct);
+
+    public Task<Rexi.Application.Rules.UnitArrears> ArrearsAsync(Guid complexId, Guid unitId, DateOnly today, Rexi.Application.Rules.RuleSet rules, CancellationToken ct) =>
+        Rexi.Application.Rules.ArrearsBlocks.ForUnitAsync(
+            new Rexi.Infrastructure.Rules.RuleRepository(db), new Rexi.Infrastructure.Finance.FinanceRepository(db), complexId, unitId, today, ct, rules);
+
     public void Add(GateEvent e) => db.GateEvents.Add(e);
 
     public void Add(Visit v) => db.Visits.Add(v);

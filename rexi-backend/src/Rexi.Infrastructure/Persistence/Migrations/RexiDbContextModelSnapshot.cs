@@ -1648,6 +1648,35 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("unit_residents", "residential");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Rules.ArrearsNotice", b =>
+                {
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<string>("RuleId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("rule_id");
+
+                    b.Property<DateOnly>("AppliesFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("applies_from");
+
+                    b.Property<DateOnly>("NotifiedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("notified_on");
+
+                    b.HasKey("ComplexId", "UnitId", "RuleId")
+                        .HasName("pk_arrears_notices");
+
+                    b.ToTable("arrears_notices", "rules");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Rules.ComplexRuleSetting", b =>
                 {
                     b.Property<Guid>("ComplexId")

@@ -14,6 +14,7 @@ export const gateService = {
   log: () => apiClient.get<GateEvent[]>("/gate/log").then((r) => r.data),
   move: (entry: boolean, type: GateMatchType, id: string) => apiClient.post<GateEvent>(entry ? "/gate/entries" : "/gate/exits", { type, id }).then((r) => r.data),
   deny: (body: { name?: string; unitId?: string | null; note?: string | null }) => apiClient.post<GateEvent>("/gate/denials", body).then((r) => r.data),
+  emergency: (body: { unitId: string; name?: string; reason: string }) => apiClient.post<GateEvent>("/gate/emergencies", body).then((r) => r.data),
   quick: (body: { unitId: string; visitorName: string; plate?: string; durationHours: number }) => apiClient.post<GateEvent>("/gate/quick-visits", body).then((r) => r.data),
   inside: () => apiClient.get<GateInside[]>("/gate/inside").then((r) => r.data),
   correct: (body: { eventId: string; kind: "void" | "time"; time?: string; reason: string }) => apiClient.post<GateEvent>("/gate/corrections", body).then((r) => r.data),

@@ -16,16 +16,16 @@ public interface IVisitRepository
 }
 
 /// <summary>
-/// Reglas del conjunto para visitantes (A8). Hasta que E09 las guarde por conjunto se usan los valores
-/// por defecto del prototipo (*Supuesto*): 24 horas, 6 cupos y documento no obligatorio.
+/// Reglas del conjunto para visitantes (A8, E09): duración máxima, cupos, documento y el bloqueo por mora de la unidad
+/// (<c>OverdueToBlock</c> es el umbral, para el texto «Mientras tengas N cuotas vencidas…»).
 /// </summary>
-public sealed record VisitorRulesDto(int MaxHours, int ParkingTotal, int ParkingUsed, bool RequireDocument);
+public sealed record VisitorRulesDto(
+    int MaxHours, int ParkingTotal, int ParkingUsed, bool RequireDocument, bool BlockedByArrears, bool ArrearsSuspended, int OverdueToBlock);
 
 public static class VisitorDefaults
 {
+    /// <summary>Tope absoluto de una visita; la regla «Duración máxima de una visita» elige entre 4 y 24 horas.</summary>
     public const int MaxHours = 24;
-    public const int ParkingTotal = 6;
-    public const bool RequireDocument = false;
     public static readonly int[] Durations = [1, 2, 4, 8, 12, 24];
 }
 
@@ -53,12 +53,12 @@ public static class VisitMapping
         return v.Kind == VisitKind.Frequent ? VisitGroup.Frequent : VisitGroup.Upcoming;
     }
 
-    /// <summary>Tope para extender una puntual: 24 horas desde la entrada, o desde el inicio si aún no entra.</summary>
-    public static DateTimeOffset? ExtendCap(Visit v) =>
-        v.Kind == VisitKind.OneTime ? (v.EnteredAt ?? v.StartsAt).AddHours(VisitorDefaults.MaxHours) : null;
+    /// <summary>Tope para extender una puntual: la duración máxima de la regla desde la entrada, o desde el inicio si aún no entra.</summary>
+    public static DateTimeOffset? ExtendCap(Visit v, int maxHours) =>
+        v.Kind == VisitKind.OneTime ? (v.EnteredAt ?? v.StartsAt).AddHours(maxHours) : null;
 
-    public static VisitDto ToDto(this Visit v, DateTimeOffset now) =>
+    public static VisitDto ToDto(this Visit v, DateTimeOffset now, int maxHours) =>
         new(v.Id, v.Kind, v.VisitorName, v.VisitorDocument, v.Plate, v.ShortCode, v.QrToken, v.StartsAt, v.EndsAt, v.Days,
             v.From?.ToString("HH:mm"), v.To?.ToString("HH:mm"), v.EndDate, VisitRules.StatusAt(v, now), GroupAt(v, now),
-            v.EnteredAt, v.ExitedAt, ExtendCap(v));
+            v.EnteredAt, v.ExitedAt, ExtendCap(v, maxHours));
 }

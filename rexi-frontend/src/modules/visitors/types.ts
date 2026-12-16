@@ -30,7 +30,15 @@ export interface VisitorRules {
   parkingTotal: number;
   parkingUsed: number;
   requireDocument: boolean;
+  /** «Bloquear visitantes por mora» aplica a la unidad (después del aviso previo). */
+  blockedByArrears: boolean;
+  /** Aplicaría, pero un comprobante en validación lo suspende. */
+  arrearsSuspended: boolean;
+  /** Umbral de la regla, para «Mientras tengas N cuotas vencidas…». */
+  overdueToBlock: number;
 }
+
+export const VISITORS_BLOCKED = "visitantes-bloqueados-por-mora";
 
 /** Día (AAAA-MM-DD) y horas («HH:mm») en Bogotá. */
 export interface CreateVisitInput {

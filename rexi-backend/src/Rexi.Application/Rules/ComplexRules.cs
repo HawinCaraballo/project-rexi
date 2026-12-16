@@ -17,6 +17,10 @@ public interface IRuleRepository
     Task<IReadOnlyList<RuleChange>> HistoryAsync(Guid complexId, CancellationToken ct);
     void Add(ComplexRuleSetting setting);
     void Add(RuleChange change);
+    Task<IReadOnlyList<ArrearsNotice>> NoticesAsync(Guid complexId, CancellationToken ct);
+    void Add(ArrearsNotice notice);
+    void Remove(ArrearsNotice notice);
+    Task<IReadOnlyList<Guid>> ComplexIdsAsync(CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
 }
 
@@ -83,7 +87,7 @@ public sealed class GetComplexRulesHandler(IResidentialRepository repo, IRuleRep
 public sealed record ChangeRuleCommand(Guid ComplexId, string RuleId, bool? Active, int? Value, bool ConfirmBylaws, bool ConfirmAuthorization)
     : IRequest<Result<RuleStateDto>>;
 
-public sealed class ChangeRuleHandler(IResidentialRepository repo, IRuleRepository rules, IIdentityService identity, ICurrentUser user, TimeProvider clock)
+public sealed class ChangeRuleHandler(IResidentialRepository repo, IRuleRepository rules, IIdentityService identity, ICurrentUser user, TimeProvider clock, ISender sender)
     : IRequestHandler<ChangeRuleCommand, Result<RuleStateDto>>
 {
     private static ValidationException Field(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });
@@ -139,6 +143,8 @@ public sealed class ChangeRuleHandler(IResidentialRepository repo, IRuleReposito
             ConfirmedAuthorization = active && def.NeedsAuthorization && r.ConfirmAuthorization,
         });
         await rules.SaveChangesAsync(ct);
+        // CU-1.09.06: al activar una regla de mora o bajar el umbral, el aviso sale hoy; al apagar, se borran los avisos.
+        await sender.Send(new SyncArrearsNoticesCommand(r.ComplexId), ct);
         return Result.Success(RuleValues.State(def, setting));
     }
 }

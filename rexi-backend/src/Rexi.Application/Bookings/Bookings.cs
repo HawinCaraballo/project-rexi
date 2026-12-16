@@ -5,9 +5,11 @@ using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Finance;
 using Rexi.Application.Residential;
 using Rexi.Application.Residential.Residents;
+using Rexi.Application.Rules;
 using Rexi.Domain.Bookings;
 using Rexi.Domain.Finance;
 using Rexi.Domain.Residential;
+using Rexi.Domain.Rules;
 using Rexi.Domain.Visitors;
 using ValidationException = Rexi.Application.Common.Exceptions.ValidationException;
 
@@ -37,16 +39,14 @@ internal static class BookingText
         return me is { LivesInUnit: true } ? me : null;
     }
 
-    /// <summary>CU-1.07.09: mora desde las cuotas vencidas de la regla, suspendida con un comprobante en validación.</summary>
-    public static async Task<(bool Blocked, bool Suspended)> ArrearsAsync(IFinanceRepository finance, Resident me, DateOnly today, CancellationToken ct)
+    /// <summary>
+    /// CU-1.07.09 y CU-1.09.06: «Bloquear reservas por mora» desde el umbral de la regla y después del aviso previo;
+    /// suspendida con un comprobante en validación.
+    /// </summary>
+    public static async Task<(bool Blocked, bool Suspended)> ArrearsAsync(IRuleRepository rules, IFinanceRepository finance, Resident me, DateOnly today, CancellationToken ct)
     {
-        if (!BookingDefaults.BlockOnArrears) return (false, false);
-        var fees = await finance.GetSentFeesForUnitAsync(me.UnitId, ct);
-        var payments = await finance.GetAllPaymentsForUnitAsync(me.UnitId, ct);
-        var account = AccountBuilder.Build(me.UnitId, "", "", me.Relation, fees, payments, today);
-        var reaches = account.OverdueCount >= BookingDefaults.OverdueToBlock;
-        var validating = payments.Any(p => p.Status == PaymentStatus.InValidation);
-        return (reaches && !validating, reaches && validating);
+        var state = await ArrearsBlocks.ForUnitAsync(rules, finance, me.ComplexId, me.UnitId, today, ct);
+        return (state.BlocksBookings, state.Suspended(RuleCatalog.BlockBookings));
     }
 
     public static ValidationException Field(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });
@@ -55,14 +55,14 @@ internal static class BookingText
 /// <summary>C5: zonas que se reservan y si la mora bloquea reservas nuevas.</summary>
 public sealed record GetMyBookingZonesQuery(Guid? UnitId) : IRequest<Result<MyBookingZonesDto>>;
 
-public sealed class GetMyBookingZonesHandler(IBookingRepository repo, IResidentRepository residents, IFinanceRepository finance, ICurrentUser user, TimeProvider clock)
+public sealed class GetMyBookingZonesHandler(IBookingRepository repo, IResidentRepository residents, IFinanceRepository finance, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetMyBookingZonesQuery, Result<MyBookingZonesDto>>
 {
     public async Task<Result<MyBookingZonesDto>> Handle(GetMyBookingZonesQuery r, CancellationToken ct)
     {
         var me = await BookingText.HomeAsync(residents, user, r.UnitId, ct);
         if (me is null) return Result.Failure<MyBookingZonesDto>(BookingErrors.NoHome);
-        var (blocked, suspended) = await BookingText.ArrearsAsync(finance, me, BookingText.Today(clock), ct);
+        var (blocked, suspended) = await BookingText.ArrearsAsync(rules, finance, me, BookingText.Today(clock), ct);
         var zones = (await repo.ZonesAsync(me.ComplexId, ct)).OrderBy(z => z.CreatedAt).Select(BookingText.ToDto).ToList();
         return Result.Success(new MyBookingZonesDto(me.UnitId, blocked, suspended, zones));
     }
@@ -121,7 +121,7 @@ public sealed class CreateBookingValidator : AbstractValidator<CreateBookingComm
 }
 
 public sealed class CreateBookingHandler(
-    IBookingRepository repo, IResidentRepository residents, IFinanceRepository finance, IBookingNotifier notifier, ICurrentUser user, TimeProvider clock)
+    IBookingRepository repo, IResidentRepository residents, IFinanceRepository finance, IRuleRepository rules, IBookingNotifier notifier, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<CreateBookingCommand, Result<BookingDto>>
 {
     public async Task<Result<BookingDto>> Handle(CreateBookingCommand r, CancellationToken ct)
@@ -134,7 +134,7 @@ public sealed class CreateBookingHandler(
 
         var now = BookingText.Now(clock);
         var today = DateOnly.FromDateTime(now.DateTime);
-        if ((await BookingText.ArrearsAsync(finance, me, today, ct)).Blocked) return Result.Failure<BookingDto>(BookingErrors.Arrears);
+        if ((await BookingText.ArrearsAsync(rules, finance, me, today, ct)).Blocked) return Result.Failure<BookingDto>(BookingErrors.Arrears);
 
         var date = r.Date!.Value;
         var hour = r.Hour!.Value;

@@ -64,6 +64,13 @@ public sealed class GateController(ISender sender) : ControllerBase
     public sealed record QuickRequest(Guid? UnitId, string? VisitorName, string? Plate, int? DurationHours);
 
     /// <summary>Registro rápido: el residente autorizó por teléfono.</summary>
+    public sealed record EmergencyRequest(Guid? UnitId, string? Name, string? Reason);
+
+    /// <summary>F9a: entrada por urgencia a una unidad con los visitantes bloqueados por mora. Siempre entra, con motivo.</summary>
+    [HttpPost("emergencies")]
+    public async Task<ActionResult<GateEventDto>> Emergency(EmergencyRequest body, CancellationToken ct) =>
+        Reply(await sender.Send(new EmergencyGateEntryCommand(body.UnitId, body.Name, body.Reason), ct));
+
     [HttpPost("quick-visits")]
     public async Task<ActionResult<GateEventDto>> Quick(QuickRequest body, CancellationToken ct) =>
         Reply(await sender.Send(new QuickGateVisitCommand(body.UnitId, body.VisitorName, body.Plate, body.DurationHours), ct));

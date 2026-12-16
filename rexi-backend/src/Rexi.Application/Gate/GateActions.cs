@@ -96,6 +96,43 @@ public sealed class DenyGateEntryHandler(IGateRepository repo, ICurrentUser user
 }
 
 /// <summary>
+/// F9a y CU-1.09.06: con «Bloquear visitantes por mora», las urgencias (salud, policía, bomberos u otra) entran siempre.
+/// Queda en la bitácora a nombre del vigilante, con el motivo, y se avisa a la administración.
+/// </summary>
+public sealed record EmergencyGateEntryCommand(Guid? UnitId, string? Name, string? Reason) : IRequest<Result<GateEventDto>>;
+
+public sealed class EmergencyGateEntryValidator : AbstractValidator<EmergencyGateEntryCommand>
+{
+    public static readonly string[] Reasons = ["Salud", "Policía", "Bomberos", "Otra urgencia"];
+
+    public EmergencyGateEntryValidator()
+    {
+        RuleFor(x => x.UnitId).NotNull().WithMessage("Elige la unidad");
+        RuleFor(x => x.Reason).Must(r => r is not null && Reasons.Contains(r)).WithMessage("Elige el motivo");
+        RuleFor(x => x.Name).MaximumLength(80);
+    }
+}
+
+public sealed class EmergencyGateEntryHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, ILogger<EmergencyGateEntryHandler> log)
+    : IRequestHandler<EmergencyGateEntryCommand, Result<GateEventDto>>
+{
+    public async Task<Result<GateEventDto>> Handle(EmergencyGateEntryCommand r, CancellationToken ct)
+    {
+        var ctx = new GateContext(repo, user, clock);
+        if (ctx.Load() is { } error) return Result.Failure<GateEventDto>(error);
+        var unit = await ctx.UnitAsync(r.UnitId!.Value, ct);
+        if (unit is null) return Result.Failure<GateEventDto>(GateErrors.NotFound);
+        var who = string.IsNullOrWhiteSpace(r.Name) ? "Visitante" : r.Name.Trim();
+        var e = RegisterGateMoveHandler.Event(ctx, GateEventKind.Emergency, $"{who} | {r.Reason}", unit.Id, unit.Label, "Se avisó a la administración");
+        repo.Add(e);
+        await repo.SaveChangesAsync(ct);
+        // Dato pendiente: aviso a la administración por la app y por correo.
+        log.LogInformation("Entrada por urgencia ({Reason}) a {Unit}: aviso a la administración", r.Reason, unit.Label);
+        return Result.Success(e.ToDto());
+    }
+}
+
+/// <summary>
 /// CU-1.05.08: registro rápido de la visita que el residente autorizó por teléfono. Queda adentro desde ahora,
 /// «Autorizada por llamada». Sin cupo y con vehículo, entra a pie.
 /// </summary>
@@ -122,6 +159,10 @@ public sealed class QuickGateVisitHandler(IGateRepository repo, ICurrentUser use
         if (ctx.Load() is { } error) return Result.Failure<GateEventDto>(error);
         var unit = await ctx.UnitAsync(r.UnitId!.Value, ct);
         if (unit is null) return Result.Failure<GateEventDto>(GateErrors.NotFound);
+        // CU-1.09.06: con los visitantes bloqueados por mora no se registra la llamada; solo urgencias.
+        if ((await ctx.ArrearsAsync(unit.Id, ct)).BlocksVisitors) return Result.Failure<GateEventDto>(GateErrors.VisitorsBlocked);
+        if (r.DurationHours > (await ctx.RulesAsync(ct)).VisitMaxHours) throw new Rexi.Application.Common.Exceptions.ValidationException(
+            new Dictionary<string, string[]> { ["durationHours"] = [$"Máximo {(await ctx.RulesAsync(ct)).VisitMaxHours} horas"] });
         var plate = GateText.Clean(r.Plate) is { Length: > 0 } p ? p : null;
         var ownCar = plate is not null && await repo.IsUnitVehicleAsync(unit.Id, plate, ct);
         var onFoot = plate is not null && !ownCar && await ctx.FreeSpotsAsync(ct) <= 0;

@@ -56,6 +56,9 @@ public static class RuleCatalog
     ];
 
     public static RuleDefinition? Find(string id) => All.FirstOrDefault(r => r.Id == id);
+
+    /// <summary>Reglas de mora: aplican desde el umbral de cuotas vencidas y con aviso previo.</summary>
+    public static readonly IReadOnlyList<string> Arrears = [BlockVisitors, BlockBookings, ArrearsNoteAtGate];
 }
 
 /// <summary>Valor guardado de una regla en un conjunto. Sin fila, la regla tiene su valor de partida.</summary>
@@ -83,4 +86,18 @@ public sealed class RuleChange
     public bool ConfirmedBylaws { get; init; }
     /// <summary>Confirmó la autorización de los residentes (Ley 1581).</summary>
     public bool ConfirmedAuthorization { get; init; }
+}
+
+/// <summary>
+/// Aviso de un bloqueo por mora (CU-1.09.06): la tarea diaria lo crea cuando una unidad llega al umbral con una regla de
+/// mora activa, y el bloqueo aplica desde <c>AppliesFrom</c> (hoy + días de aviso). Se borra cuando la unidad sale del
+/// umbral o la regla se apaga; si vuelve a caer en mora, se avisa otra vez.
+/// </summary>
+public sealed class ArrearsNotice
+{
+    public Guid ComplexId { get; init; }
+    public Guid UnitId { get; init; }
+    public required string RuleId { get; init; }
+    public DateOnly NotifiedOn { get; init; }
+    public DateOnly AppliesFrom { get; init; }
 }

@@ -30,6 +30,8 @@ type Vista =
   | { tipo: "elegir-unidad"; visitante?: string }
   | { tipo: "llamar"; unidad: string; visitante?: string }
   | { tipo: "rapido"; unidad: string; etiqueta: string; visitante?: string }
+  | { tipo: "denegado"; unidad: string; etiqueta: string; visitante?: string }
+  | { tipo: "urgencia"; unidad: string; etiqueta: string; nombre?: string }
   | { tipo: "tiempo"; buscado: string }
   | { tipo: "corregir" }
   | { tipo: "verificar" };
@@ -192,9 +194,15 @@ export function BuscarApi() {
                 <Button variant="inverse" size="lg" full autoFocus loading={trabajando} onClick={() => void negar(m.name, m.unitId, `Entrada de ${m.name} negada. Quedó en la bitácora`, m.note)}>
                   Negar entrada
                 </Button>
-                <Button variant="inverse-quiet" full onClick={() => setVista({ tipo: "inicio" })}>
-                  Nueva búsqueda
-                </Button>
+                {m.emergency && m.unitId ? (
+                  <Button variant="inverse-quiet" full onClick={() => setVista({ tipo: "urgencia", unidad: m.unitId!, etiqueta: m.unit, nombre: m.name })}>
+                    Es una urgencia
+                  </Button>
+                ) : (
+                  <Button variant="inverse-quiet" full onClick={() => setVista({ tipo: "inicio" })}>
+                    Nueva búsqueda
+                  </Button>
+                )}
               </>
             )
           }
@@ -267,10 +275,58 @@ export function BuscarApi() {
           listo={listo}
           unidad={vista.unidad}
           onVisita={(id) => void gateService.match("visit", id).then((x) => setVista({ tipo: "resultado", m: x }), () => setFallo(true))}
-          onAutoriza={(etiqueta) => setVista({ tipo: "rapido", unidad: vista.unidad, etiqueta, visitante: vista.visitante })}
+          onAutoriza={(etiqueta, bloqueada) =>
+            setVista({ tipo: bloqueada ? "denegado" : "rapido", unidad: vista.unidad, etiqueta, visitante: vista.visitante })
+          }
           onNiega={() => void negar(vista.visitante, vista.unidad, "Entrada negada. Quedó en la bitácora", "La unidad no autorizó o no contestó")}
           onVolver={() => setVista({ tipo: "inicio" })}
           trabajando={trabajando}
+        />
+      )}
+
+      {/* CU-1.09.06: con los visitantes bloqueados por mora, la llamada no basta; solo urgencias. */}
+      {vista.tipo === "denegado" && (
+        <GuardResult
+          fullscreen
+          outcome="no-autorizado"
+          detail={`Visita a ${vista.etiqueta}`}
+          note="Comunicarse con la administración"
+          actions={
+            <>
+              <Button
+                variant="inverse"
+                size="lg"
+                full
+                autoFocus
+                loading={trabajando}
+                onClick={() => void negar(vista.visitante, vista.unidad, `Entrada${vista.visitante ? ` de ${vista.visitante}` : ""} negada. Quedó en la bitácora`, "Comunicarse con la administración")}
+              >
+                Negar entrada
+              </Button>
+              <Button variant="inverse-quiet" full onClick={() => setVista({ tipo: "urgencia", unidad: vista.unidad, etiqueta: vista.etiqueta, nombre: vista.visitante })}>
+                Es una urgencia
+              </Button>
+            </>
+          }
+        />
+      )}
+
+      {vista.tipo === "urgencia" && (
+        <Urgencia
+          nombre={vista.nombre}
+          etiqueta={vista.etiqueta}
+          trabajando={trabajando}
+          onRegistrar={(motivo) =>
+            void accion(
+              () => gateService.emergency({ unitId: vista.unidad, name: vista.nombre, reason: motivo }),
+              (ev) =>
+                hecho(
+                  `Entrada por urgencia (${motivo.toLowerCase()})${vista.nombre ? ` de ${vista.nombre}` : ""} a ${vista.etiqueta}. Quedó en la bitácora y se avisó a la administración`,
+                  ev,
+                ),
+            )
+          }
+          onCancelar={() => setVista({ tipo: "inicio" })}
         />
       )}
 
@@ -398,7 +454,7 @@ function Llamar({
   listo: boolean;
   unidad: string;
   onVisita: (id: string) => void;
-  onAutoriza: (etiqueta: string) => void;
+  onAutoriza: (etiqueta: string, bloqueada: boolean) => void;
   onNiega: () => void;
   onVolver: () => void;
   trabajando: boolean;
@@ -455,7 +511,7 @@ function Llamar({
         </ul>
         <p className="type-label">¿El residente autoriza la entrada?</p>
         <ButtonGroup>
-          <Button size="lg" onClick={() => onAutoriza(u.label)} block>
+          <Button size="lg" onClick={() => onAutoriza(u.label, u.visitorsBlocked)} block>
             Sí, autoriza
           </Button>
           <Button size="lg" variant="secondary" loading={trabajando} onClick={onNiega} block>
@@ -631,5 +687,62 @@ export function ResumenTurnoApi() {
         );
       })}
     </dl>
+  );
+}
+
+const MOTIVOS = ["Salud", "Policía", "Bomberos", "Otra urgencia"];
+
+/** F9a: con «Bloquear visitantes por mora» activa, las urgencias entran siempre, con motivo. */
+function Urgencia({
+  nombre,
+  etiqueta,
+  trabajando,
+  onRegistrar,
+  onCancelar,
+}: {
+  nombre?: string;
+  etiqueta: string;
+  trabajando: boolean;
+  onRegistrar: (motivo: string) => void;
+  onCancelar: () => void;
+}) {
+  const [error, setError] = useState<string>();
+  return (
+    <Panel title={`Entrada por urgencia a ${etiqueta}`}>
+      <p className="type-body-sm text-text-secondary">El bloqueo por mora no aplica a las urgencias. Queda en la bitácora a tu nombre y se le avisa a la administración.</p>
+      <form
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(e: FormEvent<HTMLFormElement>) => {
+          e.preventDefault();
+          const motivo = String(new FormData(e.currentTarget).get("motivo") ?? "");
+          if (!motivo) {
+            setError("Elige el motivo");
+            (e.currentTarget.elements.namedItem("motivo") as HTMLElement).focus();
+            return;
+          }
+          onRegistrar(motivo);
+        }}
+      >
+        <Select label="Motivo" name="motivo" defaultValue="" error={error} required>
+          <option value="" disabled>
+            Elige el motivo
+          </option>
+          {MOTIVOS.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </Select>
+        <ButtonGroup>
+          <Button type="submit" size="lg" loading={trabajando} block>
+            {nombre ? `Registrar entrada de ${nombre}` : "Registrar entrada"}
+          </Button>
+          <Button variant="ghost" onClick={onCancelar} block>
+            Cancelar
+          </Button>
+        </ButtonGroup>
+      </form>
+    </Panel>
   );
 }
