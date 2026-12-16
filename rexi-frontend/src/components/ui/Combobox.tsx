@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { CaretDown, Check } from "@phosphor-icons/react";
 import { cx } from "@/lib/format";
 import { controlClass, FieldNote } from "./Field";
@@ -11,7 +11,8 @@ export type ComboOption = { value: string; label: string; hint?: string };
  * Selector con buscador: para toda lista que sale de los datos y puede crecer (torres, zonas, unidades,
  * residentes). Las listas fijas y cortas (horas, duraciones, categorías) siguen en `Select`.
  * Patrón ARIA combobox: se escribe para filtrar, flechas para recorrer, Enter elige, Esc cierra.
- * La lista se abre debajo del campo y no tapa la etiqueta.
+ * La lista se abre debajo del campo y no tapa la etiqueta. Dentro de un diálogo va en el flujo, como el desplegable
+ * de `FechaField`: si flotara, la cortaría el scroll del cuerpo del diálogo.
  */
 export function Combobox({
   label,
@@ -45,12 +46,27 @@ export function Combobox({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [fuera, setFuera] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  const [enFlujo, setEnFlujo] = useState(false);
+
+
+  function abrir() {
+    setEnFlujo(Boolean(caja.current?.closest('[role="dialog"]')));
+    setOpen(true);
+  }
 
   const shown = useMemo(() => {
     const q = (query ?? "").trim().toLowerCase();
     if (!q) return options;
     return options.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(q));
   }, [options, query]);
+
+  const lista = useRef<HTMLUListElement>(null);
+  const hayOpciones = shown.length > 0;
+  // En el flujo de un diálogo, al abrir la lista queda a la vista dentro de su scroll.
+  useEffect(() => {
+    if (open && enFlujo && hayOpciones) lista.current?.scrollIntoView({ block: "nearest" });
+  }, [open, enFlujo, hayOpciones]);
 
   function choose(o: ComboOption) {
     onChange(o.value);
@@ -62,7 +78,7 @@ export function Combobox({
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (!open) return setOpen(true);
+      if (!open) return abrir();
       const n = shown.length;
       if (n) setActive((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
     } else if (e.key === "Enter" && open && shown[active]) {
@@ -82,53 +98,59 @@ export function Combobox({
         {label}
         {required && <span aria-hidden className="text-danger"> *</span>}
       </label>
-      <div className="relative">
-        <input
-          id={id}
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={`${id}-list`}
-          aria-autocomplete="list"
-          aria-activedescendant={open && shown[active] ? `${id}-${shown[active].value}` : undefined}
-          aria-invalid={shownError ? true : undefined}
-          aria-describedby={note ? `${id}-note` : undefined}
-          autoComplete="off"
-          disabled={disabled}
-          placeholder={placeholder}
-          value={query ?? selected?.label ?? ""}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setFuera(false);
-            setActive(0);
-            setOpen(true);
-          }}
-          onFocus={(e) => e.target.select()}
-          onClick={() => setOpen(true)}
-          onBlur={() => {
-            setOpen(false);
-            const q = (query ?? "").trim().toLowerCase();
-            if (query === null) return;
-            const exacta = options.find((o) => o.label.toLowerCase() === q || o.value.toLowerCase() === q);
-            if (exacta) return choose(exacta);
-            if (!q) return setQuery(null);
-            if (shown.length === 1) return choose(shown[0]);
-            setFuera(true);
-          }}
-          onKeyDown={onKeyDown}
-          className={cx(controlClass(shownError), "h-control-md pr-10")}
-        />
-        {name && <input type="hidden" name={name} value={value ?? ""} />}
-        <CaretDown size={20} aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-text-secondary" />
+      <div ref={caja} className="relative">
+        {/* El campo y su flecha van juntos: la flecha se centra en el campo aunque la lista vaya en el flujo. */}
+        <div className="relative">
+          <input
+            id={id}
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={`${id}-list`}
+            aria-autocomplete="list"
+            aria-activedescendant={open && shown[active] ? `${id}-${shown[active].value}` : undefined}
+            aria-invalid={shownError ? true : undefined}
+            aria-describedby={note ? `${id}-note` : undefined}
+            autoComplete="off"
+            disabled={disabled}
+            placeholder={placeholder}
+            value={query ?? selected?.label ?? ""}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setFuera(false);
+              setActive(0);
+              abrir();
+            }}
+            onFocus={(e) => e.target.select()}
+            onClick={abrir}
+            onBlur={() => {
+              setOpen(false);
+              const q = (query ?? "").trim().toLowerCase();
+              if (query === null) return;
+              const exacta = options.find((o) => o.label.toLowerCase() === q || o.value.toLowerCase() === q);
+              if (exacta) return choose(exacta);
+              if (!q) return setQuery(null);
+              if (shown.length === 1) return choose(shown[0]);
+              setFuera(true);
+            }}
+            onKeyDown={onKeyDown}
+            className={cx(controlClass(shownError), "h-control-md pr-10")}
+          />
+          {name && <input type="hidden" name={name} value={value ?? ""} />}
+          <CaretDown size={20} aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-text-secondary" />
+        </div>
         <p aria-live="polite" className="sr-only">
           {open && shown.length === 0 ? "Sin resultados" : ""}
         </p>
-        {open && shown.length === 0 && <p className="absolute inset-x-0 top-full z-(--z-overlay) mt-2 rounded-md bg-surface px-3 py-2 type-body-sm text-text-secondary shadow-floating">Sin resultados</p>}
+        {open && shown.length === 0 && (
+          <p className={cx("mt-2 rounded-md bg-surface px-3 py-2 type-body-sm text-text-secondary shadow-floating", !enFlujo && "absolute inset-x-0 top-full z-(--z-overlay)")}>Sin resultados</p>
+        )}
         {open && shown.length > 0 && (
           <ul
             id={`${id}-list`}
             role="listbox"
             aria-label={label}
-            className="absolute inset-x-0 top-full z-(--z-overlay) mt-2 max-h-72 overflow-y-auto rounded-md bg-surface py-2 shadow-floating"
+            ref={lista}
+            className={cx("mt-2 max-h-72 overflow-y-auto rounded-md bg-surface py-2 shadow-floating", !enFlujo && "absolute inset-x-0 top-full z-(--z-overlay)")}
           >
             {shown.map((o, i) => (
               <li
