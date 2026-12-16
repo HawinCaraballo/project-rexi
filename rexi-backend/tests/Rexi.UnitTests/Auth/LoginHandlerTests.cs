@@ -3,6 +3,7 @@ using Rexi.Application.Auth;
 using Rexi.Application.Auth.Commands;
 using Rexi.Application.Auth.Dtos;
 using Rexi.Application.Common.Interfaces;
+using Rexi.Application.Residential;
 
 namespace Rexi.UnitTests.Auth;
 
@@ -14,7 +15,7 @@ public class LoginHandlerTests
     private readonly ITokenService _tokens = Substitute.For<ITokenService>();
     private readonly IRefreshTokenStore _refresh = Substitute.For<IRefreshTokenStore>();
 
-    private LoginHandler Handler() => new(_identity, _tokens, _refresh);
+    private LoginHandler Handler() => new(_identity, _tokens, _refresh, Substitute.For<IResidentialRepository>());
 
     [Fact]
     public async Task Credenciales_validas_devuelven_la_sesion()

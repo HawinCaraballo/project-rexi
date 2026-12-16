@@ -3,6 +3,7 @@ using MediatR;
 using Rexi.Application.Auth.Dtos;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
+using Rexi.Application.Residential;
 
 namespace Rexi.Application.Auth.Commands;
 
@@ -19,7 +20,7 @@ public sealed class LoginValidator : AbstractValidator<LoginCommand>
     }
 }
 
-public sealed class LoginHandler(IIdentityService identity, ITokenService tokens, IRefreshTokenStore refreshTokens)
+public sealed class LoginHandler(IIdentityService identity, ITokenService tokens, IRefreshTokenStore refreshTokens, IResidentialRepository complexes)
     : IRequestHandler<LoginCommand, Result<AuthSession>>
 {
     public async Task<Result<AuthSession>> Handle(LoginCommand request, CancellationToken ct)
@@ -30,7 +31,7 @@ public sealed class LoginHandler(IIdentityService identity, ITokenService tokens
         var check = await identity.CheckPasswordAsync(user.Id, request.Password, ct);
         return check switch
         {
-            PasswordCheck.Success => Result.Success(await SessionFactory.CreateAsync(user, tokens, refreshTokens, ct)),
+            PasswordCheck.Success => Result.Success(await SessionFactory.CreateAsync(user, tokens, refreshTokens, complexes, ct)),
             PasswordCheck.LockedOut => Result.Failure<AuthSession>(AuthErrors.LockedOut),
             _ => Result.Failure<AuthSession>(AuthErrors.InvalidCredentials),
         };
@@ -39,10 +40,11 @@ public sealed class LoginHandler(IIdentityService identity, ITokenService tokens
 
 internal static class SessionFactory
 {
-    public static async Task<AuthSession> CreateAsync(AuthUser user, ITokenService tokens, IRefreshTokenStore store, CancellationToken ct)
+    public static async Task<AuthSession> CreateAsync(
+        AuthUser user, ITokenService tokens, IRefreshTokenStore store, IResidentialRepository complexes, CancellationToken ct)
     {
         var access = tokens.CreateAccessToken(user);
         var refresh = await store.IssueAsync(user.Id, ct);
-        return new AuthSession(access.Token, access.ExpiresAt, refresh, UserProfileDto.From(user));
+        return new AuthSession(access.Token, access.ExpiresAt, refresh, await UserProfileDto.BuildAsync(user, complexes, ct));
     }
 }

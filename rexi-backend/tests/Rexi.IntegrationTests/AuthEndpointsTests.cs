@@ -24,6 +24,8 @@ public class AuthEndpointsTests(RexiApiFactory factory)
         var body = await res.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(string.IsNullOrEmpty(body.GetProperty("accessToken").GetString()));
         Assert.Equal("Admin", body.GetProperty("user").GetProperty("role").GetString());
+        // La cabecera muestra el conjunto del perfil.
+        Assert.Equal("Conjunto Residencial Mirador del Sinú", body.GetProperty("user").GetProperty("complexName").GetString());
         Assert.False(body.TryGetProperty("refreshToken", out _));
         var cookie = Assert.Single(res.Headers.GetValues("Set-Cookie"));
         Assert.Contains("rexi_refresh=", cookie);
@@ -56,6 +58,11 @@ public class AuthEndpointsTests(RexiApiFactory factory)
         c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("accessToken").GetString());
         var me = await c.GetFromJsonAsync<JsonElement>("/api/v1/auth/me");
         Assert.Equal("Guard", me.GetProperty("role").GetString());
+        Assert.Equal("Conjunto Residencial Mirador del Sinú", me.GetProperty("complexName").GetString());
+
+        // Plataforma no tiene conjunto.
+        var plataforma = await (await Login(Client(), "plataforma@ejemplo.test", RexiApiFactory.Password)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, plataforma.GetProperty("user").GetProperty("complexName").ValueKind);
     }
 
     [Fact]
@@ -66,6 +73,8 @@ public class AuthEndpointsTests(RexiApiFactory factory)
 
         var refreshed = await Refresh(original);
         Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
+        var sesion = await refreshed.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Conjunto Residencial Mirador del Sinú", sesion.GetProperty("user").GetProperty("complexName").GetString());
         var rotated = CookieValue(refreshed);
         Assert.NotEqual(original, rotated);
 
