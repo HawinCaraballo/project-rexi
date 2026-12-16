@@ -148,7 +148,8 @@ export default function Componentes() {
         <h1 className="type-title-1">Sistema de diseño</h1>
         <p className="max-w-reading type-body text-text-secondary">
           Fundamentos y componentes de Rexi, por nivel. Para verlos en celular, tablet y escritorio a la vez, abre la{" "}
-          <Link href="/componentes/vista" className="font-semibold text-primary underline underline-offset-4">
+          {/* Sin precarga: el catálogo también se abre tres veces dentro de la vista y cada copia la pedía. */}
+          <Link href="/componentes/vista" prefetch={false} className="font-semibold text-primary underline underline-offset-4">
             vista por tamaño de pantalla
           </Link>
           .
