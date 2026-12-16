@@ -103,7 +103,7 @@ Pendientes menores:
 - Si `next dev` no encuentra `@radix-ui/react-dropdown-menu`, la instalación quedó a medias: `npm ci` en `rexi-frontend`.
 - El selector de conjunto de la cabecera muestra el nombre real (#54), pero todavía no abre nada: para cambiar de conjunto se entra por «Mis conjuntos».
 - Pasar los textos a next-intl.
-- `npm run check`: `/componentes/vista` (el catálogo en tres iframes con `src="/componentes"`, sin el prefijo del idioma) a veces no llega a `networkidle` y la revisión se corta por tiempo; en `main` falló en 6 de 12 cargas. Se recarga varias veces (la vista en inglés pidió su propia página 6 veces). Falta revisar el idioma de los iframes.
+- `npm run check`: `/componentes/vista` (el catálogo en tres iframes con `src="/componentes"`, sin el prefijo del idioma) a veces no llega a `networkidle` y la revisión se corta por tiempo; en `main` falló en 6 de 12 cargas. Se recarga varias veces (la vista en inglés pidió su propia página 6 veces). Falta revisar el idioma de los iframes. Mientras tanto se puede revisar sin esa página con `CHECK_RUTAS` (rutas separadas por comas, sacadas de `.next/prerender-manifest.json`); en Git Bash hay que exportar `MSYS2_ENV_CONV_EXCL=CHECK_RUTAS`, porque si no convierte `/es/...` en una ruta de Windows.
 - Revisar un 401 de refresh que apareció una vez tras reiniciar la API.
 
 ## Cómo correrlo en local
