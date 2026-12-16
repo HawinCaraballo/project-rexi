@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Rexi.Application.Residential.Residents;
+using Rexi.Domain.Bookings;
 using Rexi.Domain.Residential;
 using Rexi.Domain.Vehicles;
 using Rexi.Domain.Visitors;
@@ -75,6 +76,11 @@ public sealed class ResidentRepository(RexiDbContext db) : IResidentRepository
 
     public async Task<IReadOnlyList<Visit>> VisitsOfAsync(Guid unitId, Guid userId, CancellationToken ct) =>
         await db.Visits.Where(v => v.UnitId == unitId && v.ResidentUserId == userId && v.CancelledAt == null).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Booking>> BookingsOfAsync(Guid unitId, Guid userId, CancellationToken ct) =>
+        await db.Bookings
+            .Where(b => b.UnitId == unitId && b.BookedByUserId == userId && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Pending))
+            .ToListAsync(ct);
 
     public async Task<IReadOnlyList<Resident>> TenantsWithContractAsync(CancellationToken ct) =>
         await db.Residents.Where(r => r.Relation == ResidentRelation.Tenant && r.Account != ResidentAccount.Retired && r.ContractEnd != null).ToListAsync(ct);

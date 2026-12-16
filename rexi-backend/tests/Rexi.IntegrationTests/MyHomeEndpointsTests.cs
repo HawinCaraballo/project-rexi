@@ -6,6 +6,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rexi.Application.Residential.Residents;
+using Rexi.Domain.Bookings;
 using Rexi.Domain.Residential;
 using Rexi.Domain.Vehicles;
 using Rexi.Domain.Visitors;
@@ -167,6 +168,18 @@ public class MyHomeEndpointsTests(RexiApiFactory factory)
             var now = DateTimeOffset.UtcNow;
             db.Vehicles.Add(new Vehicle { ComplexId = row.ComplexId, UnitId = row.UnitId, ResidentUserId = sofiaId, Plate = "SOF123", Brand = "Kia", Color = "Gris", Status = VehicleStatus.Approved, CreatedAt = now, UpdatedAt = now });
             db.Visits.Add(new Visit { ComplexId = row.ComplexId, UnitId = row.UnitId, ResidentUserId = sofiaId, Kind = VisitKind.OneTime, VisitorName = "Amiga", ShortCode = "SOF001", QrToken = Guid.NewGuid().ToString("N"), StartsAt = now.AddHours(2), EndsAt = now.AddHours(6), CreatedAt = now, UpdatedAt = now });
+            // Sus reservas: una confirmada y una pendiente futuras, y una que ya empezó hoy a las 0:00.
+            var zone = await db.BookingZones.FirstAsync(z => z.ComplexId == row.ComplexId);
+            var today = DateOnly.Parse(Hoy);
+            Booking Reserva(DateOnly date, BookingStatus status, string note) => new()
+            {
+                ComplexId = row.ComplexId, ZoneId = zone.Id, UnitId = row.UnitId, BookedByUserId = sofiaId, BookedByName = "Sofía Inquilina Prueba",
+                Date = date, Hour = 0, EndHour = 1, People = 4, Note = note, CancelHours = 2, Status = status, CreatedAt = now,
+            };
+            db.Bookings.AddRange(
+                Reserva(today.AddDays(200), BookingStatus.Confirmed, "SOF-futura"),
+                Reserva(today.AddDays(201), BookingStatus.Pending, "SOF-pendiente"),
+                Reserva(today, BookingStatus.Confirmed, "SOF-empezada"));
             await db.SaveChangesAsync();
         }
 
@@ -181,6 +194,15 @@ public class MyHomeEndpointsTests(RexiApiFactory factory)
             Assert.Equal(VehicleStatus.Deactivated, (await db.Vehicles.FirstAsync(v => v.Plate == "SOF123")).Status);
             Assert.NotNull((await db.Visits.FirstAsync(v => v.ShortCode == "SOF001")).CancelledAt);
             Assert.NotNull((await db.HouseholdMembers.FirstAsync(m => m.Document == "TI 55001122")).RemovedAt);
+            // Sus reservas futuras se cancelan con el motivo; la que ya empezó se respeta.
+            var reservas = await db.Bookings.Where(b => b.BookedByUserId == sofiaId).ToDictionaryAsync(b => b.Note!);
+            Assert.Equal(BookingStatus.Cancelled, reservas["SOF-futura"].Status);
+            Assert.Equal(BookingStatus.Cancelled, reservas["SOF-pendiente"].Status);
+            Assert.Equal("Se canceló: terminó el acceso de Sofía Inquilina Prueba", reservas["SOF-futura"].Reason);
+            Assert.NotNull(reservas["SOF-pendiente"].ClosedAt);
+            Assert.Equal(BookingStatus.Confirmed, reservas["SOF-empezada"].Status);
+            db.Bookings.RemoveRange(reservas.Values);
+            await db.SaveChangesAsync();
         }
     }
 

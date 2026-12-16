@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Rexi.Application.Common;
+using Rexi.Domain.Bookings;
 using Rexi.Domain.Residential;
 using Rexi.Domain.Vehicles;
 using Rexi.Domain.Visitors;
@@ -32,10 +33,12 @@ public interface IResidentRepository
     Task<IReadOnlyList<HouseholdMember>> FamilyAsync(Guid unitId, CancellationToken ct);
     Task<HouseholdMember?> GetMemberAsync(Guid id, CancellationToken ct);
     void AddMember(HouseholdMember member);
-    /// <summary>Lo que se cierra con el acceso de alguien: sus vehículos, su núcleo familiar y sus visitas, para cambiarlos.</summary>
+    /// <summary>Lo que se cierra con el acceso de alguien: sus vehículos, su núcleo familiar, sus visitas y sus reservas, para cambiarlos.</summary>
     Task<IReadOnlyList<Vehicle>> VehiclesOfAsync(Guid unitId, Guid userId, CancellationToken ct);
     Task<IReadOnlyList<HouseholdMember>> MembersAddedByAsync(Guid unitId, Guid userId, CancellationToken ct);
     Task<IReadOnlyList<Visit>> VisitsOfAsync(Guid unitId, Guid userId, CancellationToken ct);
+    /// <summary>Reservas activas (confirmadas o pendientes) que esa persona hizo para la unidad.</summary>
+    Task<IReadOnlyList<Booking>> BookingsOfAsync(Guid unitId, Guid userId, CancellationToken ct);
     /// <summary>Arrendatarios con contrato que aún tienen acceso, de todos los conjuntos (tarea diaria de CU-1.06.09).</summary>
     Task<IReadOnlyList<Resident>> TenantsWithContractAsync(CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
