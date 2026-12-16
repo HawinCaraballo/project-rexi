@@ -118,12 +118,14 @@ export function FormularioVisitante({ estado, api }: { estado: string; api?: Mod
   const demo = useDemo();
   const libres = api ? api.reglas.parkingTotal - api.reglas.parkingUsed : estado === "sin-cupos" ? 0 : reglas.cupoParqueaderoVisitantes - cuposOcupados(demo.visitas);
 
-  if (estado === "bloqueado")
+  if (estado === "bloqueado") {
+    const n = api?.reglas.overdueToBlock ?? 2;
     return (
-      <Banner tone="warning" action={<ButtonLink href="/residente/mi-cuenta?unidad=A-303" size="sm" variant="secondary">Ver mi cuenta</ButtonLink>}>
-        Mientras tengas 2 cuotas vencidas, el conjunto no permite registrar visitantes. Cuando te pongas al día, o mientras tu comprobante esté en validación, puedes volver a hacerlo.
+      <Banner tone="warning" action={<ButtonLink href={api ? "/residente/mi-cuenta" : "/residente/mi-cuenta?unidad=A-303"} size="sm" variant="secondary">Ver mi cuenta</ButtonLink>}>
+        Mientras tengas {n === 1 ? "1 cuota vencida" : `${n} cuotas vencidas`}, el conjunto no permite registrar visitantes. Cuando te pongas al día, o mientras tu comprobante esté en validación, puedes volver a hacerlo.
       </Banner>
     );
+  }
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -208,7 +210,7 @@ export function FormularioVisitante({ estado, api }: { estado: string; api?: Mod
             <Field label="Día" name="fecha" type="date" min={HOY_} value={fecha} onChange={(e) => setFecha(e.target.value)} error={err.fecha} required />
             <Field label="Hora de llegada" name="hora" type="time" defaultValue={AHORA_HORA_} error={err.hora} required />
             <Select label="Duración" name="duracion" defaultValue="4" help={`Máximo ${reglas.duracionMaximaVisitaHoras} horas`}>
-              {[1, 2, 4, 8, 12, 24].map((h) => (
+              {[1, 2, 4, 8, 12, 24].filter((h) => h <= reglas.duracionMaximaVisitaHoras).map((h) => (
                 <option key={h} value={h}>
                   {h === 1 ? "1 hora" : `${h} horas`}
                 </option>

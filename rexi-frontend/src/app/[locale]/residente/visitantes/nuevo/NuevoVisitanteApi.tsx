@@ -6,14 +6,15 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/DataTable";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useCreateVisit, useVisitorRules } from "@/modules/visitors/hooks/useVisits";
+import { VISITORS_BLOCKED } from "@/modules/visitors/types";
 import type { ApiError } from "@/types/api";
 import { SinAccesoRol } from "../../rol";
 import { enBogota, hoyBogota } from "../visitas-api";
 import { FormularioVisitante } from "./NuevoVisitante";
 
 /**
- * C4 Registrar visitante contra la API (CU-1.04.01 y .02). Las reglas del conjunto y los cupos libres vienen de la API.
- * Dato pendiente: el bloqueo por mora (CU-1.04.03) llega con las reglas del conjunto (E09).
+ * C4 Registrar visitante contra la API (CU-1.04.01 y .02). Las reglas del conjunto, los cupos libres y el bloqueo por
+ * mora (CU-1.04.03, E09) vienen de la API. Si el bloqueo empieza mientras llena el formulario, se recargan las reglas.
  */
 export function NuevoVisitanteApi() {
   const listo = useRequireSession();
@@ -39,12 +40,20 @@ export function NuevoVisitanteApi() {
 
   return (
     <FormularioVisitante
-      estado="normal"
+      key={reglas.data.blockedByArrears ? "bloqueado" : "normal"}
+      estado={reglas.data.blockedByArrears ? "bloqueado" : reglas.data.arrearsSuspended ? "validacion" : "normal"}
       api={{
         hoy: ahora.hoy,
         ahoraHora: ahora.hora,
         reglas: reglas.data,
-        guardar: (v) => crear.mutateAsync(v).then((r) => ({ id: r.id }), (e: ApiError) => e),
+        guardar: (v) =>
+          crear.mutateAsync(v).then(
+            (r) => ({ id: r.id }),
+            (e: ApiError & { code?: string }) => {
+              if (e.status === 409 && e.code === VISITORS_BLOCKED) void reglas.refetch();
+              return e;
+            },
+          ),
       }}
     />
   );

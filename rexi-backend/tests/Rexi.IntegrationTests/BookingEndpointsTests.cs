@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rexi.Domain.Finance;
+using Rexi.Domain.Rules;
 using Rexi.Infrastructure.Persistence;
 
 namespace Rexi.IntegrationTests;
@@ -174,6 +175,9 @@ public class BookingEndpointsTests(RexiApiFactory factory)
             Total = 1000, Status = FeeStatus.Sent, SentAt = DateTimeOffset.UtcNow, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
         }).ToList();
         db.Fees.AddRange(fees);
+        // CU-1.09.06: el bloqueo aplica después del aviso previo; aquí el aviso ya venció.
+        var notice = new ArrearsNotice { ComplexId = Complex, UnitId = unit, RuleId = RuleCatalog.BlockBookings, NotifiedOn = Today.AddDays(-5), AppliesFrom = Today };
+        db.ArrearsNotices.Add(notice);
         await db.SaveChangesAsync();
         try
         {
@@ -186,6 +190,7 @@ public class BookingEndpointsTests(RexiApiFactory factory)
         finally
         {
             db.Fees.RemoveRange(fees);
+            db.ArrearsNotices.RemoveRange(db.ArrearsNotices.Where(n => n.UnitId == unit));
             await db.SaveChangesAsync();
         }
         Assert.False((await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/bookings/zones")).GetProperty("blockedByArrears").GetBoolean());

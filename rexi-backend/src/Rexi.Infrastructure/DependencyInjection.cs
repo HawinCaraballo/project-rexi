@@ -81,6 +81,8 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Pqrs.IPqrsRepository, Rexi.Infrastructure.Pqrs.PqrsRepository>();
         services.AddScoped<Rexi.Application.Reports.IAssemblyReportSource, Rexi.Infrastructure.Reports.AssemblyReportSource>();
         services.AddScoped<Rexi.Application.Rules.IRuleRepository, Rexi.Infrastructure.Rules.RuleRepository>();
+        services.AddScoped<Rexi.Application.Rules.IArrearsNotifier, Rexi.Infrastructure.Rules.LogArrearsNotifier>();
+        services.AddHostedService<Rexi.Infrastructure.Rules.ArrearsNoticesWorker>();
         services.AddScoped<Rexi.Application.Pqrs.IPqrsNotifier, Rexi.Infrastructure.Pqrs.LogPqrsNotifier>();
         services.AddHostedService<Rexi.Infrastructure.Pqrs.PqrsDeadlinesWorker>();
         services.AddScoped<Rexi.Application.Residential.Residents.IResidentNotifier, Rexi.Infrastructure.Residential.LogResidentNotifier>();

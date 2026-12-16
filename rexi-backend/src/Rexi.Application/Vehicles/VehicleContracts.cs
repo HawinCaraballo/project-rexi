@@ -52,16 +52,16 @@ public static class VehicleMapping
 public static class VehicleAlerts
 {
     /// <summary>
-    /// La alerta de más vehículos que parqueaderos depende de una regla del conjunto (A8, E09) que aún no existe:
-    /// mientras tanto se calcula siempre, como en el prototipo (*Supuesto*). La de tarjeta a otro nombre es *Dato pendiente*.
+    /// La alerta de más vehículos que parqueaderos depende de la regla «Avisar si una unidad tiene más vehículos que
+    /// parqueaderos» (A8, E09). La de tarjeta a otro nombre es *Dato pendiente*.
     /// </summary>
-    public static List<VehicleAlert> For(Vehicle vehicle, int assignedParking, IEnumerable<Vehicle> activeInComplex)
+    public static List<VehicleAlert> For(Vehicle vehicle, int assignedParking, IEnumerable<Vehicle> activeInComplex, bool parkingAlert = true)
     {
         var others = activeInComplex.Where(x => x.Id != vehicle.Id && x.IsActive).ToList();
         var inUnit = others.Count(x => x.UnitId == vehicle.UnitId) + 1;
         var alerts = new List<VehicleAlert>();
         if (others.Any(x => x.Plate == vehicle.Plate && x.UnitId != vehicle.UnitId)) alerts.Add(VehicleAlert.PlateInOtherUnit);
-        if (assignedParking > 0 && inUnit > assignedParking) alerts.Add(VehicleAlert.MoreVehiclesThanParking);
+        if (parkingAlert && assignedParking > 0 && inUnit > assignedParking) alerts.Add(VehicleAlert.MoreVehiclesThanParking);
         if (assignedParking == 0) alerts.Add(VehicleAlert.NoParking);
         if (vehicle.OtherFormat || !Vehicle.IsValidPlate(vehicle.Type, vehicle.Plate)) alerts.Add(VehicleAlert.OtherFormat);
         return alerts;

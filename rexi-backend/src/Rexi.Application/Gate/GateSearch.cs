@@ -21,6 +21,9 @@ internal static class GateText
 
     public static string Hour(DateTimeOffset t) => Colombia.Local(t).ToString("HH:mm");
 
+    /// <summary>Texto de portería para las reglas de mora: nunca el monto.</summary>
+    public const string ArrearsNote = "Comunicarse con la administración";
+
     /// <summary>Solo los dígitos: «CC 99.000.001» → «99000001».</summary>
     public static string Digits(string? s) => new((s ?? "").Where(char.IsDigit).ToArray());
 
@@ -46,7 +49,21 @@ internal sealed class GateContext(IGateRepository repo, ICurrentUser user, TimeP
 
     public async Task<GateUnitRow?> UnitAsync(Guid id, CancellationToken ct) => (await UnitsAsync(ct)).FirstOrDefault(u => u.Id == id);
 
-    public async Task<int> FreeSpotsAsync(CancellationToken ct) => VisitorDefaults.ParkingTotal - (await repo.CountInsideAsync(ComplexId, ct)).Parked;
+    private Rexi.Application.Rules.RuleSet? rules;
+    private readonly Dictionary<Guid, Rexi.Application.Rules.UnitArrears> arrears = [];
+
+    public DateOnly Today => DateOnly.FromDateTime(Colombia.Local(Now).DateTime);
+
+    public async Task<Rexi.Application.Rules.RuleSet> RulesAsync(CancellationToken ct) => rules ??= await repo.RulesAsync(ComplexId, ct);
+
+    /// <summary>Reglas de mora de la unidad (CU-1.09.06). Portería nunca ve montos.</summary>
+    public async Task<Rexi.Application.Rules.UnitArrears> ArrearsAsync(Guid unitId, CancellationToken ct)
+    {
+        if (arrears.TryGetValue(unitId, out var a)) return a;
+        return arrears[unitId] = await repo.ArrearsAsync(ComplexId, unitId, Today, await RulesAsync(ct), ct);
+    }
+
+    public async Task<int> FreeSpotsAsync(CancellationToken ct) => (await RulesAsync(ct)).VisitorParking - (await repo.CountInsideAsync(ComplexId, ct)).Parked;
 
     public async Task<GateMatchDto> VehicleAsync(Vehicle v, string query, CancellationToken ct)
     {
@@ -67,7 +84,8 @@ internal sealed class GateContext(IGateRepository repo, ICurrentUser user, TimeP
         // Por aprobar: entra como residente y se avisa a la administradora (F5, regla A1).
         return new(GateMatchType.Vehicle, v.Id, v.UnitId, label, plate, listLabel, GateOutcome.Authorized,
             $"Vehículo residente | {plate} | Unidad {GateText.Nb(label)} | {spot}",
-            pending ? "Vehículo sin aprobar. Entra como residente; se avisó a la administración." : null,
+            pending ? "Vehículo sin aprobar. Entra como residente; se avisó a la administración."
+                : (await ArrearsAsync(v.UnitId, ct)).NoteAtGate ? GateText.ArrearsNote : null,
             inside, CanEnter: true, CanCall: false, ClaimsResident: false);
     }
 
@@ -78,8 +96,10 @@ internal sealed class GateContext(IGateRepository repo, ICurrentUser user, TimeP
     public async Task<GateMatchDto> PersonAsync(GatePersonRow p, CancellationToken ct)
     {
         var label = (await UnitAsync(p.UnitId, ct))?.Label ?? "";
+        // «Mostrar nota de mora en portería» (CU-1.09.06): nunca el monto.
+        var note = (await ArrearsAsync(p.UnitId, ct)).NoteAtGate ? GateText.ArrearsNote : null;
         return new(GateMatchType.Resident, p.Id, p.UnitId, label, p.Name, $"{p.Name} | {label}", GateOutcome.Authorized,
-            $"{p.Role} | {p.Name} | Unidad {GateText.Nb(label)}", null, false, CanEnter: true, CanCall: false, ClaimsResident: false);
+            $"{p.Role} | {p.Name} | Unidad {GateText.Nb(label)}", note, false, CanEnter: true, CanCall: false, ClaimsResident: false);
     }
 
     public async Task<GateMatchDto> VisitAsync(Visit v, CancellationToken ct)
@@ -94,7 +114,11 @@ internal sealed class GateContext(IGateRepository repo, ICurrentUser user, TimeP
         GateMatchDto Make(GateOutcome o, string detail, string? note, bool canEnter, bool canCall = false) =>
             new(GateMatchType.Visit, v.Id, v.UnitId, label, v.VisitorName, listLabel, o, detail, note, v.IsInside, canEnter, canCall, false);
 
-        // Dato pendiente: «Bloquear visitantes por mora» (CU-1.05.09) llega con las reglas del conjunto (E09).
+        // CU-1.05.09 y CU-1.09.06: «Bloquear visitantes por mora» niega las entradas nuevas; la visita adentro sigue y
+        // las urgencias entran siempre, con motivo.
+        if (!v.IsInside && status == VisitStatus.Valid && (await ArrearsAsync(v.UnitId, ct)).BlocksVisitors)
+            return new(GateMatchType.Visit, v.Id, v.UnitId, label, v.VisitorName, listLabel, GateOutcome.Denied,
+                $"{v.VisitorName} | Visita a {unit}", GateText.ArrearsNote, false, CanEnter: false, CanCall: false, ClaimsResident: false, Emergency: true);
         if (status != VisitStatus.Valid && !(status == VisitStatus.Expired && v.IsInside))
         {
             var why = status switch
@@ -224,7 +248,7 @@ public sealed class GetGateUnitHandler(IGateRepository repo, ICurrentUser user, 
             .Where(v => v.Kind == VisitKind.Frequent || DateOnly.FromDateTime(Colombia.Local(v.StartsAt).DateTime) == today)
             .Select(v => new GateExpectedDto(v.Id, v.VisitorName, v.Kind == VisitKind.Frequent ? $"{v.From:HH\\:mm} a {v.To:HH\\:mm}" : $"Desde las {GateText.Hour(v.StartsAt)}"))
             .ToList();
-        return Result.Success(new GateUnitDto(unit.Id, unit.Label, residents, expected));
+        return Result.Success(new GateUnitDto(unit.Id, unit.Label, residents, expected, (await ctx.ArrearsAsync(unit.Id, ct)).BlocksVisitors));
     }
 }
 
@@ -238,7 +262,7 @@ public sealed class GetGateSummaryHandler(IGateRepository repo, Rexi.Application
         var ctx = new GateContext(repo, user, clock);
         if (ctx.Load() is { } error) return Result.Failure<GateSummaryDto>(error);
         var (inside, parked) = await repo.CountInsideAsync(ctx.ComplexId, ct);
-        return Result.Success(new GateSummaryDto(inside, parked, VisitorDefaults.ParkingTotal, await parcels.CountPendingAsync(ctx.ComplexId, ct)));
+        return Result.Success(new GateSummaryDto(inside, parked, (await ctx.RulesAsync(ct)).VisitorParking, await parcels.CountPendingAsync(ctx.ComplexId, ct)));
     }
 }
 

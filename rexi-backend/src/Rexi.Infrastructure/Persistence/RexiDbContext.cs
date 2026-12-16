@@ -48,6 +48,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Pqrs.PqrsCase> PqrsCases => Set<Rexi.Domain.Pqrs.PqrsCase>();
     public DbSet<Rexi.Domain.Rules.ComplexRuleSetting> RuleSettings => Set<Rexi.Domain.Rules.ComplexRuleSetting>();
     public DbSet<Rexi.Domain.Rules.RuleChange> RuleChanges => Set<Rexi.Domain.Rules.RuleChange>();
+    public DbSet<Rexi.Domain.Rules.ArrearsNotice> ArrearsNotices => Set<Rexi.Domain.Rules.ArrearsNotice>();
     public DbSet<Rexi.Domain.Pqrs.PqrsEvent> PqrsEvents => Set<Rexi.Domain.Pqrs.PqrsEvent>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
@@ -393,6 +394,13 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(x => x.Change).HasMaxLength(120);
             b.Property(x => x.ByName).HasMaxLength(120);
             b.HasIndex(x => new { x.ComplexId, x.At });
+        });
+
+        builder.Entity<Rexi.Domain.Rules.ArrearsNotice>(b =>
+        {
+            b.ToTable("arrears_notices", RulesSchema);
+            b.HasKey(x => new { x.ComplexId, x.UnitId, x.RuleId });
+            b.Property(x => x.RuleId).HasMaxLength(40);
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>
