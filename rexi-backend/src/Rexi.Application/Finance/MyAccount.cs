@@ -3,6 +3,7 @@ using MediatR;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Residential;
+using Rexi.Application.Rules;
 using Rexi.Domain.Finance;
 using Rexi.Domain.Residential;
 
@@ -30,11 +31,22 @@ public sealed record AccountFeeDto(
     decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied,
     decimal Total, decimal Pending, bool Overdue);
 
+/// <summary>
+/// Lo que el residente ve de las reglas de mora en Mi cuenta (CU-1.02.06-03 y -04, CU-1.09.06). Solo las reglas que lo
+/// afectan: bloquear reservas y bloquear visitantes (la nota en portería no se le muestra; el prototipo no la menciona).
+/// <c>Rules</c>: las activas. <c>Blocked</c>: las que aplican hoy. <c>Suspended</c>: las que aplicarían, pero hay un
+/// comprobante en validación. <c>Upcoming</c>: la unidad ya llegó al umbral y siguen en el aviso previo hasta <c>AppliesFrom</c>.
+/// </summary>
+public sealed record AccountArrearsDto(
+    int OverdueToBlock, int NoticeDays, IReadOnlyList<string> Rules, IReadOnlyList<string> Blocked,
+    IReadOnlyList<string> Suspended, IReadOnlyList<string> Upcoming, DateOnly? AppliesFrom);
+
 /// <summary>C2 Mi cuenta (CU-1.02.06). Solo cuotas enviadas: los borradores no los ve el residente.</summary>
 public sealed record AccountDto(
     Guid UnitId, string TowerName, string Number, ResidentRelation Relation,
     AccountStatus Status, decimal BalanceDue, int OverdueCount, IReadOnlyList<AccountFeeDto> Fees,
-    decimal ValidatingAmount, RejectedReceiptDto? LastRejected, decimal CreditBalance = 0, VoidedPaymentDto? LastVoided = null);
+    decimal ValidatingAmount, RejectedReceiptDto? LastRejected, decimal CreditBalance = 0, VoidedPaymentDto? LastVoided = null,
+    AccountArrearsDto? Arrears = null);
 
 /// <summary>
 /// Cuenta de una unidad a partir de sus cuotas enviadas y sus pagos. Lo aplicado se reparte de la cuota más antigua
@@ -87,7 +99,8 @@ public static class AccountErrors
 /// <summary>Mi cuenta del residente que pregunta (propietario o arrendatario).</summary>
 public sealed record GetMyAccountQuery : IRequest<Result<AccountDto>>;
 
-public sealed class GetMyAccountHandler(IResidentialRepository repo, IFinanceRepository finance, ICurrentUser user, TimeProvider clock)
+public sealed class GetMyAccountHandler(
+    IResidentialRepository repo, IFinanceRepository finance, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetMyAccountQuery, Result<AccountDto>>
 {
     /// <summary>Las fechas límite son días de Colombia (UTC−5, sin horario de verano).</summary>
@@ -102,7 +115,9 @@ public sealed class GetMyAccountHandler(IResidentialRepository repo, IFinanceRep
         var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Colombia).DateTime);
         var sent = await finance.GetSentFeesForUnitAsync(home.UnitId, ct);
         var payments = await finance.GetAllPaymentsForUnitAsync(home.UnitId, ct);
-        return Result.Success(AccountBuilder.Build(home.UnitId, home.TowerName, home.Number, home.Relation, sent, payments, today));
+        var account = AccountBuilder.Build(home.UnitId, home.TowerName, home.Number, home.Relation, sent, payments, today);
+        var arrears = await ArrearsBlocks.ForResidentAsync(rules, home.ComplexId, home.UnitId, account, today, ct);
+        return Result.Success(account with { Arrears = arrears });
     }
 }
 

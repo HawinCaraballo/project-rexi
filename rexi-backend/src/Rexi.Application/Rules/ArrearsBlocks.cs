@@ -73,6 +73,31 @@ public static class ArrearsBlocks
         var notices = (await rules.NoticesAsync(complexId, ct)).Where(n => n.UnitId == unitId).ToDictionary(n => n.RuleId, n => n.AppliesFrom);
         return new(account.OverdueCount, payments.Any(p => p.Status == PaymentStatus.InValidation), notices, set, today);
     }
+
+    /// <summary>Reglas de mora que el residente siente y que Mi cuenta le explica.</summary>
+    public static readonly IReadOnlyList<string> ResidentFacing = [RuleCatalog.BlockBookings, RuleCatalog.BlockVisitors];
+
+    /// <summary>
+    /// Mora del residente para Mi cuenta (CU-1.02.06-03 y -04). Si la unidad ya llegó al umbral y la tarea diaria aún no
+    /// creó el aviso, la fecha es la que ese aviso tendrá: hoy + días de aviso.
+    /// </summary>
+    public static async Task<AccountArrearsDto> ForResidentAsync(
+        IRuleRepository rules, Guid complexId, Guid unitId, AccountDto account, DateOnly today, CancellationToken ct)
+    {
+        var set = await RuleSet.LoadAsync(rules, complexId, ct);
+        var active = ResidentFacing.Where(set.On).ToList();
+        var notices = active.Count == 0
+            ? new Dictionary<string, DateOnly>()
+            : (await rules.NoticesAsync(complexId, ct)).Where(n => n.UnitId == unitId).ToDictionary(n => n.RuleId, n => n.AppliesFrom);
+        var unit = new UnitArrears(account.OverdueCount, account.ValidatingAmount > 0, notices, set, today);
+        var reaches = account.OverdueCount >= set.OverdueToBlock;
+        var from = active.ToDictionary(r => r, r => notices.TryGetValue(r, out var d) ? d : today.AddDays(set.NoticeDays));
+        var upcoming = reaches ? active.Where(r => from[r] > today).ToList() : [];
+        return new(
+            set.OverdueToBlock, set.NoticeDays, active,
+            active.Where(unit.Applies).ToList(), active.Where(unit.Suspended).ToList(),
+            upcoming, upcoming.Count > 0 ? upcoming.Min(r => from[r]) : null);
+    }
 }
 
 /// <summary>Aviso al residente antes de un bloqueo por mora (app y correo). *Dato pendiente:* proveedor de correo y notificaciones.</summary>

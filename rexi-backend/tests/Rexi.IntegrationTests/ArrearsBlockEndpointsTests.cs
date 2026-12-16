@@ -146,4 +146,71 @@ public class ArrearsBlockEndpointsTests(RexiApiFactory factory)
             await admin.PatchAsJsonAsync($"{Rules}/documento-visitante", new { active = false });
         }
     }
+
+    private static string[] Ids(JsonElement arrears, string list) =>
+        arrears.GetProperty(list).EnumerateArray().Select(e => e.GetString()!).ToArray();
+
+    /// <summary>CU-1.02.06-03 y -04: Mi cuenta dice qué bloquea la mora, desde cuándo y si está suspendido.</summary>
+    [Fact]
+    public async Task Mi_cuenta_explica_los_bloqueos_por_mora()
+    {
+        var owner = await As("propietario@ejemplo.test");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+        var unit = await db.Residents.Where(r => r.Email == "propietario@ejemplo.test").Select(r => r.UnitId).FirstAsync();
+
+        async Task<JsonElement> Arrears() => (await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/account")).GetProperty("arrears");
+
+        // Sin mora: la regla de reservas viene activa y no bloquea nada.
+        var arrears = await Arrears();
+        Assert.Equal(2, arrears.GetProperty("overdueToBlock").GetInt32());
+        Assert.Equal(5, arrears.GetProperty("noticeDays").GetInt32());
+        Assert.Equal([RuleCatalog.BlockBookings], Ids(arrears, "rules"));
+        Assert.Empty(Ids(arrears, "blocked"));
+        Assert.Empty(Ids(arrears, "upcoming"));
+        Assert.Equal(JsonValueKind.Null, arrears.GetProperty("appliesFrom").ValueKind);
+
+        var fees = new[] { "2018-03", "2018-04" }.Select(p => new Fee
+        {
+            ComplexId = Complex, UnitId = unit, Period = p, DueDate = new DateOnly(2018, int.Parse(p[5..]), 10), BaseAmount = 1000, CalculatedTotal = 1000,
+            Total = 1000, Status = FeeStatus.Sent, SentAt = DateTimeOffset.UtcNow, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+        }).ToList();
+        db.Fees.AddRange(fees);
+        await db.SaveChangesAsync();
+        var receipt = new Payment
+        {
+            ComplexId = Complex, UnitId = unit, Amount = 2000, PaidOn = Today, Origin = PaymentOrigin.ResidentReceipt,
+            Status = PaymentStatus.InValidation, ReportedByName = "Prueba",
+        };
+        try
+        {
+            // Llegó al umbral y la tarea diaria aún no avisa: el bloqueo vendría en 5 días.
+            arrears = await Arrears();
+            Assert.Equal([RuleCatalog.BlockBookings], Ids(arrears, "upcoming"));
+            Assert.Empty(Ids(arrears, "blocked"));
+            Assert.Equal(Today.AddDays(5), DateOnly.Parse(arrears.GetProperty("appliesFrom").GetString()!));
+
+            // Pasó el aviso: bloquea reservas.
+            db.ArrearsNotices.Add(new ArrearsNotice { ComplexId = Complex, UnitId = unit, RuleId = RuleCatalog.BlockBookings, NotifiedOn = Today.AddDays(-5), AppliesFrom = Today });
+            await db.SaveChangesAsync();
+            arrears = await Arrears();
+            Assert.Equal([RuleCatalog.BlockBookings], Ids(arrears, "blocked"));
+            Assert.Empty(Ids(arrears, "upcoming"));
+            Assert.Empty(Ids(arrears, "suspended"));
+
+            // Un comprobante en validación lo suspende.
+            db.Payments.Add(receipt);
+            await db.SaveChangesAsync();
+            arrears = await Arrears();
+            Assert.Empty(Ids(arrears, "blocked"));
+            Assert.Equal([RuleCatalog.BlockBookings], Ids(arrears, "suspended"));
+        }
+        finally
+        {
+            db.Payments.RemoveRange(db.Payments.Where(p => p.Id == receipt.Id));
+            db.Fees.RemoveRange(fees);
+            await db.SaveChangesAsync();
+            await db.ArrearsNotices.Where(n => n.UnitId == unit).ExecuteDeleteAsync();
+        }
+    }
 }
