@@ -21,10 +21,10 @@ export function useMyComplexes(enabled = true) {
  * Conjunto activo: el que eligió en «Mis conjuntos»; si no eligió, el de su perfil; si no, el primero que administra.
  * Devuelve null mientras no hay ninguno (conjunto nuevo sin crear).
  */
-export function useActiveComplexId(): { id: string | null; loading: boolean } {
+export function useActiveComplexId(enabled = true): { id: string | null; loading: boolean } {
   const active = useComplexStore((s) => s.activeComplexId);
   const profile = useAuthStore((s) => s.user?.complexId ?? null);
-  const list = useMyComplexes();
+  const list = useMyComplexes(enabled);
   const ids = list.data?.map((c) => c.id) ?? [];
   if (list.isPending) return { id: null, loading: true };
   const id = [active, profile].find((x) => x && ids.includes(x)) ?? ids[0] ?? null;

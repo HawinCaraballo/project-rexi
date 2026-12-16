@@ -16,6 +16,7 @@ import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useActiveComplexId, useComplex } from "@/modules/residential/hooks/useResidential";
 import { unitAccountService } from "@/modules/finance/services/feeService";
+import { textoBloqueosAdmin } from "@/modules/finance/mora";
 import { unitLabel } from "@/modules/residential/types";
 import { useAccountUnits, useRegisterPayment, useUnitAccount, useVoidPayment } from "@/modules/finance/hooks/useFees";
 import type { AccountFee, AccountStatus, PaymentMethod, PaymentRow, PaymentStatus } from "@/modules/finance/types";
@@ -163,8 +164,9 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
 
         {resultado && <Banner tone="info" live>{resultado}</Banner>}
         {errorPaz && <Banner tone="error" live>No se pudo descargar el paz y salvo. Revisa la conexión e intenta de nuevo.</Banner>}
-        {/* Dato pendiente: los bloqueos por mora (E09) aún no están en la API; solo se avisa la suspensión por comprobante. */}
-        {c?.status === "inValidation" && (
+        {/* CU-1.09.06: los bloqueos por mora que aplican hoy y los suspendidos por un comprobante en validación. */}
+        {c?.arrears && c.arrears.blocked.length > 0 && <Banner tone="warning">{textoBloqueosAdmin(c.arrears.blocked)}</Banner>}
+        {c?.arrears && c.arrears.suspended.length > 0 && (
           <Banner tone="warning">Hay un comprobante en validación. Los bloqueos por mora están suspendidos hasta que lo valides o lo rechaces.</Banner>
         )}
 
@@ -259,7 +261,7 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
               .mutateAsync({ paymentId: p.id, reason: motivo })
               .then((r) => {
                 setAnulando(null);
-                // Dato pendiente: el aviso al residente solo se registra; los bloqueos por mora (E09) aún no existen.
+                // Dato pendiente: el aviso al residente solo se registra en el log.
                 setResultado(
                   r.returnedToArrears
                     ? `Pago del ${fechaCorta(p.paidOn)} anulado. ${etiqueta} volvió a quedar en mora: Los bloqueos por mora volvieron y le avisamos al residente.`

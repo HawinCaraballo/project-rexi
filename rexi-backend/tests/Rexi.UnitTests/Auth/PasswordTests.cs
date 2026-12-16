@@ -2,6 +2,7 @@ using NSubstitute;
 using Rexi.Application.Auth.Commands;
 using Rexi.Application.Auth.Dtos;
 using Rexi.Application.Common.Interfaces;
+using Rexi.Application.Residential;
 
 namespace Rexi.UnitTests.Auth;
 
@@ -49,7 +50,7 @@ public class PasswordTests
         var store = Substitute.For<IRefreshTokenStore>();
         store.RotateAsync("viejo", default).Returns((RefreshRotation?)null);
 
-        var result = await new RefreshTokenHandler(Substitute.For<IIdentityService>(), Substitute.For<ITokenService>(), store)
+        var result = await new RefreshTokenHandler(Substitute.For<IIdentityService>(), Substitute.For<ITokenService>(), store, Substitute.For<IResidentialRepository>())
             .Handle(new RefreshTokenCommand("viejo"), default);
 
         Assert.True(result.IsFailure);

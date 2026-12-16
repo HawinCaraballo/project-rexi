@@ -12,6 +12,8 @@ export interface UserProfile {
   complexId: string;
   /** Unidades del residente; vacío para administradora y portería. */
   unitIds: string[];
+  /** Nombre del conjunto del perfil, para la cabecera. */
+  complexName?: string | null;
 }
 
 interface AuthState {

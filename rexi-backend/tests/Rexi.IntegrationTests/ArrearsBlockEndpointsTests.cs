@@ -159,7 +159,11 @@ public class ArrearsBlockEndpointsTests(RexiApiFactory factory)
         var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
         var unit = await db.Residents.Where(r => r.Email == "propietario@ejemplo.test").Select(r => r.UnitId).FirstAsync();
 
+        var admin = await As("admin@ejemplo.test");
         async Task<JsonElement> Arrears() => (await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/account")).GetProperty("arrears");
+        // El estado de cuenta de la administradora trae la misma mora de la unidad.
+        async Task<JsonElement> AdminArrears() =>
+            (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{Complex}/accounts/{unit}")).GetProperty("account").GetProperty("arrears");
 
         // Sin mora: la regla de reservas viene activa y no bloquea nada.
         var arrears = await Arrears();
@@ -169,6 +173,7 @@ public class ArrearsBlockEndpointsTests(RexiApiFactory factory)
         Assert.Empty(Ids(arrears, "blocked"));
         Assert.Empty(Ids(arrears, "upcoming"));
         Assert.Equal(JsonValueKind.Null, arrears.GetProperty("appliesFrom").ValueKind);
+        Assert.Empty(Ids(await AdminArrears(), "blocked"));
 
         var fees = new[] { "2018-03", "2018-04" }.Select(p => new Fee
         {
@@ -197,6 +202,7 @@ public class ArrearsBlockEndpointsTests(RexiApiFactory factory)
             Assert.Equal([RuleCatalog.BlockBookings], Ids(arrears, "blocked"));
             Assert.Empty(Ids(arrears, "upcoming"));
             Assert.Empty(Ids(arrears, "suspended"));
+            Assert.Equal([RuleCatalog.BlockBookings], Ids(await AdminArrears(), "blocked"));
 
             // Un comprobante en validación lo suspende.
             db.Payments.Add(receipt);
@@ -204,6 +210,9 @@ public class ArrearsBlockEndpointsTests(RexiApiFactory factory)
             arrears = await Arrears();
             Assert.Empty(Ids(arrears, "blocked"));
             Assert.Equal([RuleCatalog.BlockBookings], Ids(arrears, "suspended"));
+            var adminArrears = await AdminArrears();
+            Assert.Empty(Ids(adminArrears, "blocked"));
+            Assert.Equal([RuleCatalog.BlockBookings], Ids(adminArrears, "suspended"));
         }
         finally
         {
