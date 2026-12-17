@@ -14,3 +14,11 @@ export function useAssemblyReport(
     placeholderData: keepPreviousData,
   });
 }
+
+export function useDashboard(complexId: string | null) {
+  return useQuery({
+    queryKey: ["reports", "dashboard", complexId],
+    queryFn: () => reportService.dashboard(complexId!),
+    enabled: Boolean(complexId),
+  });
+}

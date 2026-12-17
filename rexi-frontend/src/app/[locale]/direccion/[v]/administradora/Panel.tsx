@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight, CalendarBlank, Car, ChatCircleText, CheckCircle, Clock, Package, Receipt, UsersThree, Wallet } from "@phosphor-icons/react";
 import { Brillo, conBrillo } from "@/components/ui/Brillo";
@@ -57,8 +57,46 @@ function Esqueleto({ filas = 3 }: { filas?: number }) {
   );
 }
 
+/** Una fila de «Por atender». Sin `href`, solo informa. */
+export interface FilaAtender {
+  label: string;
+  n: number;
+  href?: string;
+  icon: typeof Receipt;
+  alerta?: string;
+}
+
+/** Una de las «Próximas reservas»: el día (AAAA-MM-DD), zona, bloque y unidad, y si falta aprobarla. */
+export interface ProximaReserva {
+  id: string;
+  dia: string;
+  zona: string;
+  bloque: string;
+  unidad: string;
+  porAprobar: boolean;
+}
+
 /**
- * Panel de inicio de la administradora: lo que pasó con la plata, lo que está por atender y lo que pasa hoy. Solo datos de ejemplo.
+ * Cifras del panel, de la demo o de la API. `porMes` va del mes más antiguo al actual (el último es `mes`); con `mora`,
+ * es `null` mientras el conjunto no tenga cuotas («Aún no hay cuotas»). `deTurno` es `null` si no se sabe.
+ */
+export interface DatosPanel {
+  mes: string;
+  porMes: { mes: string; facturado: number; recaudado: number }[] | null;
+  mora: { saldoMora: number; una: number; dosOMas: number } | null;
+  todos: FilaAtender[];
+  adentro: number;
+  encomiendas: number;
+  deTurno: string | null;
+  proximas: ProximaReserva[];
+}
+
+/** «Diciembre» a partir de 2026-12. */
+const nombreMes = (mes: string) => nombrePeriodo(mes).replace(/ de \d{4}$/, "");
+
+/**
+ * Panel de inicio de la administradora: lo que pasó con la plata, lo que está por atender y lo que pasa hoy. Con `datos`,
+ * las cifras de la API; sin ellos, las de la demo.
  *
  * `estado` (barra del prototipo):
  * - normal: con datos.
@@ -69,7 +107,24 @@ function Esqueleto({ filas = 3 }: { filas?: number }) {
  * - estructura: aviso fijo de estructura incompleta.
  * - tiempo-agotado: la consulta tardó demasiado.
  */
-export function PanelInicio({ variante, real, estado = "normal" }: { variante: Variante; real?: boolean; estado?: string }) {
+export function PanelInicio({
+  variante,
+  real,
+  estado = "normal",
+  datos,
+  saludo: saludoApi,
+  error,
+}: {
+  variante: Variante;
+  real?: boolean;
+  estado?: string;
+  /** Cifras de la API. */
+  datos?: DatosPanel;
+  /** Fecha y saludo de la API (la demo usa su día fijo y «Carolina»). */
+  saludo?: ReactNode;
+  /** Error de la API: se muestra en lugar de las tarjetas. */
+  error?: ReactNode;
+}) {
   const e = estilo[variante];
   const b = variante === "b";
   const cargando = estado === "cargando";
@@ -77,55 +132,76 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
   const aqui = real ? "/administradora" : `/direccion/${variante}/administradora`;
   // Almacén de la demo: pagos, vehículos, visitas y encomiendas cambian con lo que hacen los otros perfiles.
   const demo = useDemo();
-  const { mes, porMes, mora, comprobantesPorValidar, atrasados, vehiculosPorAprobar, adentro, encomiendasPorEntregar, sinRecoger } = useMemo(() => {
+  const demoDatos = useMemo<DatosPanel>(() => {
     const comprobantesPorValidar = demo.pagos.filter((p) => p.estado === "en_validacion");
+    const atrasados = comprobantesPorValidar.filter(atrasado).length;
     const sinEntregar = porEntregar(demo.encomiendas);
+    const sinRecoger = sinEntregar.filter((x) => new Date(AHORA).getTime() - new Date(x.llego).getTime() > DIAS_ENCOMIENDA * DIA).length;
+    const adentro = visitasAdentro(AHORA, demo.visitas);
+    const vencidasAdentro = adentro.filter((v) => v.vencida).length;
+    const sinRespuesta = pqrsIniciales.filter(pendiente);
+    const vencidas = sinRespuesta.filter((p) => plazo(p).estado === "vencida").length;
+    const reservasPorAprobar = reservasIniciales.filter((r) => r.estado === "pendiente" && r.dia >= HOY);
+    // En el producto el panel enlaza a las pantallas reales; en la comparación A/B, a sus copias.
+    const comprobantes = real ? "/administradora/cuotas/comprobantes" : `/direccion/${variante}/administradora/comprobantes`;
+    /*
+     * Supuesto: «Visitas sin salida» y «Encomiendas sin recoger» solo informan. Las resuelve portería y la
+     * administradora no tiene pantalla propia para ellas en el MVP, así que esas filas no llevan enlace.
+     */
     return {
-      mes: recaudo(demo.pagos, "2026-12", "2026-12"),
+      mes: "2026-12",
       porMes: MESES.map((m) => ({ mes: m, ...recaudo(demo.pagos, m, m) })),
       mora: antiguedad(demo.pagos),
-      comprobantesPorValidar,
-      atrasados: comprobantesPorValidar.filter(atrasado).length,
-      vehiculosPorAprobar: demo.vehiculos.filter((v) => v.estado === "por_aprobar"),
-      adentro: visitasAdentro(AHORA, demo.visitas),
-      encomiendasPorEntregar: sinEntregar.length,
-      sinRecoger: sinEntregar.filter((x) => new Date(AHORA).getTime() - new Date(x.llego).getTime() > DIAS_ENCOMIENDA * DIA).length,
+      todos: [
+        { label: "Comprobantes por validar", n: comprobantesPorValidar.length, href: comprobantes, icon: Receipt, alerta: atrasados ? `${atrasados} con más de ${DIAS_ALERTA} días` : undefined },
+        { label: "PQRS sin respuesta", n: sinRespuesta.length, href: "/administradora/pqrs", icon: ChatCircleText, alerta: vencidas ? `${vencidas} vencida${vencidas === 1 ? "" : "s"}` : undefined },
+        { label: "Vehículos por aprobar", n: demo.vehiculos.filter((v) => v.estado === "por_aprobar").length, href: "/administradora/vehiculos", icon: Car },
+        { label: "Reservas por aprobar", n: reservasPorAprobar.length, href: "/administradora/reservas", icon: CalendarBlank },
+        { label: "Visitas sin salida", n: vencidasAdentro, icon: Clock, alerta: "Horario vencido" },
+        { label: "Encomiendas sin recoger", n: sinRecoger, icon: Package, alerta: `Más de ${DIAS_ENCOMIENDA} días` },
+      ],
+      adentro: nuevo ? 0 : adentro.length,
+      encomiendas: nuevo ? 0 : sinEntregar.length,
+      deTurno: deTurno.nombre.split(" ").slice(0, 2).join(" "),
+      proximas: nuevo
+        ? []
+        : reservasIniciales
+            .filter((r) => activa(r) && r.dia >= HOY)
+            .toSorted((a, b) => a.dia.localeCompare(b.dia) || a.hora - b.hora)
+            .slice(0, 4)
+            .map((r) => {
+              const z = zonaPorId(r.zonaId)!;
+              return { id: r.id, dia: r.dia, zona: z.nombre, bloque: textoBloque(z, r.hora), unidad: r.unidadId, porAprobar: r.estado === "pendiente" };
+            }),
     };
-  }, [demo]);
-  const tope = Math.max(...porMes.map((m) => m.facturado));
-  const unidadesMora = mora.una + mora.dosOMas;
-  const sinRespuesta = pqrsIniciales.filter(pendiente);
-  const vencidas = sinRespuesta.filter((p) => plazo(p).estado === "vencida").length;
-  const reservasPorAprobar = reservasIniciales.filter((r) => r.estado === "pendiente" && r.dia >= HOY);
-  const proximas = nuevo ? [] : reservasIniciales.filter((r) => activa(r) && r.dia >= HOY).toSorted((a, b) => a.dia.localeCompare(b.dia) || a.hora - b.hora).slice(0, 4);
-  // En el producto el panel enlaza a las pantallas reales; en la comparación A/B, a sus copias.
-  const comprobantes = real ? "/administradora/cuotas/comprobantes" : `/direccion/${variante}/administradora/comprobantes`;
-
-  const vencidasAdentro = adentro.filter((v) => v.vencida).length;
-
-  /*
-   * Supuesto: «Visitas sin salida» y «Encomiendas sin recoger» solo informan. Las resuelve portería y la
-   * administradora no tiene pantalla propia para ellas en el MVP, así que esas filas no llevan enlace.
-   */
-  const todos: { label: string; n: number; href?: string; icon: typeof Receipt; alerta?: string }[] = [
-    { label: "Comprobantes por validar", n: comprobantesPorValidar.length, href: comprobantes, icon: Receipt, alerta: atrasados ? `${atrasados} con más de ${DIAS_ALERTA} días` : undefined },
-    { label: "PQRS sin respuesta", n: sinRespuesta.length, href: "/administradora/pqrs", icon: ChatCircleText, alerta: vencidas ? `${vencidas} vencida${vencidas === 1 ? "" : "s"}` : undefined },
-    { label: "Vehículos por aprobar", n: vehiculosPorAprobar.length, href: "/administradora/vehiculos", icon: Car },
-    { label: "Reservas por aprobar", n: reservasPorAprobar.length, href: "/administradora/reservas", icon: CalendarBlank },
-    { label: "Visitas sin salida", n: vencidasAdentro, icon: Clock, alerta: "Horario vencido" },
-    { label: "Encomiendas sin recoger", n: sinRecoger, icon: Package, alerta: `Más de ${DIAS_ENCOMIENDA} días` },
-  ];
+  }, [demo, nuevo, real, variante]);
+  const d = datos ?? demoDatos;
+  const { mes, porMes, mora, proximas } = d;
+  // Sin cuotas todavía: en la demo, el escenario «Conjunto nuevo»; con la API, cuando no hay cuotas enviadas.
+  const sinCuotas = nuevo || !porMes || !mora;
+  const actual = porMes?.at(-1) ?? { facturado: 0, recaudado: 0 };
+  const tope = Math.max(...(porMes ?? []).map((m) => m.facturado));
+  const unidadesMora = mora ? mora.una + mora.dosOMas : 0;
   // Solo lo que tiene algo pendiente. Con «Nada por atender» y en un conjunto nuevo la caja queda vacía.
-  const pendientes = estado === "nada" || nuevo ? [] : todos.filter((p) => p.n > 0);
+  const pendientes = estado === "nada" || nuevo ? [] : d.todos.filter((p) => p.n > 0);
 
   const hoy = conMayuscula(new Date(AHORA).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" }));
 
-  const saludo = (
+  const saludo = saludoApi ?? (
     <div className="flex flex-col gap-1">
       <p className="type-body-sm text-text-secondary">{hoy}</p>
       <h1 className="type-title-1">Buenos días, Carolina</h1>
     </div>
   );
+
+  if (error)
+    return (
+      <>
+        {saludo}
+        {real && !USE_DEMO_DATA && <AvisoEstructura />}
+        {error}
+      </>
+    );
 
   if (estado === "tiempo-agotado")
     return (
@@ -155,8 +231,8 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
       )}
 
       {/* Indicadores del mes: solo las cifras que no se repiten. Los conteos de pendientes viven en «Por atender». */}
-      {nuevo ? (
-        <section aria-label="Indicadores de Diciembre" className={cx("px-card py-12", e.tarjeta)}>
+      {sinCuotas ? (
+        <section aria-label={`Indicadores de ${nombreMes(mes)}`} className={cx("px-card py-12", e.tarjeta)}>
           <EmptyState
             title="Aún no hay cuotas"
             description="El recaudo y la cartera aparecen cuando generes las primeras."
@@ -164,21 +240,21 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
           />
         </section>
       ) : (
-        <section aria-label="Indicadores de Diciembre" aria-busy={cargando || undefined} className="grid grid-cols-1 gap-4 tablet:grid-cols-2">
+        <section aria-label={`Indicadores de ${nombreMes(mes)}`} aria-busy={cargando || undefined} className="grid grid-cols-1 gap-4 tablet:grid-cols-2">
           <article data-surface={b && !cargando ? "dark" : undefined} className={cx("flex flex-col gap-3 p-card", b && !cargando ? "rounded-lg bg-primary text-on-primary" : e.tarjeta, b && !cargando && conBrillo)}>
             {/* La tarjeta destacada de la pantalla (una sola): azul noche con Brillo. */}
             {b && !cargando && <Brillo />}
-            <h2 className={cx("type-label", b && !cargando ? "text-on-primary/80" : "text-text-secondary")}>Recaudo de Diciembre</h2>
+            <h2 className={cx("type-label", b && !cargando ? "text-on-primary/80" : "text-text-secondary")}>Recaudo de {nombreMes(mes)}</h2>
             {cargando ? (
               <Esqueleto filas={2} />
             ) : (
               <>
-                <p className="type-display tabular-nums">{pct(mes.recaudado, mes.facturado)} %</p>
+                <p className="type-display tabular-nums">{pct(actual.recaudado, actual.facturado)} %</p>
                 <div aria-hidden className={cx("h-2 overflow-hidden rounded-full", b ? "bg-white/20" : "bg-surface-subtle")}>
-                  <div className={cx("h-full rounded-full", b ? "bg-secondary-tint" : "bg-secondary")} style={{ width: `${pct(mes.recaudado, mes.facturado)}%` }} />
+                  <div className={cx("h-full rounded-full", b ? "bg-secondary-tint" : "bg-secondary")} style={{ width: `${pct(actual.recaudado, actual.facturado)}%` }} />
                 </div>
                 <p className={cx("type-body-sm tabular-nums", b ? "text-on-primary/80" : "text-text-secondary")}>
-                  {formatCOP(mes.recaudado)} de {formatCOP(mes.facturado)}
+                  {formatCOP(actual.recaudado)} de {formatCOP(actual.facturado)}
                 </p>
               </>
             )}
@@ -196,9 +272,9 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
               </dd>
             ) : (
               <>
-                <dd className="type-display tabular-nums">{formatCOP(mora.saldoMora)}</dd>
+                <dd className="type-display tabular-nums">{formatCOP(mora!.saldoMora)}</dd>
                 <dd className="type-body-sm text-text-secondary">
-                  {unidadesMora} unidades, {mora.dosOMas} con dos cuotas o más.
+                  {unidadesMora} unidades, {mora!.dosOMas} con dos cuotas o más.
                 </dd>
               </>
             )}
@@ -209,7 +285,7 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
 
       <div className="grid grid-cols-1 items-start gap-6 desktop:grid-cols-12">
         {/* Recaudo por mes. En un conjunto nuevo no se muestra: la tarjeta de arriba ya lo dice. */}
-        {!nuevo && (
+        {!sinCuotas && (
           <section aria-labelledby="t-recaudo" className={cx("flex flex-col gap-6 p-card desktop:col-span-8", e.tarjeta)}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 id="t-recaudo" className="type-title-3">
@@ -244,9 +320,9 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
               </Banner>
             ) : (
               <ul className="flex flex-col gap-5">
-                {porMes.map((m) => (
+                {porMes!.map((m) => (
                   <li key={m.mes} className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-4 tablet:grid-cols-[128px_minmax(0,1fr)_96px]">
-                    <span className="type-body-sm text-text-secondary">{nombrePeriodo(m.mes).replace(" de 2026", "")}</span>
+                    <span className="type-body-sm text-text-secondary">{nombreMes(m.mes)}</span>
                     <span className="relative h-8">
                       <span aria-hidden className="absolute inset-y-0 left-0 rounded-md bg-border-control" style={{ width: `${pct(m.facturado, tope)}%` }} />
                       <span aria-hidden className="absolute inset-y-0 left-0 rounded-md bg-primary" style={{ width: `${pct(m.recaudado, tope)}%` }} />
@@ -265,7 +341,7 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
         )}
 
         {/* Por atender */}
-        <section aria-labelledby="t-atender" className={cx("flex flex-col gap-2 p-card", nuevo ? "desktop:col-span-6" : "desktop:col-span-4", e.tarjeta)}>
+        <section aria-labelledby="t-atender" className={cx("flex flex-col gap-2 p-card", sinCuotas ? "desktop:col-span-6" : "desktop:col-span-4", e.tarjeta)}>
           <h2 id="t-atender" className="pb-2 type-title-3">
             Por atender
           </h2>
@@ -310,7 +386,7 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
         </section>
 
         {/* Hoy en portería */}
-        <section aria-labelledby="t-porteria" className={cx("flex flex-col gap-4 p-card", nuevo ? "desktop:col-span-6" : "desktop:col-span-4", e.tarjeta)}>
+        <section aria-labelledby="t-porteria" className={cx("flex flex-col gap-4 p-card", sinCuotas ? "desktop:col-span-6" : "desktop:col-span-4", e.tarjeta)}>
           <h2 id="t-porteria" className="type-title-3">
             Hoy en portería
           </h2>
@@ -324,28 +400,28 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
                     <UsersThree size={16} aria-hidden />
                     Visitantes adentro
                   </dt>
-                  <dd className="type-title-2 tabular-nums">{nuevo ? 0 : adentro.length}</dd>
+                  <dd className="type-title-2 tabular-nums">{d.adentro}</dd>
                 </div>
                 <div className="flex flex-col gap-1">
                   <dt className="flex items-center gap-2 type-caption text-text-tertiary">
                     <Package size={16} aria-hidden />
                     Encomiendas
                   </dt>
-                  <dd className="type-title-2 tabular-nums">{nuevo ? 0 : encomiendasPorEntregar}</dd>
+                  <dd className="type-title-2 tabular-nums">{d.encomiendas}</dd>
                 </div>
               </dl>
-              <p className="type-body-sm text-text-secondary">De turno: {deTurno.nombre.split(" ").slice(0, 2).join(" ")}</p>
+              {d.deTurno && <p className="type-body-sm text-text-secondary">De turno: {d.deTurno}</p>}
             </>
           )}
         </section>
 
         {/* Próximas reservas */}
-        <section aria-labelledby="t-reservas" className={cx("flex flex-col gap-2 p-card", nuevo ? "desktop:col-span-12" : "desktop:col-span-8", e.tarjeta)}>
+        <section aria-labelledby="t-reservas" className={cx("flex flex-col gap-2 p-card", sinCuotas ? "desktop:col-span-12" : "desktop:col-span-8", e.tarjeta)}>
           <div className="flex items-center justify-between gap-4 pb-2">
             <h2 id="t-reservas" className="type-title-3">
               Próximas reservas
             </h2>
-            {!nuevo && (
+            {proximas.length > 0 && (
               <Link href="/administradora/reservas" className="inline-flex min-h-target items-center gap-1 rounded-md px-2 type-label text-primary hover:bg-surface-hover">
                 Ver calendario
                 <ArrowRight size={16} aria-hidden />
@@ -358,19 +434,15 @@ export function PanelInicio({ variante, real, estado = "normal" }: { variante: V
             <p className="flex min-h-14 items-center type-body text-text-secondary">Sin reservas próximas</p>
           ) : (
             <ul className="flex flex-col">
-              {proximas.map((r) => {
-                const z = zonaPorId(r.zonaId)!;
-                return (
-                  <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b-2 border-divider py-3 last:border-0 tablet:grid-cols-[160px_minmax(0,1fr)_auto]">
-                    <span className="type-label">{fechaDia(r.dia)}</span>
-                    <span className="row-start-2 type-body-sm text-text-secondary tablet:row-start-auto">
-                      <span className="whitespace-nowrap">{z.nombre}</span> | <span className="whitespace-nowrap">{textoBloque(z, r.hora)}</span> |{" "}
-                      <span className="whitespace-nowrap">{r.unidadId}</span>
-                    </span>
-                    <span className="row-span-2 type-body-sm tablet:row-span-1">{r.estado === "pendiente" ? <Tag tone="aviso">Por aprobar</Tag> : <Tag>Confirmada</Tag>}</span>
-                  </li>
-                );
-              })}
+              {proximas.map((r) => (
+                <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b-2 border-divider py-3 last:border-0 tablet:grid-cols-[160px_minmax(0,1fr)_auto]">
+                  <span className="type-label">{fechaDia(r.dia)}</span>
+                  <span className="row-start-2 type-body-sm text-text-secondary tablet:row-start-auto">
+                    <span className="whitespace-nowrap">{r.zona}</span> | <span className="whitespace-nowrap">{r.bloque}</span> | <span className="whitespace-nowrap">{r.unidad}</span>
+                  </span>
+                  <span className="row-span-2 type-body-sm tablet:row-span-1">{r.porAprobar ? <Tag tone="aviso">Por aprobar</Tag> : <Tag>Confirmada</Tag>}</span>
+                </li>
+              ))}
             </ul>
           )}
         </section>
