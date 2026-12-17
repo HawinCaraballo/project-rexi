@@ -69,12 +69,14 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SEED_ADMIN_EMAIL: ${{ vars.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
         run: |
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep -o none \
             -p deployApps=true apiImage="rexi-api:$TAG" webImage="rexi-web:$TAG" \
                dbConnectionString="$DB_CONNECTION" jwtSecret="$JWT_SECRET" \
                supabaseUrl="$SUPABASE_URL" supabaseServiceKey="$SUPABASE_SERVICE_KEY" \
-               seedAdminEmail="$SEED_ADMIN_EMAIL" seedAdminPassword="$SEED_ADMIN_PASSWORD"
+               seedAdminEmail="$SEED_ADMIN_EMAIL" seedAdminPassword="$SEED_ADMIN_PASSWORD" \
+               alertEmail="$ALERT_EMAIL"
           url=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs.webUrl.value -o tsv)
           echo "WEB_URL=$url" >> "$GITHUB_ENV"
 
