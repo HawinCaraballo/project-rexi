@@ -51,7 +51,15 @@ param seedAdminPassword string = ''
 @description('Correo que recibe las alertas. Vacío: las alertas se ven en Azure Monitor, pero no avisan.')
 param alertEmail string = ''
 
+@description('API que consume el frontend (variable API_INTERNAL_URL de la app web). Vacío: la API interna de este entorno.')
+param webApiUrl string = ''
+
+@description('Ids de objeto de Entra ID (usuarios), separados por coma, que pueden ver los secretos del Key Vault.')
+param keyVaultReaders string = ''
+
 var seedAdmin = !empty(seedAdminEmail) && !empty(seedAdminPassword)
+var apiUrlForWeb = empty(webApiUrl) ? 'http://${prefix}-api' : webApiUrl
+var kvReaderIds = filter(map(split(keyVaultReaders, ','), id => trim(id)), id => !empty(id))
 var apiName = '${prefix}-api'
 var webName = '${prefix}-web'
 var acrName = toLower('${prefix}${environmentName}${uniqueString(resourceGroup().id)}')
@@ -126,6 +134,17 @@ resource kvSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     principalType: 'ServicePrincipal'
   }
 }
+
+// Personas que pueden ver (no cambiar) los secretos: portal o az keyvault secret show.
+resource kvReaders 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for id in kvReaderIds: {
+  scope: kv
+  name: guid(kv.id, id, kvSecretsUserRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', kvSecretsUserRoleId)
+    principalId: id
+    principalType: 'User'
+  }
+}]
 
 // Solo se escriben si llega un valor: una pasada sin secretos (la base) no borra los que ya existen.
 resource kvDb 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(dbConnectionString)) {
@@ -286,6 +305,10 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
           name: 'web'
           image: '${acr.properties.loginServer}/${webImage}'
           resources: { cpu: json('0.5'), memory: '1Gi' }
+          env: [
+            // API a la que se reenvía /api/v1 (se lee en cada petición: cambiarla no exige reconstruir la imagen).
+            { name: 'API_INTERNAL_URL', value: apiUrlForWeb }
+          ]
           probes: [
             {
               type: 'Startup'
@@ -406,6 +429,6 @@ resource apiExceptionsAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 
 output acrName string = acr.name
 output acrLoginServer string = acr.properties.loginServer
-output apiInternalUrl string = 'http://${apiName}'
+output apiInternalUrl string = apiUrlForWeb
 output webUrl string = webUrl
 output keyVaultName string = kv.name

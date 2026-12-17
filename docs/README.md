@@ -12,7 +12,7 @@
 |---|---|---|
 | Frontend (`rexi-web`) | https://rexi-web.orangewave-da6d8b8f.eastus2.azurecontainerapps.io | Público |
 | Backend (`rexi-api`) | `https://rexi-api.internal.orangewave-da6d8b8f.eastus2.azurecontainerapps.io` | Interno: solo accesible desde el entorno de Azure, no desde internet |
-| API vista desde el navegador | https://rexi-web.orangewave-da6d8b8f.eastus2.azurecontainerapps.io/api/v1 | Público; el frontend reenvía `/api/v1` a la API interna |
+| API vista desde el navegador | https://rexi-web.orangewave-da6d8b8f.eastus2.azurecontainerapps.io/api/v1 | Público; el frontend reenvía `/api/v1` a la API de la variable `API_INTERNAL_URL` (Bicep; por defecto `http://rexi-api`, la interna) |
 
 El despliegue lo hace el workflow `Desplegar en Azure` (`.github/workflows/deploy.yml`). Si cambia el entorno de Azure, la URL se consulta con `az deployment group show -g rexi-prod-rg -n main --query properties.outputs.webUrl.value -o tsv`.
 

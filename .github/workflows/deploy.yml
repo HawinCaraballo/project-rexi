@@ -37,10 +37,12 @@ jobs:
       # 1. Base: grupo de recursos, registro, logs y entorno (sin apps: aún no hay imágenes).
       - name: Crear la base
         id: base
+        env:
+          KEY_VAULT_READERS: ${{ vars.KEY_VAULT_READERS }}
         run: |
           az group create -n "$RESOURCE_GROUP" -l "$LOCATION" -o none
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep \
-            -p deployApps=false -o none
+            -p deployApps=false keyVaultReaders="$KEY_VAULT_READERS" -o none
           out=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs -o json)
           echo "acr=$(echo "$out" | jq -r .acrName.value)" >> "$GITHUB_OUTPUT"
           echo "server=$(echo "$out" | jq -r .acrLoginServer.value)" >> "$GITHUB_OUTPUT"
@@ -52,10 +54,9 @@ jobs:
           az acr login -n "${{ steps.base.outputs.acr }}"
           server="${{ steps.base.outputs.server }}"
           docker build -t "$server/rexi-api:$TAG" rexi-backend
-          # El navegador llama a /api/v1 en el mismo sitio; Next lo reenvía a la API interna.
+          # El navegador llama a /api/v1 en el mismo sitio; Next lo reenvía a API_INTERNAL_URL (variable del Bicep).
           docker build -t "$server/rexi-web:$TAG" \
             --build-arg NEXT_PUBLIC_API_URL=/api/v1 \
-            --build-arg API_INTERNAL_URL="${{ steps.base.outputs.api_url }}" \
             rexi-frontend
           docker push "$server/rexi-api:$TAG"
           docker push "$server/rexi-web:$TAG"
@@ -70,13 +71,15 @@ jobs:
           SEED_ADMIN_EMAIL: ${{ vars.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
           ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+          KEY_VAULT_READERS: ${{ vars.KEY_VAULT_READERS }}
+          WEB_API_URL: ${{ vars.WEB_API_URL }}
         run: |
           az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep -o none \
             -p deployApps=true apiImage="rexi-api:$TAG" webImage="rexi-web:$TAG" \
                dbConnectionString="$DB_CONNECTION" jwtSecret="$JWT_SECRET" \
                supabaseUrl="$SUPABASE_URL" supabaseServiceKey="$SUPABASE_SERVICE_KEY" \
                seedAdminEmail="$SEED_ADMIN_EMAIL" seedAdminPassword="$SEED_ADMIN_PASSWORD" \
-               alertEmail="$ALERT_EMAIL"
+               alertEmail="$ALERT_EMAIL" keyVaultReaders="$KEY_VAULT_READERS" webApiUrl="$WEB_API_URL"
           url=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs.webUrl.value -o tsv)
           echo "WEB_URL=$url" >> "$GITHUB_ENV"
 

@@ -51,6 +51,5 @@ jobs:
       - run: npx next build
         env:
           NEXT_PUBLIC_API_URL: /api/v1
-          API_INTERNAL_URL: http://rexi-api
       - run: npx tsc --noEmit
       - run: npx eslint .
