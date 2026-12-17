@@ -37,6 +37,12 @@ Desde la raíz del repo: `cp .env.example .env`, completa los valores y `docker 
 - Con `APPLICATIONINSIGHTS_CONNECTION_STRING` la API envía a Application Insights (`rexi-prod-ai`), vía OpenTelemetry: peticiones, consultas a PostgreSQL dentro de cada petición, llamadas HTTP salientes, excepciones y logs. Sin esa variable (local y pruebas) no se activa.
 - No se registran la sonda `/health` ni las consultas sin petición (sondeo de Hangfire, trabajadores, migraciones): ver `TelemetryNoiseFilter`.
 
+## Secretos en Azure
+- GitHub Secrets (environment `production`) → `deploy.yml` → Bicep los escribe en Key Vault (`rexiprodkv…`) → Container Apps los lee por referencia con la identidad `rexi-prod-id` (rol *Key Vault Secrets User*) y los entrega como variables de entorno.
+- Secretos: `db-connection`, `jwt-secret`, `supabase-key`, `appinsights` y, si se definió, `seed-admin-password`.
+- Un valor vacío no se escribe: no borra el que ya está en el vault. Al cambiar un secreto, la API lo toma en unos 30 minutos o al reiniciar la revisión.
+- El vault usa RBAC: un Contributor del grupo de recursos no puede leer los valores.
+
 ## Pruebas
 ```bash
 dotnet test
