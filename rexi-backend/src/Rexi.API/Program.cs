@@ -1,9 +1,13 @@
 using System.Threading.RateLimiting;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
+using OpenTelemetry.Instrumentation.AspNetCore;
+using OpenTelemetry.Trace;
 using Rexi.API.Infrastructure;
 using Rexi.Application;
 using Rexi.Application.Common.Interfaces;
@@ -15,8 +19,20 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Log
-builder.Host.UseSerilog((context, log) => log.ReadFrom.Configuration(context.Configuration).WriteTo.Console());
+// 1. Log: Serilog a la consola y, con writeToProviders, también a los proveedores de .NET (Application Insights).
+builder.Host.UseSerilog((context, log) => log.ReadFrom.Configuration(context.Configuration).WriteTo.Console(), writeToProviders: true);
+
+// 1b. Telemetría: peticiones, dependencias (PostgreSQL, HTTP), excepciones y logs en Application Insights.
+// Solo con APPLICATIONINSIGHTS_CONNECTION_STRING (Azure); en local y en las pruebas no se activa.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+{
+    builder.Services.AddOpenTelemetry()
+        .UseAzureMonitor()
+        .WithTracing(t => t.AddNpgsql().AddProcessor(new TelemetryNoiseFilter()));
+    // La sonda /health corre cada pocos segundos: no se registra como petición.
+    builder.Services.Configure<AspNetCoreTraceInstrumentationOptions>(o =>
+        o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health"));
+}
 
 // 2–6. Casos de uso (MediatR, FluentValidation) y persistencia (EF Core, Identity, servicios)
 builder.Services.AddApplication();
