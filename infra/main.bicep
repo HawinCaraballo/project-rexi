@@ -62,6 +62,18 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
+// Telemetría de la API (OpenTelemetry → Application Insights), guardada en el mismo workspace de logs.
+resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
+  name: '${prefix}-${environmentName}-ai'
+  location: location
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logs.id
+    IngestionMode: 'LogAnalytics'
+  }
+}
+
 resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
   name: acrName
   location: location
@@ -127,6 +139,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
         { name: 'db-connection', value: dbConnectionString }
         { name: 'jwt-secret', value: jwtSecret }
         { name: 'supabase-key', value: supabaseServiceKey }
+        { name: 'appinsights', value: appInsights.properties.ConnectionString }
       ], seedAdmin ? [
         { name: 'seed-admin-password', value: seedAdminPassword }
       ] : [])
@@ -152,6 +165,9 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             // IP real del cliente para el límite de intentos (Container Apps → Next.js → API).
             { name: 'ForwardedHeaders__Enabled', value: 'true' }
             { name: 'ForwardedHeaders__ForwardLimit', value: '2' }
+            // Telemetría: sin esta variable la API no envía nada a Application Insights.
+            { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights' }
+            { name: 'OTEL_SERVICE_NAME', value: apiName }
           ], seedAdmin ? [
             // SuperAdmin inicial (opcional): se crea al arrancar si el correo aún no existe.
             { name: 'Seed__AdminEmail', value: seedAdminEmail }

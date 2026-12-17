@@ -32,6 +32,11 @@ dotnet run --project src/Rexi.API --launch-profile http
 ## Con Docker
 Desde la raíz del repo: `cp .env.example .env`, completa los valores y `docker compose up --build`.
 
+## Logs y telemetría
+- Serilog escribe a la consola (en Azure, Container Apps la guarda en el workspace `rexi-prod-logs`).
+- Con `APPLICATIONINSIGHTS_CONNECTION_STRING` la API envía a Application Insights (`rexi-prod-ai`), vía OpenTelemetry: peticiones, consultas a PostgreSQL dentro de cada petición, llamadas HTTP salientes, excepciones y logs. Sin esa variable (local y pruebas) no se activa.
+- No se registran la sonda `/health` ni las consultas sin petición (sondeo de Hangfire, trabajadores, migraciones): ver `TelemetryNoiseFilter`.
+
 ## Pruebas
 ```bash
 dotnet test
