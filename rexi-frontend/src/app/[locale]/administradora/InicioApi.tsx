@@ -1,110 +1,117 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarBlank, Car, CheckCircle, Receipt } from "@phosphor-icons/react";
-import { Link } from "@/i18n/navigation";
+import { CalendarBlank, Car, ChatCircleText, Clock, Package, Receipt } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/DataTable";
 import { conMayuscula } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
-import { AvisoEstructura } from "@/modules/residential/components/AvisoEstructura";
 import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
 import { receiptService } from "@/modules/finance/services/feeService";
 import { complexVehicleService } from "@/modules/security/services/vehicleService";
 import { useAuthStore } from "@/store/authStore";
-import { usePendingBookings } from "@/modules/bookings/hooks/useBookings";
+import { useBookingCalendar, usePendingBookings } from "@/modules/bookings/hooks/useBookings";
+import { useDashboard } from "@/modules/reports/hooks/useReports";
+import { PanelInicio, type DatosPanel } from "../direccion/[v]/administradora/Panel";
+import { textoHora } from "../residente/reservas/datos";
 import { DIAS_ALERTA } from "./cuotas/comprobantes/datos";
 import { primerNombre } from "./residentes/datos";
 
+/** Igual que el recordatorio de encomiendas (CU-1.07.07) y el *Supuesto* del prototipo. */
+const DIAS_ENCOMIENDA = 3;
+
+const BOGOTA = { timeZone: "America/Bogota" } as const;
+
 /** Saludo según la hora de Bogotá. */
 function saludo(): string {
-  const h = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/Bogota" }));
+  const h = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, ...BOGOTA }));
   return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
 }
 
+/** El mes siguiente a uno AAAA-MM. */
+function mesSiguiente(mes: string): string {
+  const [a, m] = mes.split("-").map(Number);
+  return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, "0")}`;
+}
+
 /**
- * Inicio de la administradora contra la API: «Por atender» con los comprobantes por validar, los vehículos y las reservas por aprobar.
- * Dato pendiente: recaudo, cartera, PQRS, visitas y encomiendas aún no tienen endpoint de resumen.
+ * Inicio de la administradora contra la API: el mismo panel del prototipo con las cifras del conjunto activo.
+ * Dato pendiente: «De turno» espera los turnos de portería (CU-1.09.07 en adelante), así que no se muestra.
  */
 export function InicioAdminApi() {
   const listo = useRequireSession();
   const { id: complexId } = useActiveComplexId();
   const nombre = useAuthStore((s) => s.user?.fullName ?? "");
   const activo = listo && Boolean(complexId);
+  const id = activo ? complexId : null;
+  const hoyIso = new Date().toLocaleDateString("en-CA", BOGOTA);
+  const mes = hoyIso.slice(0, 7);
+
+  const panel = useDashboard(id);
   const comprobantes = useQuery({ queryKey: ["receipts", complexId], queryFn: () => receiptService.list(complexId!), enabled: activo });
-  const reservas = usePendingBookings(activo ? complexId : null);
   const vehiculos = useQuery({ queryKey: ["vehicles", complexId, "summary"], queryFn: () => complexVehicleService.summary(complexId!), enabled: activo });
+  const porAprobar = usePendingBookings(id);
+  const esteMes = useBookingCalendar(id, mes, null);
+  const siguiente = useBookingCalendar(id, mesSiguiente(mes), null);
+  const consultas = [panel, comprobantes, vehiculos, porAprobar, esteMes, siguiente];
 
-  const hoy = conMayuscula(new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" }));
-  const cargando = comprobantes.isPending || vehiculos.isPending || reservas.isPending;
-  const error = comprobantes.isError || vehiculos.isError || reservas.isError;
-  const atrasados = (comprobantes.data ?? []).filter((c) => c.daysWaiting > DIAS_ALERTA).length;
-  const pendientes = [
-    { label: "Comprobantes por validar", n: comprobantes.data?.length ?? 0, href: "/administradora/cuotas/comprobantes", icon: Receipt, alerta: atrasados ? `${atrasados} con más de ${DIAS_ALERTA} días` : undefined },
-    { label: "Vehículos por aprobar", n: vehiculos.data?.pending ?? 0, href: "/administradora/vehiculos", icon: Car, alerta: undefined },
-    { label: "Reservas por aprobar", n: reservas.data?.length ?? 0, href: "/administradora/reservas", icon: CalendarBlank, alerta: undefined },
-  ].filter((p) => p.n > 0);
+  const hoy = conMayuscula(new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", ...BOGOTA }));
+  const encabezado = (
+    <div className="flex flex-col gap-1">
+      <p className="type-body-sm text-text-secondary">{hoy}</p>
+      <h1 className="type-title-1">
+        {saludo()}
+        {nombre ? `, ${primerNombre(nombre)}` : ""}
+      </h1>
+    </div>
+  );
 
-  return (
-    <>
-      <div className="flex flex-col gap-1">
-        <p className="type-body-sm text-text-secondary">{hoy}</p>
-        <h1 className="type-title-1">
-          {saludo()}
-          {nombre ? `, ${primerNombre(nombre)}` : ""}
-        </h1>
-      </div>
-
-      <AvisoEstructura />
-
-      <section aria-labelledby="t-atender" className="flex flex-col gap-2 rounded-lg bg-surface p-card shadow-card desktop:max-w-reading">
-        <h2 id="t-atender" className="pb-2 type-title-3">
-          Por atender
-        </h2>
-        {error ? (
+  if (consultas.some((q) => q.isError))
+    return (
+      <PanelInicio
+        variante="b"
+        real
+        saludo={encabezado}
+        error={
           <Banner
             tone="error"
             action={
-              <Button size="sm" variant="secondary" onClick={() => void Promise.all([comprobantes.refetch(), vehiculos.refetch(), reservas.refetch()])}>
+              <Button size="sm" variant="secondary" onClick={() => void Promise.all(consultas.filter((q) => q.isError).map((q) => q.refetch()))}>
                 Reintentar
               </Button>
             }
           >
-            No se pudo cargar lo pendiente. Revisa la conexión e intenta de nuevo.
+            No se pudo cargar el panel. Revisa la conexión e intenta de nuevo.
           </Banner>
-        ) : cargando && activo ? (
-          <div aria-busy="true" className="flex flex-col gap-3">
-            <span className="sr-only">Cargando</span>
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : pendientes.length === 0 ? (
-          <p className="flex min-h-14 items-center gap-3 type-body text-text-secondary">
-            <CheckCircle size={24} aria-hidden className="shrink-0 text-secondary" />
-            Nada por atender
-          </p>
-        ) : (
-          <ul className="flex flex-col">
-            {pendientes.map((p) => {
-              const Icono = p.icon;
-              return (
-                <li key={p.label} className="border-b-2 border-divider last:border-0">
-                  <Link href={p.href} className="group -mx-2 flex min-h-14 items-center gap-3 rounded-md px-2 hover:bg-surface-hover active:bg-primary-tint">
-                    <Icono size={20} aria-hidden className="shrink-0 text-text-secondary" />
-                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 type-body">
-                      {p.label}
-                      {p.alerta && <span className="type-body-sm font-medium text-danger">{p.alerta}</span>}
-                    </span>
-                    <span className="type-label tabular-nums">{p.n}</span>
-                    <ArrowRight size={16} aria-hidden className="text-text-tertiary group-hover:text-text" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-    </>
-  );
+        }
+      />
+    );
+
+  const p = panel.data;
+  if (!p || consultas.some((q) => q.isPending)) return <PanelInicio variante="b" real estado="cargando" saludo={encabezado} />;
+
+  const atrasados = (comprobantes.data ?? []).filter((c) => c.daysWaiting > DIAS_ALERTA).length;
+  const datos: DatosPanel = {
+    mes: p.month,
+    porMes: p.collection?.map((m) => ({ mes: m.month, facturado: m.billed, recaudado: m.collected })) ?? null,
+    mora: p.portfolio ? { saldoMora: p.portfolio.arrearsBalance, una: p.portfolio.oneOverdue, dosOMas: p.portfolio.twoOrMore } : null,
+    todos: [
+      { label: "Comprobantes por validar", n: comprobantes.data?.length ?? 0, href: "/administradora/cuotas/comprobantes", icon: Receipt, alerta: atrasados ? `${atrasados} con más de ${DIAS_ALERTA} días` : undefined },
+      { label: "PQRS sin respuesta", n: p.pqrsUnanswered, href: "/administradora/pqrs", icon: ChatCircleText, alerta: p.pqrsOverdue ? `${p.pqrsOverdue} vencida${p.pqrsOverdue === 1 ? "" : "s"}` : undefined },
+      { label: "Vehículos por aprobar", n: vehiculos.data?.pending ?? 0, href: "/administradora/vehiculos", icon: Car },
+      { label: "Reservas por aprobar", n: porAprobar.data?.length ?? 0, href: "/administradora/reservas", icon: CalendarBlank },
+      // Como en el prototipo: estas dos solo informan, las resuelve portería.
+      { label: "Visitas sin salida", n: p.visitsOverdue, icon: Clock, alerta: "Horario vencido" },
+      { label: "Encomiendas sin recoger", n: p.parcelsUncollected, icon: Package, alerta: `Más de ${DIAS_ENCOMIENDA} días` },
+    ],
+    adentro: p.visitorsInside,
+    encomiendas: p.parcelsPending,
+    deTurno: null,
+    proximas: [...(esteMes.data ?? []), ...(siguiente.data ?? [])]
+      .filter((r) => r.date >= hoyIso && (r.status === "confirmed" || r.status === "pending"))
+      .toSorted((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)
+      .slice(0, 4)
+      .map((r) => ({ id: r.id, dia: r.date, zona: r.zone, bloque: `${textoHora(r.hour)} a ${textoHora(r.endHour)}`, unidad: r.unit, porAprobar: r.status === "pending" })),
+  };
+  return <PanelInicio variante="b" real datos={datos} saludo={encabezado} />;
 }

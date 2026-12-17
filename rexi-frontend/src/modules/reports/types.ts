@@ -28,3 +28,20 @@ export type AssemblyReport = {
 /** Claves de las notas por sección, en el orden del PDF. */
 export type SeccionInforme =
   "recaudo" | "cartera" | "pqrs" | "zonas" | "accesos";
+
+/**
+ * Panel de inicio de la administradora. `collection` trae el mes actual y los dos anteriores, del más antiguo al actual;
+ * con `portfolio`, llega en null mientras el conjunto no tenga cuotas enviadas.
+ */
+export type Dashboard = {
+  /** Mes actual (AAAA-MM). */
+  month: string;
+  collection: { month: string; billed: number; collected: number }[] | null;
+  portfolio: NonNullable<AssemblyReport["portfolio"]> | null;
+  pqrsUnanswered: number;
+  pqrsOverdue: number;
+  visitorsInside: number;
+  visitsOverdue: number;
+  parcelsPending: number;
+  parcelsUncollected: number;
+};

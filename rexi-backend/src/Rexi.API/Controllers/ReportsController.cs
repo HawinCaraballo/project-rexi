@@ -30,3 +30,17 @@ public sealed class ReportsController(ISender mediator) : ControllerBase
 }
 
 public sealed record AssemblyPdfRequest(string? From, string? To, Dictionary<string, string>? Notes);
+
+/// <summary>Panel de inicio de la administradora: recaudo, cartera, PQRS, portería y encomiendas (cifras agregadas).</summary>
+[ApiController]
+[Route("api/v1/complexes/{complexId:guid}/dashboard")]
+[Authorize(Policy = Policies.ManageComplex)]
+public sealed class DashboardController(ISender mediator) : ControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<DashboardDto>> Get(Guid complexId, CancellationToken ct)
+    {
+        var result = await mediator.Send(new GetDashboardQuery(complexId), ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+}

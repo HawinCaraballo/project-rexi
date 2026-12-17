@@ -103,6 +103,29 @@ internal static class AssemblyReportBuilder
         [PqrsCategory.Other] = "Otro",
     };
 
+    /// <summary>Recaudo: lo facturado en cuotas enviadas del periodo y lo aplicado en pagos con fecha del periodo.</summary>
+    public static CollectionDto Collection(IReadOnlyList<Fee> fees, IReadOnlyList<Payment> payments, string from, string to) => new(
+        fees.Where(f => ReportPeriod.In(f.Period, from, to)).Sum(f => f.Total),
+        payments.Where(p => p.Status == PaymentStatus.Applied && ReportPeriod.In(ReportPeriod.Month(p.PaidOn), from, to)).Sum(p => p.Amount));
+
+    /// <summary>Cartera al corte de hoy (no depende del periodo), con la misma cuenta del estado de cuenta. Sin cuotas, <c>null</c>.</summary>
+    public static async Task<PortfolioDto?> PortfolioAsync(
+        IResidentialRepository repo, Guid complexId, IReadOnlyList<Fee> fees, IReadOnlyList<Payment> payments, DateOnly today, CancellationToken ct)
+    {
+        if (fees.Count == 0) return null;
+        var units = (await repo.GetUnitEntitiesAsync(complexId, ct)).Where(u => u.IsActive).ToList();
+        var feesBy = fees.ToLookup(f => f.UnitId);
+        var paysBy = payments.ToLookup(p => p.UnitId);
+        var accounts = units
+            .Select(u => AccountBuilder.Build(u.Id, "", u.Number, ResidentRelation.Owner, feesBy[u.Id].ToList(), paysBy[u.Id].ToList(), today))
+            .ToList();
+        return new PortfolioDto(
+            units.Count,
+            accounts.Count(a => a.OverdueCount == 1),
+            accounts.Count(a => a.OverdueCount >= 2),
+            accounts.Where(a => a.OverdueCount > 0).Sum(a => a.BalanceDue));
+    }
+
     public static async Task<AssemblyReportDto> BuildAsync(
         IResidentialRepository repo, IAssemblyReportSource source, Guid complexId, string from, string to, DateTimeOffset now, CancellationToken ct)
     {
@@ -116,27 +139,9 @@ internal static class AssemblyReportBuilder
         var parcels = await source.ParcelsAsync(complexId, ct);
         bool In(string month) => ReportPeriod.In(month, from, to);
 
-        // Recaudo: lo facturado en cuotas enviadas del periodo y lo aplicado en pagos con fecha del periodo.
-        var billed = fees.Where(f => In(f.Period)).Sum(f => f.Total);
-        var collected = payments.Where(p => p.Status == PaymentStatus.Applied && In(ReportPeriod.Month(p.PaidOn))).Sum(p => p.Amount);
-        var collection = billed > 0 ? new CollectionDto(billed, collected) : null;
-
-        // Cartera al corte de hoy (no depende del periodo), con la misma cuenta del estado de cuenta.
-        PortfolioDto? portfolio = null;
-        if (fees.Count > 0)
-        {
-            var units = (await repo.GetUnitEntitiesAsync(complexId, ct)).Where(u => u.IsActive).ToList();
-            var feesBy = fees.ToLookup(f => f.UnitId);
-            var paysBy = payments.ToLookup(p => p.UnitId);
-            var accounts = units
-                .Select(u => AccountBuilder.Build(u.Id, "", u.Number, ResidentRelation.Owner, feesBy[u.Id].ToList(), paysBy[u.Id].ToList(), today))
-                .ToList();
-            portfolio = new PortfolioDto(
-                units.Count,
-                accounts.Count(a => a.OverdueCount == 1),
-                accounts.Count(a => a.OverdueCount >= 2),
-                accounts.Where(a => a.OverdueCount > 0).Sum(a => a.BalanceDue));
-        }
+        var recaudo = Collection(fees, payments, from, to);
+        var collection = recaudo.Billed > 0 ? recaudo : null;
+        var portfolio = await PortfolioAsync(repo, complexId, fees, payments, today, ct);
 
         // PQRS radicadas en el periodo. El tiempo de respuesta cuenta hasta la última respuesta de las ya resueltas.
         var filed = pqrs.Where(p => In(ReportPeriod.Month(p.CreatedAt))).ToList();
