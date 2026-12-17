@@ -37,6 +37,17 @@ Desde la raíz del repo: `cp .env.example .env`, completa los valores y `docker 
 - Con `APPLICATIONINSIGHTS_CONNECTION_STRING` la API envía a Application Insights (`rexi-prod-ai`), vía OpenTelemetry: peticiones, consultas a PostgreSQL dentro de cada petición, llamadas HTTP salientes, excepciones y logs. Sin esa variable (local y pruebas) no se activa.
 - No se registran la sonda `/health` ni las consultas sin petición (sondeo de Hangfire, trabajadores, migraciones): ver `TelemetryNoiseFilter`.
 
+## Alertas en Azure
+| Alerta | Condición | Severidad |
+|---|---|---|
+| `rexi-prod-api-reinicios` | la API se reinicia | 1 |
+| `rexi-prod-api-5xx` | más de 5 respuestas 5xx de la API en 5 min | 1 |
+| `rexi-prod-web-reinicios` | el frontend se reinicia | 2 |
+| `rexi-prod-web-5xx` | más de 5 respuestas 5xx del sitio en 5 min | 2 |
+| `rexi-prod-api-excepciones` | más de 10 excepciones en la API en 15 min (Application Insights) | 2 |
+
+Avisan por correo a la variable `ALERT_EMAIL` del environment `production` (grupo `rexi-prod-alertas`). Sin ella se ven en *Azure Monitor → Alertas*, pero no envían nada.
+
 ## Secretos en Azure
 - GitHub Secrets (environment `production`) → `deploy.yml` → Bicep los escribe en Key Vault (`rexiprodkv…`) → Container Apps los lee por referencia con la identidad `rexi-prod-id` (rol *Key Vault Secrets User*) y los entrega como variables de entorno.
 - Secretos: `db-connection`, `jwt-secret`, `supabase-key`, `appinsights` y, si se definió, `seed-admin-password`.

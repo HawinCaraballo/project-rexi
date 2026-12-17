@@ -48,6 +48,9 @@ param seedAdminEmail string = ''
 @description('Contraseña del SuperAdmin inicial. Solo se usa si el correo aún no existe.')
 param seedAdminPassword string = ''
 
+@description('Correo que recibe las alertas. Vacío: las alertas se ven en Azure Monitor, pero no avisan.')
+param alertEmail string = ''
+
 var seedAdmin = !empty(seedAdminEmail) && !empty(seedAdminPassword)
 var apiName = '${prefix}-api'
 var webName = '${prefix}-web'
@@ -309,6 +312,96 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
     }
   }
   dependsOn: [acrPull]
+}
+
+// Alertas: reinicios y errores 5xx de cada app, y excepciones de la API. Avisan por correo si hay alertEmail.
+var alertGroupName = '${prefix}-${environmentName}-alertas'
+
+resource alertGroup 'Microsoft.Insights/actionGroups@2023-01-01' = if (!empty(alertEmail)) {
+  name: alertGroupName
+  location: 'global'
+  properties: {
+    groupShortName: 'rexialertas'
+    enabled: true
+    emailReceivers: [
+      { name: 'correo', emailAddress: alertEmail, useCommonAlertSchema: true }
+    ]
+  }
+}
+
+var alertActions = empty(alertEmail) ? [] : [
+  { actionGroupId: resourceId('Microsoft.Insights/actionGroups', alertGroupName) }
+]
+
+var appsNs = 'Microsoft.App/containerApps'
+var errores5xx = [{ name: 'statusCodeCategory', operator: 'Include', values: ['5xx'] }]
+var appAlerts = [
+  { key: 'api-reinicios', app: apiName, metric: 'RestartCount', agg: 'Maximum', threshold: 0, dims: [], sev: 1, desc: 'La API se reinició (fallo al arrancar, memoria o sonda de salud).' }
+  { key: 'web-reinicios', app: webName, metric: 'RestartCount', agg: 'Maximum', threshold: 0, dims: [], sev: 2, desc: 'El frontend se reinició.' }
+  { key: 'api-5xx', app: apiName, metric: 'Requests', agg: 'Total', threshold: 5, dims: errores5xx, sev: 1, desc: 'La API respondió más de 5 errores 5xx en 5 minutos.' }
+  { key: 'web-5xx', app: webName, metric: 'Requests', agg: 'Total', threshold: 5, dims: errores5xx, sev: 2, desc: 'El sitio respondió más de 5 errores 5xx en 5 minutos.' }
+]
+
+resource appAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = [for a in appAlerts: if (deployApps) {
+  name: '${prefix}-${environmentName}-${a.key}'
+  location: 'global'
+  properties: {
+    description: a.desc
+    severity: a.sev
+    enabled: true
+    scopes: [resourceId(appsNs, a.app)]
+    evaluationFrequency: 'PT1M'
+    windowSize: 'PT5M'
+    autoMitigate: true
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          criterionType: 'StaticThresholdCriterion'
+          name: 'condicion'
+          metricNamespace: appsNs
+          metricName: a.metric
+          timeAggregation: a.agg
+          operator: 'GreaterThan'
+          threshold: a.threshold
+          dimensions: a.dims
+        }
+      ]
+    }
+    actions: alertActions
+  }
+  dependsOn: [api, web, alertGroup]
+}]
+
+// Excepciones no controladas en la API (Application Insights).
+resource apiExceptionsAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
+  name: '${prefix}-${environmentName}-api-excepciones'
+  location: 'global'
+  properties: {
+    description: 'La API registró más de 10 excepciones en 15 minutos.'
+    severity: 2
+    enabled: true
+    scopes: [appInsights.id]
+    evaluationFrequency: 'PT5M'
+    windowSize: 'PT15M'
+    autoMitigate: true
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          criterionType: 'StaticThresholdCriterion'
+          name: 'condicion'
+          metricNamespace: 'microsoft.insights/components'
+          metricName: 'exceptions/count'
+          timeAggregation: 'Count'
+          operator: 'GreaterThan'
+          threshold: 10
+        }
+      ]
+    }
+    actions: alertActions
+  }
+  dependsOn: [alertGroup]
 }
 
 output acrName string = acr.name
