@@ -1,4 +1,5 @@
-// Rexi en Azure: Container Apps (frontend público + API interna), registro de imágenes y logs.
+// Rexi en Azure: Container Apps (frontend público + API interna), registro de imágenes, logs,
+// Application Insights y Key Vault con los secretos de la API.
 // La base de datos es Supabase (fuera de Azure): llega por la cadena de conexión.
 // Se despliega en dos pasadas (ver .github/workflows/deploy.yml):
 //   1. deployApps=false  → registro, logs, identidad y entorno (las imágenes aún no existen)
@@ -52,6 +53,8 @@ var apiName = '${prefix}-api'
 var webName = '${prefix}-web'
 var acrName = toLower('${prefix}${environmentName}${uniqueString(resourceGroup().id)}')
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
+var kvSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
+var kvName = take('${prefix}${environmentName}kv${uniqueString(resourceGroup().id)}', 24)
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: '${prefix}-${environmentName}-logs'
@@ -97,6 +100,63 @@ resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+// Secretos de la API. Con RBAC: solo la identidad de las apps los lee (Key Vault Secrets User);
+// quien despliega los escribe por ARM, pero un Contributor no puede leer su valor.
+resource kv 'Microsoft.KeyVault/vaults@2023-07-01' = {
+  name: kvName
+  location: location
+  properties: {
+    tenantId: subscription().tenantId
+    sku: { family: 'A', name: 'standard' }
+    enableRbacAuthorization: true
+    softDeleteRetentionInDays: 90
+  }
+}
+
+// En la primera pasada (sin apps) para que el permiso ya se haya propagado cuando se crea la API.
+resource kvSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: kv
+  name: guid(kv.id, identity.id, kvSecretsUserRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', kvSecretsUserRoleId)
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// Solo se escriben si llega un valor: una pasada sin secretos (la base) no borra los que ya existen.
+resource kvDb 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(dbConnectionString)) {
+  parent: kv
+  name: 'db-connection'
+  properties: { value: dbConnectionString }
+}
+
+resource kvJwt 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(jwtSecret)) {
+  parent: kv
+  name: 'jwt-secret'
+  properties: { value: jwtSecret }
+}
+
+resource kvSupabase 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(supabaseServiceKey)) {
+  parent: kv
+  name: 'supabase-key'
+  properties: { value: supabaseServiceKey }
+}
+
+resource kvSeedAdmin 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (seedAdmin) {
+  parent: kv
+  name: 'seed-admin-password'
+  properties: { value: seedAdminPassword }
+}
+
+resource kvAppInsights 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: kv
+  name: 'appinsights'
+  properties: { value: appInsights.properties.ConnectionString }
+}
+
+var kvSecretUrl = '${kv.properties.vaultUri}secrets/'
+
 resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: '${prefix}-${environmentName}-env'
   location: location
@@ -135,13 +195,14 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
       registries: [
         { server: acr.properties.loginServer, identity: identity.id }
       ]
+      // Referencias a Key Vault (sin versión: Container Apps toma el valor nuevo en unos 30 minutos o al reiniciar).
       secrets: concat([
-        { name: 'db-connection', value: dbConnectionString }
-        { name: 'jwt-secret', value: jwtSecret }
-        { name: 'supabase-key', value: supabaseServiceKey }
-        { name: 'appinsights', value: appInsights.properties.ConnectionString }
+        { name: 'db-connection', keyVaultUrl: '${kvSecretUrl}db-connection', identity: identity.id }
+        { name: 'jwt-secret', keyVaultUrl: '${kvSecretUrl}jwt-secret', identity: identity.id }
+        { name: 'supabase-key', keyVaultUrl: '${kvSecretUrl}supabase-key', identity: identity.id }
+        { name: 'appinsights', keyVaultUrl: '${kvSecretUrl}appinsights', identity: identity.id }
       ], seedAdmin ? [
-        { name: 'seed-admin-password', value: seedAdminPassword }
+        { name: 'seed-admin-password', keyVaultUrl: '${kvSecretUrl}seed-admin-password', identity: identity.id }
       ] : [])
     }
     template: {
@@ -192,7 +253,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
       scale: { minReplicas: 1, maxReplicas: 1 }
     }
   }
-  dependsOn: [acrPull]
+  dependsOn: [acrPull, kvSecretsUser, kvDb, kvJwt, kvSupabase, kvSeedAdmin, kvAppInsights]
 }
 
 // Frontend: la única puerta pública. Reenvía /api/v1 a la API interna (rewrite de Next.js).
@@ -254,3 +315,4 @@ output acrName string = acr.name
 output acrLoginServer string = acr.properties.loginServer
 output apiInternalUrl string = 'http://${apiName}'
 output webUrl string = webUrl
+output keyVaultName string = kv.name
