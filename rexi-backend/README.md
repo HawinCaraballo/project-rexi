@@ -53,6 +53,7 @@ Avisan por correo a la variable `ALERT_EMAIL` del environment `production` (grup
 - Secretos: `db-connection`, `jwt-secret`, `supabase-key`, `appinsights` y, si se definió, `seed-admin-password`.
 - Un valor vacío no se escribe: no borra el que ya está en el vault. Al cambiar un secreto, la API lo toma en unos 30 minutos o al reiniciar la revisión.
 - El vault usa RBAC: un Contributor del grupo de recursos no puede leer los valores.
+- Para ver los valores (portal o `az keyvault secret show`), agrega el id de objeto de Entra ID de la persona a la variable `KEY_VAULT_READERS` del environment `production` (varios, separados por coma) y despliega: el Bicep le da *Key Vault Secrets User*.
 
 ## Pruebas
 ```bash
