@@ -1,6 +1,6 @@
 import { apiClient } from "@/services/api";
 import { guardarArchivo } from "@/lib/archivos";
-import type { Account, VoidPaymentResult, RegisterPaymentInput, RegisterPaymentResult, SubmitReceiptInput, UnitAccount, UnitOption, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch } from "../types";
+import type { Account, VoidPaymentResult, RegisterPaymentInput, RegisterPaymentResult, SubmitReceiptInput, UnitAccount, UnitOption, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch, ExtraordinaryFee, ExtraordinaryFeeInput } from "../types";
 
 /** A5 Generar cuotas (CU-1.02.01 a .04). Endpoints de rexi-backend › FeesController. */
 export const feeService = {
@@ -66,4 +66,15 @@ export const unitAccountService = {
   /** CU-1.02.11: paz y salvo de una unidad con saldo 0. */
   clearance: (complexId: string, unitId: string, unit: string) =>
     apiClient.get<Blob>(`/complexes/${complexId}/accounts/${unitId}/clearance`, { responseType: "blob" }).then((r) => guardarArchivo(r.data, `paz-y-salvo-${unit}.pdf`)),
+};
+
+/** A5 Cuotas extraordinarias. Endpoints de rexi-backend › ExtraordinaryFeesController. */
+export const extraordinaryService = {
+  list: (complexId: string) => apiClient.get<ExtraordinaryFee[]>(`/complexes/${complexId}/extraordinary-fees`).then((r) => r.data),
+  create: (complexId: string, body: ExtraordinaryFeeInput) =>
+    apiClient.post<ExtraordinaryFee>(`/complexes/${complexId}/extraordinary-fees`, body).then((r) => r.data),
+  update: (complexId: string, id: string, body: ExtraordinaryFeeInput) =>
+    apiClient.put<ExtraordinaryFee>(`/complexes/${complexId}/extraordinary-fees/${id}`, body).then((r) => r.data),
+  cancel: (complexId: string, id: string, reason?: string) =>
+    apiClient.post<ExtraordinaryFee>(`/complexes/${complexId}/extraordinary-fees/${id}/cancel`, { reason }).then((r) => r.data),
 };

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { accountService, feeService, receiptService, unitAccountService } from "../services/feeService";
-import type { GenerateFeesInput, RegisterPaymentInput } from "../types";
+import { accountService, extraordinaryService, feeService, receiptService, unitAccountService } from "../services/feeService";
+import type { ExtraordinaryFeeInput, GenerateFeesInput, RegisterPaymentInput } from "../types";
 
 export const feeKeys = {
   all: (complexId: string) => ["complexes", complexId, "fees"] as const,
@@ -140,5 +140,34 @@ export function useVoidPayment(complexId: string | null, unitId: string | null) 
   return useMutation({
     mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) => unitAccountService.void(complexId!, unitId!, paymentId, reason),
     onSuccess: (r) => qc.setQueryData(["accounts", complexId, unitId], r.account),
+  });
+}
+
+const extraKeys = { all: (complexId: string) => ["complexes", complexId, "extraordinary-fees"] as const };
+
+export function useExtraordinaryFees(complexId: string | null) {
+  return useQuery({ queryKey: extraKeys.all(complexId ?? ""), queryFn: () => extraordinaryService.list(complexId!), enabled: Boolean(complexId) });
+}
+
+/** Crear, editar y cancelar cambian lo que muestra la vista previa de cuotas: se refrescan las dos listas. */
+function useInvalidateExtraordinary(complexId: string) {
+  const qc = useQueryClient();
+  return () => Promise.all([qc.invalidateQueries({ queryKey: extraKeys.all(complexId) }), qc.invalidateQueries({ queryKey: feeKeys.all(complexId) })]);
+}
+
+export function useSaveExtraordinaryFee(complexId: string) {
+  const invalidate = useInvalidateExtraordinary(complexId);
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string | null; body: ExtraordinaryFeeInput }) =>
+      id ? extraordinaryService.update(complexId, id, body) : extraordinaryService.create(complexId, body),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useCancelExtraordinaryFee(complexId: string) {
+  const invalidate = useInvalidateExtraordinary(complexId);
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) => extraordinaryService.cancel(complexId, id, reason),
+    onSuccess: () => invalidate(),
   });
 }

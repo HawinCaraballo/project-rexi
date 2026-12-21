@@ -44,6 +44,52 @@ public sealed class FinanceRepository(RexiDbContext db) : IFinanceRepository
     public async Task<IReadOnlyList<Fee>> GetSentFeesForUnitAsync(Guid unitId, CancellationToken ct) =>
         await db.Fees.Where(f => f.UnitId == unitId && f.Status == FeeStatus.Sent).OrderByDescending(f => f.Period).ToListAsync(ct);
 
+    public void AddExtraordinaryCharge(ExtraordinaryCharge charge, IEnumerable<ExtraordinaryChargeShare> shares)
+    {
+        db.ExtraordinaryCharges.Add(charge);
+        db.ExtraordinaryChargeShares.AddRange(shares);
+    }
+
+    public void AddExtraordinaryShares(IEnumerable<ExtraordinaryChargeShare> shares) => db.ExtraordinaryChargeShares.AddRange(shares);
+
+    public void RemoveExtraordinaryShares(IEnumerable<ExtraordinaryChargeShare> shares) => db.ExtraordinaryChargeShares.RemoveRange(shares);
+
+    public async Task<IReadOnlyList<ExtraordinaryCharge>> GetExtraordinaryChargesAsync(Guid complexId, CancellationToken ct) =>
+        await db.ExtraordinaryCharges.Where(c => c.ComplexId == complexId)
+            .OrderByDescending(c => c.ChargeDate).ThenByDescending(c => c.CreatedAt).ThenBy(c => c.Id).ToListAsync(ct);
+
+    public Task<ExtraordinaryCharge?> GetExtraordinaryChargeAsync(Guid complexId, Guid id, CancellationToken ct) =>
+        db.ExtraordinaryCharges.FirstOrDefaultAsync(c => c.ComplexId == complexId && c.Id == id, ct);
+
+    public async Task<IReadOnlyList<ExtraordinaryChargeShare>> GetSharesOfChargesAsync(IEnumerable<Guid> chargeIds, CancellationToken ct)
+    {
+        var ids = chargeIds.Distinct().ToList();
+        return await db.ExtraordinaryChargeShares.Where(s => ids.Contains(s.ChargeId)).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<(ExtraordinaryChargeShare Share, string ChargeName)>> GetPendingSharesAsync(Guid complexId, FeePeriod period, CancellationToken ct)
+    {
+        var from = new DateOnly(period.Year, period.Month, 1);
+        var to = from.AddMonths(1);
+        var rows = await db.ExtraordinaryChargeShares
+            .Join(db.ExtraordinaryCharges, s => s.ChargeId, c => c.Id, (s, c) => new { Share = s, Charge = c })
+            .Where(x => x.Charge.ComplexId == complexId && x.Charge.Status == ExtraordinaryChargeStatus.Active
+                && x.Share.FeeId == null && x.Charge.ChargeDate >= from && x.Charge.ChargeDate < to)
+            .Select(x => new { x.Share, x.Charge.Name })
+            .ToListAsync(ct);
+        return rows.Select(r => (r.Share, r.Name)).ToList();
+    }
+
+    public async Task<IReadOnlyList<(ExtraordinaryChargeShare Share, string ChargeName)>> GetSharesByFeeIdsAsync(IEnumerable<Guid> feeIds, CancellationToken ct)
+    {
+        var ids = feeIds.Distinct().ToList();
+        var rows = await db.ExtraordinaryChargeShares
+            .Join(db.ExtraordinaryCharges, s => s.ChargeId, c => c.Id, (s, c) => new { Share = s, c.Name })
+            .Where(x => x.Share.FeeId != null && ids.Contains(x.Share.FeeId.Value))
+            .ToListAsync(ct);
+        return rows.Select(r => (r.Share, r.Name)).ToList();
+    }
+
     public async Task SaveChangesAsync(CancellationToken ct)
     {
         try

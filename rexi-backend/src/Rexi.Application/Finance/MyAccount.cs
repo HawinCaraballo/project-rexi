@@ -29,7 +29,7 @@ public sealed record RejectedReceiptDto(decimal Amount, string Reason);
 public sealed record AccountFeeDto(
     Guid Id, string Period, DateOnly DueDate,
     decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied,
-    decimal Total, decimal Pending, bool Overdue);
+    decimal Total, decimal Pending, bool Overdue, IReadOnlyList<ExtraordinaryItemDto>? ExtraordinaryItems = null);
 
 /// <summary>
 /// Lo que el residente ve de las reglas de mora en Mi cuenta (CU-1.02.06-03 y -04, CU-1.09.06). Solo las reglas que lo
@@ -115,7 +115,7 @@ public sealed class GetMyAccountHandler(
         var today = DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(Colombia).DateTime);
         var sent = await finance.GetSentFeesForUnitAsync(home.UnitId, ct);
         var payments = await finance.GetAllPaymentsForUnitAsync(home.UnitId, ct);
-        var account = AccountBuilder.Build(home.UnitId, home.TowerName, home.Number, home.Relation, sent, payments, today);
+        var account = await ExtraordinaryItems.AttachAsync(finance, AccountBuilder.Build(home.UnitId, home.TowerName, home.Number, home.Relation, sent, payments, today), ct);
         var arrears = await ArrearsBlocks.ForResidentAsync(rules, home.ComplexId, home.UnitId, account, today, ct);
         return Result.Success(account with { Arrears = arrears });
     }

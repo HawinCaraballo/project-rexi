@@ -37,6 +37,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<StructureImport> StructureImports => Set<StructureImport>();
     public DbSet<Rexi.Domain.Finance.Fee> Fees => Set<Rexi.Domain.Finance.Fee>();
+    public DbSet<Rexi.Domain.Finance.ExtraordinaryCharge> ExtraordinaryCharges => Set<Rexi.Domain.Finance.ExtraordinaryCharge>();
+    public DbSet<Rexi.Domain.Finance.ExtraordinaryChargeShare> ExtraordinaryChargeShares => Set<Rexi.Domain.Finance.ExtraordinaryChargeShare>();
     public DbSet<Rexi.Domain.Parcels.Parcel> Parcels => Set<Rexi.Domain.Parcels.Parcel>();
     public DbSet<Rexi.Domain.Parcels.ParcelDelivery> ParcelDeliveries => Set<Rexi.Domain.Parcels.ParcelDelivery>();
     public DbSet<Rexi.Domain.Parcels.ParcelPickupCode> ParcelPickupCodes => Set<Rexi.Domain.Parcels.ParcelPickupCode>();
@@ -418,6 +420,37 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             // Una cuota vigente por unidad y mes: dos «Generar» a la vez no duplican. Las anuladas quedan en el historial.
             b.HasIndex(f => new { f.UnitId, f.Period }).IsUnique().HasFilter("status <> 'Voided'");
             b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+        });
+
+        builder.Entity<Rexi.Domain.Finance.ExtraordinaryCharge>(b =>
+        {
+            b.ToTable("extraordinary_charges", FinanceSchema);
+            b.HasKey(c => c.Id);
+            b.Ignore(c => c.Period);
+            b.Property(c => c.Name).HasMaxLength(120).IsRequired();
+            b.Property(c => c.Reason).HasMaxLength(500);
+            b.Property(c => c.ActReference).HasMaxLength(120);
+            b.Property(c => c.CancelReason).HasMaxLength(200);
+            b.Property(c => c.Split).HasConversion<string>().HasMaxLength(20);
+            b.Property(c => c.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(c => c.Amount).HasPrecision(14, 0);
+            b.HasOne<Complex>().WithMany().HasForeignKey(c => c.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(c => new { c.ComplexId, c.ChargeDate });
+            // xmin de PostgreSQL: dos ediciones o cancelaciones al mismo tiempo no se pisan (409).
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+        });
+
+        builder.Entity<Rexi.Domain.Finance.ExtraordinaryChargeShare>(b =>
+        {
+            b.ToTable("extraordinary_charge_shares", FinanceSchema);
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Amount).HasPrecision(14, 0);
+            b.HasOne<Rexi.Domain.Finance.ExtraordinaryCharge>().WithMany().HasForeignKey(s => s.ChargeId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<Unit>().WithMany().HasForeignKey(s => s.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Rexi.Domain.Finance.Fee>().WithMany().HasForeignKey(s => s.FeeId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(s => new { s.ChargeId, s.UnitId }).IsUnique();
+            b.HasIndex(s => new { s.UnitId, s.FeeId });
+            b.HasIndex(s => s.FeeId);
         });
 
         builder.Entity<StructureImport>(b =>

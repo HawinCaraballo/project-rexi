@@ -1,0 +1,46 @@
+### Cuotas extraordinarias (openspec/changes/cuota-extraordinaria)
+# Variables: @host, @token (login de la administradora) y @complexId.
+@host = http://localhost:5080
+@token = <token de la administradora>
+@complexId = <id del conjunto>
+
+### Lista
+GET {{host}}/api/v1/complexes/{{complexId}}/extraordinary-fees
+Authorization: Bearer {{token}}
+
+### Crear (por coeficiente: amount es el total; fixedPerUnit: amount es el valor de cada unidad)
+POST {{host}}/api/v1/complexes/{{complexId}}/extraordinary-fees
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Reparación de la fachada",
+  "reason": "Filtraciones en las torres",
+  "actReference": "Acta 5 de 2027",
+  "chargeDate": "2027-03-01",
+  "split": "byCoefficient",
+  "amount": 10000000
+}
+
+### Detalle
+GET {{host}}/api/v1/complexes/{{complexId}}/extraordinary-fees/<id>
+Authorization: Bearer {{token}}
+
+### Editar (solo antes de estar en una cuota)
+PUT {{host}}/api/v1/complexes/{{complexId}}/extraordinary-fees/<id>
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Reparación de la fachada y el techo",
+  "chargeDate": "2027-03-01",
+  "split": "fixedPerUnit",
+  "amount": 300000
+}
+
+### Cancelar (409 si ya está en cuotas enviadas)
+POST {{host}}/api/v1/complexes/{{complexId}}/extraordinary-fees/<id>/cancel
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "reason": "La asamblea lo retiró" }

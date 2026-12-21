@@ -30,7 +30,8 @@
     "search": "Buscar",
     "inside": "En el conjunto",
     "packages": "Encomiendas",
-    "log": "Bitácora"
+    "log": "Bitácora",
+    "extraordinaryFees": "Cuotas extraordinarias"
   },
   "shell": {
     "changeProfile": "cambiar de perfil",
@@ -43,5 +44,66 @@
     "label": "Idioma",
     "es": "Español",
     "en": "English"
+  },
+  "extraordinarias": {
+    "title": "Cuotas extraordinarias",
+    "description": "Cobros que aprueba la asamblea además de la administración. Se suman a la cuota del mes de la fecha de cobro.",
+    "add": "Agregar extraordinaria",
+    "loadError": "No pudimos cargar las cuotas extraordinarias.",
+    "retry": "Reintentar",
+    "emptyTitle": "Aún no hay cuotas extraordinarias",
+    "emptyDescription": "Con «Agregar extraordinaria» defines el cobro, cómo se reparte y el mes en que se cobra.",
+    "cols": {
+      "name": "Nombre",
+      "month": "Mes de cobro",
+      "split": "Reparto",
+      "total": "Total",
+      "status": "Estado"
+    },
+    "split": {
+      "byCoefficient": "Por coeficiente",
+      "fixedPerUnit": "Valor fijo por unidad"
+    },
+    "splitDetail": {
+      "byCoefficient": "{amount} entre todas las unidades",
+      "fixedPerUnit": "{amount} por unidad"
+    },
+    "status": {
+      "active": "Programada",
+      "charged": "Cobrada",
+      "cancelled": "Cancelada"
+    },
+    "edit": "Editar",
+    "cancelAction": "Cancelar cobro",
+    "form": {
+      "createTitle": "Agregar cuota extraordinaria",
+      "editTitle": "Editar cuota extraordinaria",
+      "description": "Se cobra en la cuota del mes de la fecha. Si ese mes ya tiene cuotas, no se puede agregar.",
+      "name": "Nombre",
+      "reason": "Motivo (opcional)",
+      "act": "Acta de la asamblea (opcional)",
+      "date": "Fecha de cobro",
+      "splitLabel": "Cómo se reparte",
+      "amountTotal": "Valor total a repartir",
+      "amountUnit": "Valor por unidad",
+      "previewCoefficient": "Cada unidad paga su parte según su coeficiente. La suma da exactamente {amount}.",
+      "previewFixed": "Cada unidad paga {amount}.",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "requiredName": "Escribe el nombre",
+      "requiredAmount": "Escribe un valor mayor que cero",
+      "requiredDate": "Elige la fecha",
+      "failed": "No pudimos guardar la cuota extraordinaria."
+    },
+    "cancelDialog": {
+      "title": "Cancelar {name}",
+      "description": "Las cuotas en borrador del mes se recalculan sin este cobro. No se puede cancelar si ya está en cuotas enviadas.",
+      "reason": "Motivo (opcional)",
+      "confirm": "Cancelar cobro",
+      "back": "Volver",
+      "failed": "No pudimos cancelar la cuota extraordinaria."
+    },
+    "saved": "Cuota extraordinaria guardada.",
+    "cancelled": "Cuota extraordinaria cancelada."
   }
 }

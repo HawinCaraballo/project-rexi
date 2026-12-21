@@ -236,7 +236,8 @@ export function DetalleCuota({ fila, onClose }: { fila: Fila | null; onClose: ()
         { label: "Administración", valor: c.valorBase },
         { label: "Parqueadero", valor: c.valorParqueadero },
         { label: "Depósito", valor: c.valorDeposito },
-        { label: "Extraordinaria", valor: c.valorExtraordinaria },
+        // Con nombres, una línea por extraordinaria («Extraordinaria: Fachada»); sin ellos, la suma.
+        ...(c.extraordinarias?.length ? c.extraordinarias.map((e) => ({ label: `Extraordinaria: ${e.nombre}`, valor: e.valor })) : [{ label: "Extraordinaria", valor: c.valorExtraordinaria }]),
         { label: "Interés de mora", valor: c.interesMora },
         { label: "Saldo a favor", valor: -c.saldoAFavorAplicado },
       ].filter((x) => x.valor !== 0)

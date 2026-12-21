@@ -1,3 +1,4 @@
+using Rexi.Domain.Finance;
 using Rexi.Domain.Residential;
 using Unit = Rexi.Domain.Residential.Unit;
 
@@ -13,21 +14,22 @@ public sealed record FeeAmounts(decimal Base, decimal Parking, decimal Storage, 
 /// Cálculo de la cuota (E02 › CU-1.02.02; F2 › Reglas del cálculo, PRD §4.3).
 /// Por coeficiente: (coeficiente de la unidad + del parqueadero + del depósito) × presupuesto anual ÷ 12.
 /// Cuota fija: el mismo valor para todas. Se redondea al peso.
-/// Extraordinaria, interés de mora y saldo a favor llegan en sus propios PR (van en 0 por ahora).
+/// La extraordinaria llega ya repartida por unidad (<see cref="ExtraordinaryCharge"/>); interés de mora y saldo a favor
+/// llegan en sus propios PR (van en 0 por ahora).
 /// </summary>
 public static class FeeCalculator
 {
-    public static FeeAmounts For(Complex complex, Unit unit)
+    public static FeeAmounts For(Complex complex, Unit unit, decimal extraordinary = 0)
     {
         if (complex.FeeMethod == FeeMethod.Fixed)
-            return new FeeAmounts(Pesos(complex.FixedMonthlyFee ?? 0), 0, 0, 0, 0, 0);
+            return new FeeAmounts(Pesos(complex.FixedMonthlyFee ?? 0), 0, 0, extraordinary, 0, 0);
 
         var monthly = (complex.AnnualBudget ?? 0) / 12m;
         return new FeeAmounts(
             Pesos((unit.Coefficient ?? 0) / 100m * monthly),
             Pesos(unit.ParkingCoefficient / 100m * monthly),
             Pesos(unit.StorageCoefficient / 100m * monthly),
-            0, 0, 0);
+            extraordinary, 0, 0);
     }
 
     public static decimal Pesos(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);

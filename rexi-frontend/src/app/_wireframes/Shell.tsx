@@ -50,6 +50,7 @@ const navAdministradora: { grupo?: string; items: Item[] }[] = [
     grupo: "groupFinance",
     items: [
       { href: "/administradora/cuotas/generar", label: "fees", icon: CurrencyCircleDollar },
+      { href: "/administradora/cuotas/extraordinarias", label: "extraordinaryFees", icon: CurrencyCircleDollar },
       { href: "/administradora/cuotas/comprobantes", label: "receipts", icon: Receipt },
       { href: "/administradora/cuotas/estado-de-cuenta", label: "accountStatement", icon: Wallet },
     ],

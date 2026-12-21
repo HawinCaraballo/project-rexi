@@ -76,6 +76,7 @@ export interface Fee {
   adjusted: boolean;
   adjustmentReason: string | null;
   status: FeeStatus;
+  extraordinaryItems?: ExtraordinaryItem[];
 }
 
 /** Envío de recibos (CU-1.02.05): «n de total». */
@@ -104,6 +105,8 @@ export interface AccountFee {
   total: number;
   pending: number;
   overdue: boolean;
+  /** Cada extraordinaria que suma a esta cuota, con su nombre. */
+  extraordinaryItems?: ExtraordinaryItem[];
 }
 
 export interface Account {
@@ -227,4 +230,40 @@ export interface RegisterPaymentResult {
   amount: number;
   creditBalance: number;
   account: UnitAccount;
+}
+
+/** Cuotas extraordinarias. Espejo de rexi-backend › Rexi.Application/Finance/ExtraordinaryFees.cs. */
+export interface ExtraordinaryItem {
+  name: string;
+  amount: number;
+}
+
+export type ExtraordinarySplit = "byCoefficient" | "fixedPerUnit";
+export type ExtraordinaryStatus = "active" | "charged" | "cancelled";
+
+export interface ExtraordinaryFee {
+  id: string;
+  name: string;
+  reason: string | null;
+  actReference: string | null;
+  chargeDate: string;
+  period: string;
+  split: ExtraordinarySplit;
+  /** Total a repartir (por coeficiente) o valor de cada unidad (fijo). */
+  amount: number;
+  totalAmount: number;
+  units: number;
+  status: ExtraordinaryStatus;
+  cancelReason: string | null;
+  canEdit: boolean;
+  canCancel: boolean;
+}
+
+export interface ExtraordinaryFeeInput {
+  name: string;
+  reason?: string;
+  actReference?: string;
+  chargeDate: string;
+  split: ExtraordinarySplit;
+  amount: number;
 }

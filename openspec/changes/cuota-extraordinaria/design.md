@@ -17,10 +17,10 @@
 
 ## Decisions
 
-1. **Dos tablas en el esquema `finance`:** `extraordinary_charges` (definición) y `extraordinary_charge_shares` (parte por unidad con `fee_id` nullable). Guardar la parte por unidad al crear evita que un cambio posterior de coeficientes altere lo ya acordado.
+1. **Dos tablas en el esquema `finance`** (estado guardado `Active` o `Cancelled`; «Cobrada» se deduce de que todas las cuotas que la incluyen ya se enviaron, así no hay que tocar el envío de recibos): `extraordinary_charges` (definición) y `extraordinary_charge_shares` (parte por unidad con `fee_id` nullable). Guardar la parte por unidad al crear evita que un cambio posterior de coeficientes altere lo ya acordado.
 2. **Reparto por coeficiente con redondeo al peso:** la diferencia por redondeo se asigna a la unidad de mayor coeficiente para que la suma sea exacta. *Supuesto.*
 3. **El cálculo toma las partes pendientes:** `FeeCalculator` recibe la suma de las partes con fecha de cobro dentro del periodo y sin `fee_id`; al generar la cuota se marcan con su `fee_id`. Anular el borrador las libera (mismo patrón que `agregar-multas`).
-4. **Detalle por nombre:** el detalle de la cuota guarda una lista `extraordinary_items` (nombre y valor) para el recibo y Mi cuenta; no hay columna nueva por nombre.
+4. **Detalle por nombre:** el detalle sale de las partes ya enlazadas a la cuota (`fee_id`) unidas al nombre de su extraordinaria (`extraordinaryItems`); no se guarda una lista aparte ni hay columna nueva por nombre.
 5. **Permisos y API:** controlador `ExtraordinaryFeesController` con `Policies.ManageComplex`; CQRS con MediatR 12 y `Result` → ProblemDetails; DTOs `sealed record`. Sigue las skills de backend de `CLAUDE.md`.
 6. **Concurrencia:** `xmin` en `extraordinary_charges` para que dos ediciones simultáneas no se pisen (409).
 7. **Frontend:** `modules/finance/extraordinarias` con lista, formulario y vista previa del reparto; textos nuevos en `es.json` y `en.json`.
