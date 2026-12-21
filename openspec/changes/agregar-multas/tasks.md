@@ -34,15 +34,15 @@
 
 ## 6. Frontend
 
-- [ ] 6.1 Módulo `modules/fines` (servicios, consultas, tipos) y textos en `es.json` y `en.json` por espacio de nombres. Verificar con `npx next build` y las pruebas del módulo.
-- [ ] 6.2 Portería: formulario «Proponer multa» (unidad, falta, descripción, foto) con los componentes de `src/components/ui/`. Verificar con `npm run check` (layout a 390/768/1280, foco, axe).
-- [ ] 6.3 Administradora: bandeja de multas con filtros y paginación, detalle con historial, aprobar con valor, rechazar y anular con motivo, y bandeja de apelaciones. Verificar con `npm run check` y los estados vacío, carga y error.
-- [ ] 6.4 Residente: «Mis multas», detalle con el plazo y «Apelar», y la línea «Multas» en Mi cuenta. Verificar con `npm run check` y revisión del texto al 200 %.
-- [ ] 6.5 Estados siempre en chip y una sola tarjeta destacada por pantalla, según `specs.md`. Verificar con `npm run check` (tokens y consistencia).
+- [x] 6.1 Módulo `modules/fines` (servicios, consultas, tipos) y textos en `es.json` y `en.json` por espacio de nombres. Verificar con `npx next build` y las pruebas del módulo.
+- [x] 6.2 Portería: formulario «Proponer multa» (unidad, falta, descripción, foto) con los componentes de `src/components/ui/`. Verificar con `npm run check` (layout a 390/768/1280, foco, axe).
+- [x] 6.3 Administradora: bandeja de multas con filtros y paginación, detalle con historial, aprobar con valor, rechazar y anular con motivo, y bandeja de apelaciones. Verificar con `npm run check` y los estados vacío, carga y error.
+- [x] 6.4 Residente: «Mis multas», detalle con el plazo y «Apelar», y la línea «Multas» en Mi cuenta. Verificar con `npm run check` y revisión del texto al 200 %.
+- [x] 6.5 Estados siempre en chip y una sola tarjeta destacada por pantalla, según `specs.md`. Verificar con `npm run check` (tokens y consistencia).
 
 ## 7. Cierre
 
-- [ ] 7.1 Agregar el seed de ejemplo (multas en cada estado, datos inventados) y actualizar `docs/TRASPASO.md` con lo construido y los *Supuesto* y *Dato pendiente*. Verificar que el seed corre en limpio y que `dotnet test` y `npm run check` pasan.
+- [x] 7.1 Agregar el seed de ejemplo (multas en cada estado, datos inventados) y actualizar `docs/TRASPASO.md` con lo construido y los *Supuesto* y *Dato pendiente*. Verificar que el seed corre en limpio y que `dotnet test` y `npm run check` pasan.
 
 ## Workflow follow-up
 

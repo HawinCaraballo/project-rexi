@@ -120,6 +120,9 @@ export interface Cuota {
   valorExtraordinaria: number;
   /** Con qué extraordinarias se armó ese valor (cada una por su nombre). Solo la API lo trae. */
   extraordinarias?: { nombre: string; valor: number }[];
+  /** Multas firmes que entraron a esta cuota, cada una por su falta. Solo la API lo trae. */
+  multas?: { falta: string; valor: number }[];
+  valorMultas?: number;
   /** Interés simple sobre cuotas vencidas, calculado al generar. */
   interesMora: number;
   saldoAFavorAplicado: number;
