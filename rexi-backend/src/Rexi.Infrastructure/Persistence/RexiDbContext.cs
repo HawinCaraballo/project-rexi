@@ -25,6 +25,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string FinesSchema = "fines";
     public const string ExpensesSchema = "expenses";
     public const string SurveysSchema = "surveys";
+    public const string MaintenanceSchema = "maintenance";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -55,6 +56,10 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Surveys.Survey> Surveys => Set<Rexi.Domain.Surveys.Survey>();
     public DbSet<Rexi.Domain.Surveys.SurveyOption> SurveyOptions => Set<Rexi.Domain.Surveys.SurveyOption>();
     public DbSet<Rexi.Domain.Surveys.SurveyVote> SurveyVotes => Set<Rexi.Domain.Surveys.SurveyVote>();
+    public DbSet<Rexi.Domain.Maintenance.Ticket> Tickets => Set<Rexi.Domain.Maintenance.Ticket>();
+    public DbSet<Rexi.Domain.Maintenance.TicketEvent> TicketEvents => Set<Rexi.Domain.Maintenance.TicketEvent>();
+    public DbSet<Rexi.Domain.Maintenance.MaintenanceProvider> MaintenanceProviders => Set<Rexi.Domain.Maintenance.MaintenanceProvider>();
+    public DbSet<Rexi.Domain.Maintenance.PreventiveTask> PreventiveTasks => Set<Rexi.Domain.Maintenance.PreventiveTask>();
     public DbSet<Rexi.Domain.Expenses.ExpenseCategory> ExpenseCategories => Set<Rexi.Domain.Expenses.ExpenseCategory>();
     public DbSet<Rexi.Domain.Expenses.Expense> Expenses => Set<Rexi.Domain.Expenses.Expense>();
     public DbSet<Rexi.Domain.Expenses.ExpenseEvent> ExpenseEvents => Set<Rexi.Domain.Expenses.ExpenseEvent>();
@@ -533,6 +538,57 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasOne<Unit>().WithMany().HasForeignKey(v => v.UnitId).OnDelete(DeleteBehavior.Restrict);
             // Un voto por unidad: cambiarlo actualiza esta fila.
             b.HasIndex(v => new { v.SurveyId, v.UnitId }).IsUnique();
+        });
+        builder.Entity<Rexi.Domain.Maintenance.MaintenanceProvider>(b =>
+        {
+            b.ToTable("providers", MaintenanceSchema);
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(120);
+            b.Property(x => x.Specialty).HasMaxLength(80);
+            b.Property(x => x.Contact).HasMaxLength(120);
+            b.HasOne<Complex>().WithMany().HasForeignKey(x => x.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(x => new { x.ComplexId, x.Active });
+        });
+        builder.Entity<Rexi.Domain.Maintenance.PreventiveTask>(b =>
+        {
+            b.ToTable("preventive_tasks", MaintenanceSchema);
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Area).HasMaxLength(100);
+            b.Property(x => x.Description).HasMaxLength(500);
+            b.Property(x => x.Unit).HasConversion<string>().HasMaxLength(10);
+            b.HasOne<Complex>().WithMany().HasForeignKey(x => x.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            b.HasIndex(x => new { x.ComplexId, x.NextDate });
+        });
+        builder.Entity<Rexi.Domain.Maintenance.Ticket>(b =>
+        {
+            b.ToTable("tickets", MaintenanceSchema);
+            b.HasKey(x => x.Id);
+            b.Ignore(x => x.Code);
+            b.Property(x => x.Area).HasMaxLength(100);
+            b.Property(x => x.Description).HasMaxLength(1000);
+            b.Property(x => x.PhotoKey).HasMaxLength(300);
+            b.Property(x => x.RequestedByName).HasMaxLength(120);
+            b.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            b.HasOne<Complex>().WithMany().HasForeignKey(x => x.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Rexi.Domain.Maintenance.MaintenanceProvider>().WithMany().HasForeignKey(x => x.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Rexi.Domain.Maintenance.PreventiveTask>().WithMany().HasForeignKey(x => x.PreventiveTaskId).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(x => x.Events).WithOne().HasForeignKey(e => e.TicketId).OnDelete(DeleteBehavior.Cascade);
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            // MT-0001 por conjunto, y un solo ticket por tarea preventiva y fecha (el proceso puede correr dos veces).
+            b.HasIndex(x => new { x.ComplexId, x.Number }).IsUnique();
+            b.HasIndex(x => new { x.PreventiveTaskId, x.DueDate }).IsUnique();
+            b.HasIndex(x => new { x.ComplexId, x.Status });
+            b.HasIndex(x => x.RequestedByUserId);
+        });
+        builder.Entity<Rexi.Domain.Maintenance.TicketEvent>(b =>
+        {
+            b.ToTable("ticket_events", MaintenanceSchema);
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(10);
+            b.Property(e => e.By).HasMaxLength(120);
+            b.Property(e => e.Detail).HasMaxLength(500);
+            b.HasIndex(e => new { e.TicketId, e.At });
         });
         builder.Entity<Rexi.Domain.Expenses.ExpenseCategory>(b =>
         {
