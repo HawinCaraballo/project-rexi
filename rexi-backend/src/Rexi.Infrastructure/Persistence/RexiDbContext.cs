@@ -24,6 +24,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string PqrsSchema = "pqrs";
     public const string FinesSchema = "fines";
     public const string ExpensesSchema = "expenses";
+    public const string SurveysSchema = "surveys";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -51,6 +52,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Announcements.AnnouncementRead> AnnouncementReads => Set<Rexi.Domain.Announcements.AnnouncementRead>();
     public DbSet<Rexi.Domain.Fines.Fine> Fines => Set<Rexi.Domain.Fines.Fine>();
     public DbSet<Rexi.Domain.Fines.FineEvent> FineEvents => Set<Rexi.Domain.Fines.FineEvent>();
+    public DbSet<Rexi.Domain.Surveys.Survey> Surveys => Set<Rexi.Domain.Surveys.Survey>();
+    public DbSet<Rexi.Domain.Surveys.SurveyOption> SurveyOptions => Set<Rexi.Domain.Surveys.SurveyOption>();
+    public DbSet<Rexi.Domain.Surveys.SurveyVote> SurveyVotes => Set<Rexi.Domain.Surveys.SurveyVote>();
     public DbSet<Rexi.Domain.Expenses.ExpenseCategory> ExpenseCategories => Set<Rexi.Domain.Expenses.ExpenseCategory>();
     public DbSet<Rexi.Domain.Expenses.Expense> Expenses => Set<Rexi.Domain.Expenses.Expense>();
     public DbSet<Rexi.Domain.Expenses.ExpenseEvent> ExpenseEvents => Set<Rexi.Domain.Expenses.ExpenseEvent>();
@@ -500,6 +504,36 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(e => new { e.FineId, e.At });
         });
 
+        builder.Entity<Rexi.Domain.Surveys.Survey>(b =>
+        {
+            b.ToTable("surveys", SurveysSchema);
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Question).HasMaxLength(200);
+            b.Property(s => s.Audience).HasConversion<string>().HasMaxLength(10);
+            b.Property(s => s.Status).HasConversion<string>().HasMaxLength(10);
+            b.Property(s => s.CancelReason).HasMaxLength(300);
+            b.HasOne<Complex>().WithMany().HasForeignKey(s => s.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(s => s.Options).WithOne().HasForeignKey(o => o.SurveyId).OnDelete(DeleteBehavior.Cascade);
+            // Concurrencia optimista: un voto y el cierre a la vez no se pisan.
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            b.HasIndex(s => new { s.ComplexId, s.Status, s.ClosesAt });
+        });
+        builder.Entity<Rexi.Domain.Surveys.SurveyOption>(b =>
+        {
+            b.ToTable("survey_options", SurveysSchema);
+            b.HasKey(o => o.Id);
+            b.Property(o => o.Text).HasMaxLength(100);
+        });
+        builder.Entity<Rexi.Domain.Surveys.SurveyVote>(b =>
+        {
+            b.ToTable("survey_votes", SurveysSchema);
+            b.HasKey(v => v.Id);
+            b.HasOne<Rexi.Domain.Surveys.Survey>().WithMany().HasForeignKey(v => v.SurveyId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<Rexi.Domain.Surveys.SurveyOption>().WithMany().HasForeignKey(v => v.OptionId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Unit>().WithMany().HasForeignKey(v => v.UnitId).OnDelete(DeleteBehavior.Restrict);
+            // Un voto por unidad: cambiarlo actualiza esta fila.
+            b.HasIndex(v => new { v.SurveyId, v.UnitId }).IsUnique();
+        });
         builder.Entity<Rexi.Domain.Expenses.ExpenseCategory>(b =>
         {
             b.ToTable("expense_categories", ExpensesSchema);
