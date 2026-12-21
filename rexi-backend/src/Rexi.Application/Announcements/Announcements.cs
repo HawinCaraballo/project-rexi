@@ -278,7 +278,7 @@ public sealed class CreateAnnouncementHandler(
         await AnnouncementForm.AttachAsync(a, r.Input, storage, ct);
         repo.Add(a);
         await repo.SaveChangesAsync(ct);
-        if (a.Status == AnnouncementStatus.Published) await notifier.PublishedAsync(a, AudienceBook.Recipients(book.Of(a)).Count, ct);
+        if (a.Status == AnnouncementStatus.Published) await notifier.PublishedAsync(a, AudienceBook.Recipients(book.Of(a)), ct);
         return Result.Success(a.Id);
     }
 }
@@ -322,7 +322,7 @@ public sealed class UpdateAnnouncementHandler(
             a.PublishAt = now;
         }
         await repo.SaveChangesAsync(ct);
-        if (!live && a.Status == AnnouncementStatus.Published) await notifier.PublishedAsync(a, AudienceBook.Recipients(book.Of(a)).Count, ct);
+        if (!live && a.Status == AnnouncementStatus.Published) await notifier.PublishedAsync(a, AudienceBook.Recipients(book.Of(a)), ct);
         return Result.Success();
     }
 }
@@ -383,7 +383,7 @@ public sealed class PublishDueAnnouncementsHandler(
         foreach (var group in due.GroupBy(a => a.ComplexId))
         {
             var book = await AudienceBook.LoadAsync(group.Key, residents, complexes, ct);
-            foreach (var a in group) await notifier.PublishedAsync(a, AudienceBook.Recipients(book.Of(a)).Count, ct);
+            foreach (var a in group) await notifier.PublishedAsync(a, AudienceBook.Recipients(book.Of(a)), ct);
         }
         return due.Count;
     }
