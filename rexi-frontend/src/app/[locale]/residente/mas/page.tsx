@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
-import { Car, CaretRight, ChatCircleText, HouseLine, Megaphone } from "@phosphor-icons/react/ssr";
+import { Car, CaretRight, ChatCircleText, Gavel, HouseLine, Megaphone } from "@phosphor-icons/react/ssr";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
 import { Idioma } from "@/components/ui/Idioma";
@@ -16,6 +16,7 @@ const destinos = [
   { href: "/residente/vehiculos", label: "Mis vehículos", icon: Car, vive: true },
   { href: "/residente/comunicados", label: "Comunicados", icon: Megaphone, vive: false },
   { href: "/residente/pqrs", label: "PQRS", icon: ChatCircleText, vive: true },
+  { href: "/residente/multas", label: "Multas", icon: Gavel, vive: false },
 ];
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {

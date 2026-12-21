@@ -18,6 +18,7 @@ import {
   CurrencyCircleDollar,
   DotsThreeCircle,
   FileText,
+  Gavel,
   House,
   MagnifyingGlass,
   Megaphone,
@@ -61,6 +62,7 @@ const navAdministradora: { grupo?: string; items: Item[] }[] = [
       { href: "/administradora/residentes", label: "residents", icon: UsersThree },
       { href: "/administradora/comunicados", label: "announcements", icon: Megaphone },
       { href: "/administradora/pqrs", label: "requests", icon: ChatCircleText },
+      { href: "/administradora/multas", label: "fines", icon: Gavel },
       { href: "/administradora/reservas", label: "bookings", icon: CalendarBlank },
     ],
   },
@@ -95,6 +97,7 @@ const navPorteria: Item[] = [
   { href: "/porteria", label: "search", icon: MagnifyingGlass },
   { href: "/porteria/adentro", label: "inside", icon: UsersThree },
   { href: "/porteria/encomiendas", label: "packages", icon: Package },
+  { href: "/porteria/multas", label: "fines", icon: Gavel },
   { href: "/porteria/bitacora", label: "log", icon: Clock },
 ];
 

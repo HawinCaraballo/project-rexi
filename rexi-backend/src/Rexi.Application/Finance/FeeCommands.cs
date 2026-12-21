@@ -31,7 +31,7 @@ public sealed class GenerateFeesValidator : AbstractValidator<GenerateFeesComman
     }
 }
 
-public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRepository finance, ICurrentUser user, TimeProvider clock)
+public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GenerateFeesCommand, Result<GenerateFeesResultDto>>
 {
     public async Task<Result<GenerateFeesResultDto>> Handle(GenerateFeesCommand request, CancellationToken ct)
@@ -52,10 +52,13 @@ public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRep
         var now = clock.GetUtcNow();
         // Partes de cuotas extraordinarias de este mes que ninguna cuota ha tomado (cada una en la cuota de su unidad).
         var pending = (await finance.GetPendingSharesAsync(complex.Id, period, ct)).ToLookup(x => x.Share.UnitId);
+        // Multas firmes sin cobrar: se ligan a la cuota de su unidad en la misma transacción que el borrador.
+        var fineLines = await Rexi.Application.Fines.FineBilling.ForComplexAsync(fines, complex.Id, now, settle: true, ct);
         var created = units.Where(x => !generated.Contains(x.Unit.Id)).Select(x =>
         {
+            var unitFines = fineLines[x.Unit.Id].ToList();
             var unitShares = pending[x.Unit.Id].Select(p => p.Share).ToList();
-            var a = FeeCalculator.For(complex, x.Unit, unitShares.Sum(s => s.Amount));
+            var a = FeeCalculator.For(complex, x.Unit, unitShares.Sum(s => s.Amount), unitFines.Sum(fn => fn.Amount ?? 0));
             var adjustment = adjustments.GetValueOrDefault(x.Unit.Id);
             var fee = new Fee
             {
@@ -67,6 +70,7 @@ public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRep
                 ParkingAmount = a.Parking,
                 StorageAmount = a.Storage,
                 ExtraordinaryAmount = a.Extraordinary,
+                FineAmount = a.Fine,
                 LateInterest = a.LateInterest,
                 CreditApplied = a.CreditApplied,
                 CalculatedTotal = a.Total,
@@ -76,6 +80,7 @@ public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRep
                 CreatedAt = now,
             };
             foreach (var share in unitShares) share.FeeId = fee.Id;
+            foreach (var fine in unitFines) fine.Attach(fee.Id);
             return fee;
         }).ToList();
 
@@ -99,7 +104,7 @@ public sealed class VoidFeeDraftValidator : AbstractValidator<VoidFeeDraftComman
     public VoidFeeDraftValidator() => RuleFor(x => x.Period).ValidPeriod();
 }
 
-public sealed class VoidFeeDraftHandler(IResidentialRepository repo, IFinanceRepository finance, ICurrentUser user, TimeProvider clock)
+public sealed class VoidFeeDraftHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<VoidFeeDraftCommand, Result<int>>
 {
     public async Task<Result<int>> Handle(VoidFeeDraftCommand request, CancellationToken ct)
@@ -112,6 +117,7 @@ public sealed class VoidFeeDraftHandler(IResidentialRepository repo, IFinanceRep
         var now = clock.GetUtcNow();
         // Las extraordinarias que esas cuotas tomaron quedan libres para la cuota que se regenere.
         foreach (var (share, _) in await finance.GetSharesByFeeIdsAsync(drafts.Select(f => f.Id), ct)) share.FeeId = null;
+        await Rexi.Application.Fines.FineBilling.ReleaseAsync(fines, drafts.Select(f => f.Id), now, ct);
         foreach (var f in drafts)
         {
             f.Status = FeeStatus.Voided;

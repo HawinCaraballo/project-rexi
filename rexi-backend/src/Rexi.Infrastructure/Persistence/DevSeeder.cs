@@ -44,6 +44,7 @@ public static class DevSeeder
         await SeedDemoComplexAsync(db, ct);
         await SeedDemoResidentsAsync(db, ct);
         await SeedDemoParcelsAsync(db, ct);
+        await SeedDemoFinesAsync(db, ct);
         await SeedDemoBookingsAsync(db, ct);
         await SeedDemoAnnouncementsAsync(db, ct);
         var password = sp.GetRequiredService<IConfiguration>()["Seed:DevPassword"];
@@ -424,6 +425,51 @@ public static class DevSeeder
             -10, 9, Rexi.Domain.Announcements.AnnouncementStatus.Published);
         Add("Fumigación de zonas comunes", "La fumigación de zonas comunes será el sábado de 7:00 a 11:00. Mantengan a las mascotas adentro.",
             -16, 9, Rexi.Domain.Announcements.AnnouncementStatus.Withdrawn);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Multas de ejemplo (datos inventados) en cada estado que se ve en pantalla. «Firme» y «Cobrada» no se siembran:
+    /// se cobrarían en la próxima cuota generada y cambiarían los totales de las pruebas y de la demo.
+    /// </summary>
+    private static async Task SeedDemoFinesAsync(RexiDbContext db, CancellationToken ct)
+    {
+        if (await db.Fines.AnyAsync(f => f.ComplexId == DemoComplexId, ct)) return;
+        var now = DateTimeOffset.UtcNow;
+        var by = Guid.Parse("01938c2a-0000-7000-8000-0000000000f1");
+        async Task AddAsync(string tower, string number, string offense, string description, Func<Rexi.Domain.Fines.Fine, DateTimeOffset, IEnumerable<Rexi.Domain.Fines.FineEvent?>> flow, TimeSpan ago)
+        {
+            if ((await UnitAsync(db, tower, number, ct)) is not { } unit) return;
+            var at = now - ago;
+            var fine = new Rexi.Domain.Fines.Fine
+            {
+                ComplexId = DemoComplexId, UnitId = unit.Id, Offense = offense, Description = description,
+                ProposedBy = by, ProposedByName = "Jorge Pertuz", CreatedAt = at,
+            };
+            db.Fines.Add(fine);
+            db.FineEvents.Add(fine.Propose(at));
+            foreach (var e in flow(fine, at)) if (e is not null) db.FineEvents.Add(e);
+        }
+
+        await AddAsync("B", "101", "Música a alto volumen", "Pasadas las 11 p. m. en el apartamento.", (f, at) => [], TimeSpan.FromHours(3));
+        await AddAsync("B", "201", "Mascota suelta", "Perro sin correa en la zona verde.", (f, at) => [f.Approve(120_000, "Carolina Ruiz", at.AddHours(1))], TimeSpan.FromDays(1));
+        await AddAsync("A", "404", "Basura en el pasillo", "Bolsas fuera del cuarto de basuras.", (f, at) =>
+        [
+            f.Approve(60_000, "Carolina Ruiz", at.AddHours(1)),
+            f.Appeal("Las bolsas eran de otra unidad.", null, "Residente de A-404", at.AddHours(5)),
+        ], TimeSpan.FromDays(2));
+        await AddAsync("B", "302", "Parqueo en zona de visitantes", "Vehículo estacionado dos días.", (f, at) => [f.Reject("No hay evidencia suficiente.", "Carolina Ruiz", at.AddHours(2))], TimeSpan.FromDays(6));
+        await AddAsync("B", "301", "Ruido de obra fuera de horario", "Taladro un domingo.", (f, at) =>
+        [
+            f.Approve(90_000, "Carolina Ruiz", at.AddHours(1)),
+            f.Appeal("La obra tenía permiso.", null, "Residente de B-301", at.AddHours(8)),
+            f.ResolveAppeal(true, "Presentó el permiso de la administración.", "Carolina Ruiz", at.AddDays(1)),
+        ], TimeSpan.FromDays(8));
+        await AddAsync("A", "102", "Balcón con ropa tendida", "Reincidencia registrada.", (f, at) =>
+        [
+            f.Approve(40_000, "Carolina Ruiz", at.AddHours(1)),
+            f.Annul("El vigilante se equivocó de unidad.", "Carolina Ruiz", at.AddHours(6)),
+        ], TimeSpan.FromDays(10));
         await db.SaveChangesAsync(ct);
     }
 

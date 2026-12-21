@@ -14,7 +14,7 @@ public enum FeeStatus
 
 /// <summary>
 /// Cuota de administración de una unidad en un mes (E02). Los valores van en pesos, sin decimales.
-/// Total = base + parqueadero + depósito + extraordinaria + interés de mora − saldo a favor, salvo que se ajuste a mano.
+/// Total = base + parqueadero + depósito + extraordinaria + multas + interés de mora − saldo a favor, salvo que se ajuste a mano.
 /// </summary>
 public sealed class Fee : AuditableEntity
 {
@@ -27,6 +27,8 @@ public sealed class Fee : AuditableEntity
     public decimal ParkingAmount { get; set; }
     public decimal StorageAmount { get; set; }
     public decimal ExtraordinaryAmount { get; set; }
+    /// <summary>Multas firmes de la unidad cobradas en esta cuota (openspec/changes/agregar-multas).</summary>
+    public decimal FineAmount { get; set; }
     public decimal LateInterest { get; set; }
     public decimal CreditApplied { get; set; }
     /// <summary>Calculado antes del ajuste a mano.</summary>

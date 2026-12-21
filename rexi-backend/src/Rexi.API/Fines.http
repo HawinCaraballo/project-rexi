@@ -1,0 +1,129 @@
+### Multas (openspec/changes/agregar-multas)
+# Variables: @host, tokens por rol y @complexId. Los valores salen del login (api/v1/auth/login).
+@host = http://localhost:5080
+@guardToken = <token del vigilante>
+@adminToken = <token de la administradora>
+@residentToken = <token del residente>
+@complexId = <id del conjunto>
+@unitId = <id de la unidad>
+@fineId = <id de la multa>
+
+### Vigilante: proponer (multipart; foto opcional) → 201 con Location
+POST {{host}}/api/v1/gate/fines
+Authorization: Bearer {{guardToken}}
+Content-Type: multipart/form-data; boundary=rexi
+
+--rexi
+Content-Disposition: form-data; name="unitId"
+
+{{unitId}}
+--rexi
+Content-Disposition: form-data; name="offense"
+
+Música a alto volumen
+--rexi
+Content-Disposition: form-data; name="description"
+
+Pasadas las 11 p. m. en el apartamento
+--rexi--
+
+### Error: unidad que no existe en el conjunto → 404
+POST {{host}}/api/v1/gate/fines
+Authorization: Bearer {{guardToken}}
+Content-Type: multipart/form-data; boundary=rexi
+
+--rexi
+Content-Disposition: form-data; name="unitId"
+
+00000000-0000-0000-0000-000000000000
+--rexi
+Content-Disposition: form-data; name="offense"
+
+Ruido
+--rexi
+Content-Disposition: form-data; name="description"
+
+Algo
+--rexi--
+
+### Vigilante: las que propuso y el detalle (sin valores)
+GET {{host}}/api/v1/gate/fines
+Authorization: Bearer {{guardToken}}
+
+###
+GET {{host}}/api/v1/gate/fines/{{fineId}}
+Authorization: Bearer {{guardToken}}
+
+### Administradora: lista paginada (status: pendingApproval, approved, inAppeal, final, charged, rejected, dismissed, annulled)
+GET {{host}}/api/v1/complexes/{{complexId}}/fines?status=pendingApproval&page=1&pageSize=20
+Authorization: Bearer {{adminToken}}
+
+### Detalle con historial
+GET {{host}}/api/v1/complexes/{{complexId}}/fines/{{fineId}}
+Authorization: Bearer {{adminToken}}
+
+### Aprobar con valor → 204; 409 si ya no está por aprobar
+POST {{host}}/api/v1/complexes/{{complexId}}/fines/{{fineId}}/approve
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "amount": 120000 }
+
+### Rechazar con motivo
+POST {{host}}/api/v1/complexes/{{complexId}}/fines/{{fineId}}/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "reason": "No hay evidencia suficiente" }
+
+### Anular (409 si ya se cobró en una cuota enviada)
+POST {{host}}/api/v1/complexes/{{complexId}}/fines/{{fineId}}/annul
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "reason": "El vigilante se equivocó de unidad" }
+
+### Bandeja de apelaciones
+GET {{host}}/api/v1/complexes/{{complexId}}/fines/appeals
+Authorization: Bearer {{adminToken}}
+
+### Resolver la apelación (aceptar → sin efecto; rechazar → firme)
+POST {{host}}/api/v1/complexes/{{complexId}}/fines/{{fineId}}/appeal/accept
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "reason": "Presentó los pasajes" }
+
+###
+POST {{host}}/api/v1/complexes/{{complexId}}/fines/{{fineId}}/appeal/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "reason": "La evidencia es clara" }
+
+### Evidencia del vigilante y soporte de la apelación
+GET {{host}}/api/v1/complexes/{{complexId}}/fines/{{fineId}}/evidence
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{host}}/api/v1/complexes/{{complexId}}/fines/{{fineId}}/appeal-file
+Authorization: Bearer {{adminToken}}
+
+### Residente: mis multas y el detalle con el plazo
+GET {{host}}/api/v1/me/fines
+Authorization: Bearer {{residentToken}}
+
+###
+GET {{host}}/api/v1/me/fines/{{fineId}}
+Authorization: Bearer {{residentToken}}
+
+### Residente: apelar (multipart; soporte PDF, JPG o PNG opcional). 409 si el plazo terminó o ya se apeló
+POST {{host}}/api/v1/me/fines/{{fineId}}/appeal
+Authorization: Bearer {{residentToken}}
+Content-Type: multipart/form-data; boundary=rexi
+
+--rexi
+Content-Disposition: form-data; name="reason"
+
+Estaba de viaje esa noche
+--rexi--

@@ -22,6 +22,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string BookingsSchema = "bookings";
     public const string AnnouncementsSchema = "announcements";
     public const string PqrsSchema = "pqrs";
+    public const string FinesSchema = "fines";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -47,6 +48,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Bookings.Booking> Bookings => Set<Rexi.Domain.Bookings.Booking>();
     public DbSet<Rexi.Domain.Announcements.Announcement> Announcements => Set<Rexi.Domain.Announcements.Announcement>();
     public DbSet<Rexi.Domain.Announcements.AnnouncementRead> AnnouncementReads => Set<Rexi.Domain.Announcements.AnnouncementRead>();
+    public DbSet<Rexi.Domain.Fines.Fine> Fines => Set<Rexi.Domain.Fines.Fine>();
+    public DbSet<Rexi.Domain.Fines.FineEvent> FineEvents => Set<Rexi.Domain.Fines.FineEvent>();
     public DbSet<Rexi.Domain.Pqrs.PqrsCase> PqrsCases => Set<Rexi.Domain.Pqrs.PqrsCase>();
     public DbSet<Rexi.Domain.Rules.ComplexRuleSetting> RuleSettings => Set<Rexi.Domain.Rules.ComplexRuleSetting>();
     public DbSet<Rexi.Domain.Rules.RuleChange> RuleChanges => Set<Rexi.Domain.Rules.RuleChange>();
@@ -412,7 +415,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(f => f.Period).HasMaxLength(7).IsRequired();
             b.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
             b.Property(f => f.AdjustmentReason).HasMaxLength(200);
-            foreach (var money in new[] { "BaseAmount", "ParkingAmount", "StorageAmount", "ExtraordinaryAmount", "LateInterest", "CreditApplied", "CalculatedTotal", "Total" })
+            foreach (var money in new[] { "BaseAmount", "ParkingAmount", "StorageAmount", "ExtraordinaryAmount", "FineAmount", "LateInterest", "CreditApplied", "CalculatedTotal", "Total" })
                 b.Property<decimal>(money).HasPrecision(14, 0);
             b.HasOne<Unit>().WithMany().HasForeignKey(f => f.UnitId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Complex>().WithMany().HasForeignKey(f => f.ComplexId).OnDelete(DeleteBehavior.Restrict);
@@ -451,6 +454,41 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(s => new { s.ChargeId, s.UnitId }).IsUnique();
             b.HasIndex(s => new { s.UnitId, s.FeeId });
             b.HasIndex(s => s.FeeId);
+        });
+
+        // Multas (openspec/changes/agregar-multas).
+        builder.Entity<Rexi.Domain.Fines.Fine>(b =>
+        {
+            b.ToTable("fines", FinesSchema);
+            b.HasKey(f => f.Id);
+            b.Property(f => f.Offense).HasMaxLength(160);
+            b.Property(f => f.Description).HasMaxLength(1000);
+            b.Property(f => f.EvidenceKey).HasMaxLength(300);
+            b.Property(f => f.ProposedByName).HasMaxLength(120);
+            b.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(f => f.Amount).HasPrecision(14, 0);
+            b.Property(f => f.DecisionReason).HasMaxLength(500);
+            b.Property(f => f.AppealReason).HasMaxLength(500);
+            b.Property(f => f.AppealFileKey).HasMaxLength(300);
+            b.Property(f => f.AppealResolution).HasMaxLength(500);
+            b.HasOne<Complex>().WithMany().HasForeignKey(f => f.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Unit>().WithMany().HasForeignKey(f => f.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Rexi.Domain.Finance.Fee>().WithMany().HasForeignKey(f => f.FeeId).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(f => f.Events).WithOne().HasForeignKey(e => e.FineId).OnDelete(DeleteBehavior.Cascade);
+            // Concurrencia optimista: dos decisiones a la vez sobre la misma multa dejan una sola.
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            b.HasIndex(f => new { f.ComplexId, f.Status, f.CreatedAt, f.Id });
+            b.HasIndex(f => new { f.UnitId, f.Status });
+            b.HasIndex(f => f.FeeId);
+        });
+        builder.Entity<Rexi.Domain.Fines.FineEvent>(b =>
+        {
+            b.ToTable("fine_events", FinesSchema);
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(e => e.By).HasMaxLength(120);
+            b.Property(e => e.Reason).HasMaxLength(500);
+            b.HasIndex(e => new { e.FineId, e.At });
         });
 
         builder.Entity<StructureImport>(b =>

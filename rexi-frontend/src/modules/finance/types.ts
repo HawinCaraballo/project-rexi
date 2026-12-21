@@ -1,3 +1,4 @@
+import type { FineItem } from "@/modules/fines/types";
 /** Contratos de cuotas (E02). Espejo de rexi-backend › Rexi.Application/Finance/FinanceContracts.cs. */
 
 export type FeeStatus = "draft" | "sent" | "voided";
@@ -77,6 +78,8 @@ export interface Fee {
   adjustmentReason: string | null;
   status: FeeStatus;
   extraordinaryItems?: ExtraordinaryItem[];
+  fine?: number;
+  fineItems?: FineItem[];
 }
 
 /** Envío de recibos (CU-1.02.05): «n de total». */
@@ -107,6 +110,9 @@ export interface AccountFee {
   overdue: boolean;
   /** Cada extraordinaria que suma a esta cuota, con su nombre. */
   extraordinaryItems?: ExtraordinaryItem[];
+  /** Multas firmes que suman a esta cuota (cada una con su falta). */
+  fine?: number;
+  fineItems?: FineItem[];
 }
 
 export interface Account {
