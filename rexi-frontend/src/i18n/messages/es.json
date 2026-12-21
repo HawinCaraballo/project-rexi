@@ -34,7 +34,8 @@
     "extraordinaryFees": "Cuotas extraordinarias",
     "fines": "Multas",
     "expenses": "Gastos",
-    "surveys": "Encuestas"
+    "surveys": "Encuestas",
+    "maintenance": "Mantenimiento"
   },
   "shell": {
     "changeProfile": "cambiar de perfil",
@@ -338,6 +339,154 @@
       "failed": "No pudimos guardar tu voto.",
       "participation": "Participación {percent} %",
       "closedSoon": "Ya no recibe votos."
+    }
+  },
+  "mantenimiento": {
+    "title": "Mantenimiento",
+    "description": "Solicitudes de arreglo de las zonas comunes, proveedores y tareas de mantenimiento preventivo.",
+    "status": {
+      "new": "Nuevo",
+      "assigned": "Asignado",
+      "inProgress": "En curso",
+      "resolved": "Resuelto",
+      "closed": "Cerrado"
+    },
+    "taskState": {
+      "active": "Activa",
+      "paused": "Pausada",
+      "retired": "Retirada"
+    },
+    "providerState": {
+      "active": "Activo",
+      "inactive": "Inactivo"
+    },
+    "units": {
+      "days": "días",
+      "months": "meses",
+      "years": "años"
+    },
+    "events": {
+      "created": "Creada",
+      "assigned": "Asignada",
+      "started": "En curso",
+      "resolved": "Resuelta",
+      "closed": "Cerrada",
+      "reopened": "Reabierta",
+      "note": "Nota"
+    },
+    "views": {
+      "label": "Vista",
+      "tickets": "Solicitudes",
+      "providers": "Proveedores",
+      "preventive": "Preventivo"
+    },
+    "cols": {
+      "code": "Código",
+      "area": "Zona",
+      "status": "Estado",
+      "provider": "Proveedor",
+      "created": "Creada"
+    },
+    "filters": {
+      "status": "Estado",
+      "all": "Todos",
+      "area": "Zona",
+      "areaHelp": "Elige una zona para ver su historial.",
+      "allAreas": "Todas las zonas"
+    },
+    "new": "Nueva solicitud",
+    "open": "Ver",
+    "edit": "Editar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "retry": "Reintentar",
+    "loadError": "No pudimos cargar el mantenimiento. Revisa la conexión.",
+    "failed": "No pudimos completar la acción. Intenta de nuevo.",
+    "empty": {
+      "title": "No hay solicitudes",
+      "description": "Cuando un residente o tú pidan un arreglo aparece aquí."
+    },
+    "preventiveTag": "Mantenimiento preventivo",
+    "seePhoto": "Ver foto",
+    "log": "Bitácora",
+    "form": {
+      "title": "Nueva solicitud",
+      "area": "Zona común",
+      "areaHelp": "Por ejemplo: Ascensor de la torre A.",
+      "description": "Describe el problema",
+      "photo": "Foto",
+      "photoCta": "Elegir foto",
+      "photoHelp": "Opcional. JPG, PNG, HEIC o WEBP de hasta 10 MB.",
+      "send": "Enviar solicitud",
+      "areaRequired": "Elige o escribe la zona común",
+      "descriptionShort": "Describe el problema con al menos 10 caracteres",
+      "failed": "No pudimos enviar la solicitud."
+    },
+    "actions": {
+      "provider": "Proveedor",
+      "chooseProvider": "Elige un proveedor",
+      "providerRequired": "Elige el proveedor",
+      "assign": "Asignar",
+      "reassign": "Reasignar",
+      "start": "Poner en curso",
+      "resolve": "Marcar resuelto",
+      "close": "Cerrar ticket",
+      "note": "Nota",
+      "noteHelp": "La última nota la ve quien pidió el arreglo.",
+      "saveNote": "Guardar nota"
+    },
+    "providers": {
+      "new": "Nuevo proveedor",
+      "editTitle": "Editar proveedor",
+      "name": "Nombre",
+      "specialty": "Especialidad",
+      "contact": "Contacto",
+      "contactHelp": "Teléfono o correo de la empresa.",
+      "deactivate": "Desactivar",
+      "activate": "Activar",
+      "emptyTitle": "No hay proveedores",
+      "emptyDescription": "Agrega los proveedores a los que asignas el mantenimiento.",
+      "nameRequired": "Escribe el nombre",
+      "specialtyRequired": "Escribe la especialidad",
+      "contactRequired": "Escribe el contacto"
+    },
+    "preventive": {
+      "new": "Nueva tarea",
+      "editTitle": "Editar tarea",
+      "task": "Tarea",
+      "every": "Cada",
+      "everyValue": "{n} {unit}",
+      "unit": "Unidad",
+      "next": "Próxima fecha",
+      "nextHelp": "Ese día se crea el ticket.",
+      "notice": "Cuando llega la fecha se crea un ticket nuevo y la administración recibe un aviso 7 días antes.",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "retire": "Retirar tarea",
+      "emptyTitle": "No hay tareas preventivas",
+      "emptyDescription": "Programa revisiones periódicas, como las bombas o el tanque de agua.",
+      "descriptionRequired": "Describe la tarea",
+      "everyInvalid": "Escribe un número entre 1 y 365",
+      "nextRequired": "Elige la próxima fecha",
+      "nextPast": "Debe ser hoy o una fecha futura"
+    },
+    "mine": {
+      "title": "Mantenimiento",
+      "description": "Pide el arreglo de una zona común y sigue su avance.",
+      "pqrsHint": "Para algo dentro de tu apartamento usa PQRS.",
+      "pqrsLink": "Ir a PQRS",
+      "new": "Pedir mantenimiento",
+      "formHelp": "Solo zonas comunes: ascensores, piscina, portería, parqueaderos…",
+      "sent": "Solicitud enviada. La administración la revisará.",
+      "emptyTitle": "No has pedido mantenimiento",
+      "emptyDescription": "Cuando pidas un arreglo aparece aquí con su avance.",
+      "lastNote": "Última nota:",
+      "resolvedHelp": "La administración marcó esta solicitud como resuelta. Confírmala o reábrela si sigue el problema.",
+      "confirm": "Quedó resuelto",
+      "reopen": "Reabrir",
+      "confirmed": "Gracias, cerramos la solicitud.",
+      "reopened": "Reabrimos la solicitud."
     }
   },
   "multas": {
