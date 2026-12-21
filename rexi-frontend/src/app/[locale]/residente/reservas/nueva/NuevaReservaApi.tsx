@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/DataTable";
 import { ErrorAccion } from "@/components/ui/Estados";
 import { Datum, Panel } from "@/app/_wireframes/Shell";
 import { fieldErrors, isApiError } from "@/lib/apiErrors";
+import { formatCOP } from "@/lib/format";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import {
   useCreateBooking,
@@ -261,7 +262,7 @@ export function NuevaReservaApi() {
                 checked={zonaId === x.id}
                 onChange={() => elegirZona(x.id)}
                 label={x.name}
-                help={`Hasta ${x.capacity} personas, ${x.requiresApproval ? "la aprueba la administración" : "se confirma al instante"}`}
+                help={`Hasta ${x.capacity} personas, ${x.requiresApproval ? "la aprueba la administración" : "se confirma al instante"}${x.canonAmount > 0 ? ` | Canon ${formatCOP(x.canonAmount)}` : ""}`}
               />
             ))}
           </fieldset>
@@ -474,8 +475,12 @@ export function NuevaReservaApi() {
           !z
             ? undefined
             : z.requiresApproval
-              ? "El bloque queda apartado mientras la administración la aprueba."
-              : "Sin costo. Se confirma al instante."
+              ? z.canonAmount > 0
+              ? `Canon de ${formatCOP(z.canonAmount)}: se cobra en tu cuota después de usar la zona. El bloque queda apartado mientras la administración la aprueba.`
+              : "El bloque queda apartado mientras la administración la aprueba."
+              : z.canonAmount > 0
+                ? `Canon de ${formatCOP(z.canonAmount)}: se cobra en tu cuota después de usar la zona. Se confirma al instante.`
+                : "Sin costo. Se confirma al instante."
         }
       >
         <Button type="submit" loading={crear.isPending}>

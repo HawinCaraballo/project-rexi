@@ -5,9 +5,9 @@ using Unit = Rexi.Domain.Residential.Unit;
 namespace Rexi.Application.Finance;
 
 /// <summary>Valores de la cuota de una unidad, antes del ajuste a mano.</summary>
-public sealed record FeeAmounts(decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied, decimal Fine = 0)
+public sealed record FeeAmounts(decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied, decimal Fine = 0, decimal ZoneFee = 0)
 {
-    public decimal Total => Base + Parking + Storage + Extraordinary + Fine + LateInterest - CreditApplied;
+    public decimal Total => Base + Parking + Storage + Extraordinary + Fine + ZoneFee + LateInterest - CreditApplied;
 }
 
 /// <summary>
@@ -19,17 +19,17 @@ public sealed record FeeAmounts(decimal Base, decimal Parking, decimal Storage, 
 /// </summary>
 public static class FeeCalculator
 {
-    public static FeeAmounts For(Complex complex, Unit unit, decimal extraordinary = 0, decimal fine = 0)
+    public static FeeAmounts For(Complex complex, Unit unit, decimal extraordinary = 0, decimal fine = 0, decimal zoneFee = 0)
     {
         if (complex.FeeMethod == FeeMethod.Fixed)
-            return new FeeAmounts(Pesos(complex.FixedMonthlyFee ?? 0), 0, 0, extraordinary, 0, 0, fine);
+            return new FeeAmounts(Pesos(complex.FixedMonthlyFee ?? 0), 0, 0, extraordinary, 0, 0, fine, zoneFee);
 
         var monthly = (complex.AnnualBudget ?? 0) / 12m;
         return new FeeAmounts(
             Pesos((unit.Coefficient ?? 0) / 100m * monthly),
             Pesos(unit.ParkingCoefficient / 100m * monthly),
             Pesos(unit.StorageCoefficient / 100m * monthly),
-            extraordinary, 0, 0, fine);
+            extraordinary, 0, 0, fine, zoneFee);
     }
 
     public static decimal Pesos(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);

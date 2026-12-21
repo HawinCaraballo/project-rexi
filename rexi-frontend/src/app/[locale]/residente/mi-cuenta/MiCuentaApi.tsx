@@ -36,6 +36,8 @@ function aFila(f: AccountFee): Fila {
       extraordinarias: f.extraordinaryItems?.map((e) => ({ nombre: e.name, valor: e.amount })),
       multas: f.fineItems?.map((m) => ({ falta: m.offense, valor: m.amount })),
       valorMultas: f.fine ?? 0,
+      zonasComunes: f.zoneFeeItems?.map((z) => ({ zona: z.zone, fecha: z.date, valor: z.amount })),
+      valorZonasComunes: f.zoneFee ?? 0,
       interesMora: f.lateInterest,
       saldoAFavorAplicado: f.creditApplied,
       total: f.total,

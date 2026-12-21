@@ -60,7 +60,7 @@ public sealed class ComplexBookingZonesController(ISender mediator) : Controller
         Reply(await mediator.Send(new GetAdminZoneQuery(complexId, zoneId), ct));
 
     public sealed record ZoneRequest(
-        string? Name, int? Capacity, int BlockHours, int NoticeDays, int CancelHours, int MaxPerMonth, bool RequiresApproval, IReadOnlyList<ZoneDayDto>? Schedule);
+        string? Name, int? Capacity, int BlockHours, int NoticeDays, int CancelHours, int MaxPerMonth, bool RequiresApproval, IReadOnlyList<ZoneDayDto>? Schedule, decimal? CanonAmount = null);
 
     [HttpPost]
     public async Task<ActionResult<ZoneDto>> Create(Guid complexId, ZoneRequest body, CancellationToken ct) =>
@@ -91,7 +91,7 @@ public sealed class ComplexBookingZonesController(ISender mediator) : Controller
     }
 
     private static SaveZoneCommand Save(Guid complexId, Guid? zoneId, ZoneRequest b) =>
-        new(complexId, zoneId, b.Name, b.Capacity, b.BlockHours, b.NoticeDays, b.CancelHours, b.MaxPerMonth, b.RequiresApproval, b.Schedule);
+        new(complexId, zoneId, b.Name, b.Capacity, b.BlockHours, b.NoticeDays, b.CancelHours, b.MaxPerMonth, b.RequiresApproval, b.Schedule, b.CanonAmount);
 
     private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
 }

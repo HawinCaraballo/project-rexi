@@ -27,6 +27,15 @@ public interface IBookingRepository
     /// <summary>Pendientes de todos los conjuntos que empiezan hasta el día dado (para la cancelación automática).</summary>
     Task<IReadOnlyList<Booking>> PendingUntilAsync(DateOnly to, CancellationToken ct);
     Task<Booking?> GetAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Reservas confirmadas con canon que ninguna cuota ha tomado, para que el cálculo filtre las ya realizadas (con seguimiento).</summary>
+    Task<IReadOnlyList<Booking>> UnbilledWithFeeAsync(Guid complexId, CancellationToken ct);
+
+    /// <summary>Reservas que cuentan en esas cuotas (con seguimiento, para soltarlas al anular el borrador).</summary>
+    Task<IReadOnlyList<Booking>> OfFeesAsync(IEnumerable<Guid> feeIds, CancellationToken ct);
+
+    /// <summary>Zona y fecha de cada reserva que cuenta en esas cuotas, para la línea «Zonas comunes».</summary>
+    Task<IReadOnlyList<ZoneFeeLine>> FeeLinesAsync(IEnumerable<Guid> feeIds, CancellationToken ct);
     void Add(Booking booking);
 
     /// <summary>Dos reservas del mismo bloque: la segunda falla con <see cref="Common.Exceptions.ConflictException"/>.</summary>
@@ -55,7 +64,12 @@ public sealed record ZoneDayDto(int Day, int Opens, int Closes);
 
 public sealed record ZoneDto(
     Guid Id, string Name, int Capacity, int BlockHours, int NoticeDays, int CancelHours, int MaxPerMonth, bool RequiresApproval,
-    IReadOnlyList<ZoneDayDto> Schedule);
+    IReadOnlyList<ZoneDayDto> Schedule, decimal CanonAmount = 0);
+
+/// <summary>Una reserva con canon que una cuota cobra; <see cref="ZoneFeeItemDto"/> es lo que ve el residente.</summary>
+public sealed record ZoneFeeLine(Guid FeeId, string Zone, DateOnly Date, decimal Amount);
+
+public sealed record ZoneFeeItemDto(string Zone, DateOnly Date, decimal Amount);
 
 /// <summary>Zonas que ve el residente y si la mora le bloquea reservas nuevas (CU-1.07.09).</summary>
 public sealed record MyBookingZonesDto(Guid UnitId, bool BlockedByArrears, bool ArrearsSuspended, IReadOnlyList<ZoneDto> Zones);
@@ -84,7 +98,7 @@ public sealed record ZoneAvailabilityDto(Guid ZoneId, IReadOnlyList<DayAvailabil
 
 public sealed record BookingDto(
     Guid Id, Guid ZoneId, string Zone, Guid UnitId, string Unit, string BookedBy, DateOnly Date, int Hour, int EndHour, int People,
-    string? Note, BookingStatus Status, string? Reason, int CancelHours, bool CanCancel, DateTimeOffset CreatedAt);
+    string? Note, BookingStatus Status, string? Reason, int CancelHours, bool CanCancel, DateTimeOffset CreatedAt, decimal Fee = 0);
 
 public sealed record ClosureDto(Guid Id, Guid ZoneId, string Zone, DateOnly From, DateOnly To, string Reason);
 

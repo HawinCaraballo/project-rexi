@@ -240,6 +240,8 @@ export function DetalleCuota({ fila, onClose }: { fila: Fila | null; onClose: ()
         ...(c.extraordinarias?.length ? c.extraordinarias.map((e) => ({ label: `Extraordinaria: ${e.nombre}`, valor: e.valor })) : [{ label: "Extraordinaria", valor: c.valorExtraordinaria }]),
         // Multas firmes: una línea por multa («Multa: Ruido»); sin detalle, la suma.
         ...(c.multas?.length ? c.multas.map((m) => ({ label: `Multa: ${m.falta}`, valor: m.valor })) : [{ label: "Multas", valor: c.valorMultas ?? 0 }]),
+        // Canon de zonas comunes: una línea por reserva («Zonas comunes: Salón social»); sin detalle, la suma.
+        ...(c.zonasComunes?.length ? c.zonasComunes.map((z) => ({ label: `Zonas comunes: ${z.zona}`, valor: z.valor })) : [{ label: "Zonas comunes", valor: c.valorZonasComunes ?? 0 }]),
         { label: "Interés de mora", valor: c.interesMora },
         { label: "Saldo a favor", valor: -c.saldoAFavorAplicado },
       ].filter((x) => x.valor !== 0)

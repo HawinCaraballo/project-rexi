@@ -123,6 +123,9 @@ export interface Cuota {
   /** Multas firmes que entraron a esta cuota, cada una por su falta. Solo la API lo trae. */
   multas?: { falta: string; valor: number }[];
   valorMultas?: number;
+  /** Canon de zonas comunes; cada reserva con su zona y fecha. Solo la API lo trae. */
+  zonasComunes?: { zona: string; fecha: string; valor: number }[];
+  valorZonasComunes?: number;
   /** Interés simple sobre cuotas vencidas, calculado al generar. */
   interesMora: number;
   saldoAFavorAplicado: number;

@@ -8,7 +8,7 @@ import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Checkbox } from "@/components/ui/Choice";
-import { Field, FieldNote, Select, controlClass } from "@/components/ui/Field";
+import { Field, FieldNote, MoneyField, Select, controlClass } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/DataTable";
 import { PageTitle, Panel } from "@/app/_wireframes/Shell";
 import { fieldErrors } from "@/lib/apiErrors";
@@ -47,6 +47,7 @@ const NUEVA: ZoneInput = {
   cancelHours: 24,
   maxPerMonth: 2,
   requiresApproval: false,
+  canonAmount: null,
   schedule: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, opens: 8, closes: 20 })),
 };
 
@@ -171,10 +172,12 @@ function Formulario({
     }),
   );
   const [bloque, setBloque] = useState(zona.blockHours);
+  const [canon, setCanon] = useState(zona.canonAmount ? String(zona.canonAmount) : "");
   const [err, setErr] = useState<{
     nombre?: string;
     dias?: string;
     capacidad?: string;
+    canon?: string;
     horario?: Record<number, string>;
   }>({});
   const [fallo, setFallo] = useState(false);
@@ -228,6 +231,7 @@ function Formulario({
       cancelHours: Number(d.get("cancelar")),
       maxPerMonth: Number(d.get("maximo")),
       requiresApproval: d.get("aprobacion") === "on",
+      canonAmount: Number(canon) > 0 ? Number(canon) : null,
       schedule: horarios.flatMap((h, i) =>
         h.abierto ? [{ day: indice(i), opens: h.abre, closes: h.cierra }] : [],
       ),
@@ -241,8 +245,9 @@ function Formulario({
             name: "nombre",
             capacity: "capacidad",
             schedule: "dias",
+            canonAmount: "canon",
           } as const);
-          if (campos.nombre || campos.capacidad || campos.dias) setErr(campos);
+          if (campos.nombre || campos.capacidad || campos.dias || campos.canon) setErr(campos);
           else setFallo(true);
         },
       },
@@ -387,6 +392,14 @@ function Formulario({
             ))}
           </Select>
         </div>
+        <MoneyField
+          label="Canon por reserva"
+          name="canon"
+          value={canon}
+          onValueChange={setCanon}
+          help="Opcional. Se cobra en la cuota de la unidad después de usar la zona. Déjalo vacío si no tiene costo."
+          error={err.canon}
+        />
         <Checkbox
           name="aprobacion"
           label="Requiere aprobación"

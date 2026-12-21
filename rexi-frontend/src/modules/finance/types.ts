@@ -80,6 +80,9 @@ export interface Fee {
   extraordinaryItems?: ExtraordinaryItem[];
   fine?: number;
   fineItems?: FineItem[];
+  /** Canon de zonas comunes de las reservas realizadas que esta cuota cobra. */
+  zoneFee?: number;
+  zoneFeeItems?: { zone: string; date: string; amount: number }[];
 }
 
 /** Envío de recibos (CU-1.02.05): «n de total». */
@@ -113,6 +116,9 @@ export interface AccountFee {
   /** Multas firmes que suman a esta cuota (cada una con su falta). */
   fine?: number;
   fineItems?: FineItem[];
+  /** Canon de zonas comunes de las reservas realizadas que esta cuota cobra. */
+  zoneFee?: number;
+  zoneFeeItems?: { zone: string; date: string; amount: number }[];
 }
 
 export interface Account {

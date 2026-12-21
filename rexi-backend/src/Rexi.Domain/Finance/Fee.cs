@@ -29,6 +29,9 @@ public sealed class Fee : AuditableEntity
     public decimal ExtraordinaryAmount { get; set; }
     /// <summary>Multas firmes de la unidad cobradas en esta cuota (openspec/changes/agregar-multas).</summary>
     public decimal FineAmount { get; set; }
+
+    /// <summary>Canon de zonas comunes de las reservas realizadas que esta cuota cobra (línea «Zonas comunes»).</summary>
+    public decimal ZoneFeeAmount { get; set; }
     public decimal LateInterest { get; set; }
     public decimal CreditApplied { get; set; }
     /// <summary>Calculado antes del ajuste a mano.</summary>

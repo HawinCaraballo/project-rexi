@@ -23,11 +23,11 @@ internal static class BookingText
 
     public static ZoneDto ToDto(BookingZone z) => new(
         z.Id, z.Name, z.Capacity, z.BlockHours, z.NoticeDays, z.CancelHours, z.MaxPerMonth, z.RequiresApproval,
-        z.Schedule.OrderBy(d => (d.Day + 6) % 7).Select(d => new ZoneDayDto(d.Day, d.Opens, d.Closes)).ToList());
+        z.Schedule.OrderBy(d => (d.Day + 6) % 7).Select(d => new ZoneDayDto(d.Day, d.Opens, d.Closes)).ToList(), z.CanonAmount);
 
     public static BookingDto ToDto(Booking b, string zone, string unit, DateTimeOffset now) => new(
         b.Id, b.ZoneId, zone, b.UnitId, unit, b.BookedByName, b.Date, b.Hour, b.EndHour, b.People, b.Note, b.Status, b.Reason,
-        b.CancelHours, BookingRules.CanCancel(b, now), b.CreatedAt);
+        b.CancelHours, BookingRules.CanCancel(b, now), b.CreatedAt, b.FeeAmount);
 
     public static async Task<Dictionary<Guid, string>> UnitLabelsAsync(IResidentRepository residents, Guid complexId, CancellationToken ct) =>
         (await residents.UnitsAsync(complexId, ct)).ToDictionary(u => u.Id, u => u.Label);
@@ -152,7 +152,7 @@ public sealed class CreateBookingHandler(
         {
             ComplexId = me.ComplexId, ZoneId = zone.Id, UnitId = me.UnitId, BookedByUserId = user.UserId!.Value, BookedByName = me.FullName,
             Date = date, Hour = hour, EndHour = hour + zone.BlockHours, People = r.People!.Value,
-            Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(), CancelHours = zone.CancelHours,
+            Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(), CancelHours = zone.CancelHours, FeeAmount = zone.CanonAmount,
             Status = zone.RequiresApproval ? BookingStatus.Pending : BookingStatus.Confirmed, CreatedAt = clock.GetUtcNow(),
         };
         repo.Add(booking);
@@ -240,7 +240,7 @@ public sealed class GetAdminZoneHandler(IBookingRepository repo, IResidentialRep
 /// <summary>CU-1.07.13: crear (sin <c>ZoneId</c>) o editar una zona. Los cambios aplican a las reservas nuevas.</summary>
 public sealed record SaveZoneCommand(
     Guid ComplexId, Guid? ZoneId, string? Name, int? Capacity, int BlockHours, int NoticeDays, int CancelHours, int MaxPerMonth,
-    bool RequiresApproval, IReadOnlyList<ZoneDayDto>? Schedule) : IRequest<Result<ZoneDto>>;
+    bool RequiresApproval, IReadOnlyList<ZoneDayDto>? Schedule, decimal? CanonAmount = null) : IRequest<Result<ZoneDto>>;
 
 public sealed class SaveZoneValidator : AbstractValidator<SaveZoneCommand>
 {
@@ -252,6 +252,7 @@ public sealed class SaveZoneValidator : AbstractValidator<SaveZoneCommand>
         RuleFor(x => x.NoticeDays).InclusiveBetween(0, 60).WithMessage("Elige la antelación");
         RuleFor(x => x.CancelHours).InclusiveBetween(0, 240).WithMessage("Elige el plazo para cancelar");
         RuleFor(x => x.MaxPerMonth).InclusiveBetween(1, 31).WithMessage("Elige el máximo al mes");
+        RuleFor(x => x.CanonAmount).Must(c => c is null or > 0 and <= 100_000_000).WithMessage("Escribe un canon mayor que cero o déjalo vacío");
         RuleFor(x => x.Schedule).NotEmpty().WithMessage("Abre al menos un día");
         RuleForEach(x => x.Schedule).Must((x, d) => d.Closes - d.Opens >= x.BlockHours)
             .WithMessage(x => $"Debe caber al menos un bloque de {(x.BlockHours == 1 ? "1 hora" : $"{x.BlockHours} horas")}");
@@ -287,6 +288,7 @@ public sealed class SaveZoneHandler(IBookingRepository repo, IResidentialReposit
         zone.CancelHours = r.CancelHours;
         zone.MaxPerMonth = r.MaxPerMonth;
         zone.RequiresApproval = r.RequiresApproval;
+        zone.CanonAmount = r.CanonAmount ?? 0;
         zone.Schedule = r.Schedule!.DistinctBy(d => d.Day).Select(d => new ZoneDay { Day = d.Day, Opens = d.Opens, Closes = d.Closes }).ToList();
         zone.UpdatedAt = now;
         await repo.SaveChangesAsync(ct);

@@ -297,6 +297,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("cancel_hours");
 
+                    b.Property<DateTimeOffset?>("ChargedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("charged_at");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("closed_at");
@@ -320,6 +324,15 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<int>("EndHour")
                         .HasColumnType("integer")
                         .HasColumnName("end_hour");
+
+                    b.Property<decimal>("FeeAmount")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("fee_amount");
+
+                    b.Property<Guid?>("FeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fee_id");
 
                     b.Property<int>("Hour")
                         .HasColumnType("integer")
@@ -361,6 +374,9 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_bookings");
 
+                    b.HasIndex("FeeId")
+                        .HasDatabaseName("ix_bookings_fee_id");
+
                     b.HasIndex("Status", "Date")
                         .HasDatabaseName("ix_bookings_status_date");
 
@@ -389,6 +405,11 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<int>("CancelHours")
                         .HasColumnType("integer")
                         .HasColumnName("cancel_hours");
+
+                    b.Property<decimal>("CanonAmount")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("canon_amount");
 
                     b.Property<int>("Capacity")
                         .HasColumnType("integer")
@@ -730,6 +751,11 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("VoidedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("voided_at");
+
+                    b.Property<decimal>("ZoneFeeAmount")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("zone_fee_amount");
 
                     b.Property<uint>("xmin")
                         .IsConcurrencyToken()

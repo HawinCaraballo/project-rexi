@@ -67,7 +67,7 @@ public sealed class ListAccountUnitsHandler(IResidentialRepository repo, ICurren
 public sealed record GetUnitAccountQuery(Guid ComplexId, Guid UnitId) : IRequest<Result<UnitAccountDto>>;
 
 public sealed class GetUnitAccountHandler(
-    IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
+    IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetUnitAccountQuery, Result<UnitAccountDto>>
 {
     public async Task<Result<UnitAccountDto>> Handle(GetUnitAccountQuery request, CancellationToken ct)
@@ -84,6 +84,7 @@ public sealed class GetUnitAccountHandler(
         var today = ColombiaDate.Of(clock.GetUtcNow());
         var account = await ExtraordinaryItems.AttachAsync(finance, AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, all, today), ct);
         account = await Rexi.Application.Fines.FineBilling.AttachAsync(fines, account, ct);
+        account = await Rexi.Application.Bookings.ZoneFeeBilling.AttachAsync(bookings, account, ct);
         // Sin el pago, ¿la unidad quedaría con cuotas vencidas que hoy no tiene?
         bool ReturnsArrears(Payment p) => p.Status == PaymentStatus.Applied && account.OverdueCount == 0
             && AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, all.Where(x => x.Id != p.Id).ToList(), today).OverdueCount > 0;

@@ -77,7 +77,7 @@ public sealed class GetFeePreviewValidator : AbstractValidator<GetFeePreviewQuer
     public GetFeePreviewValidator() => RuleFor(x => x.Period).ValidPeriod();
 }
 
-public sealed class GetFeePreviewHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, ICurrentUser user, TimeProvider clock)
+public sealed class GetFeePreviewHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetFeePreviewQuery, Result<FeePreviewDto>>
 {
     public async Task<Result<FeePreviewDto>> Handle(GetFeePreviewQuery request, CancellationToken ct)
@@ -93,10 +93,12 @@ public sealed class GetFeePreviewHandler(IResidentialRepository repo, IFinanceRe
             .GroupBy(x => x.Share.UnitId).ToDictionary(g => g.Key, g => g.Sum(x => x.Share.Amount));
         var fineLines = await Rexi.Application.Fines.FineBilling.ForComplexAsync(fines, complex.Id, clock.GetUtcNow(), settle: false, ct);
 
+        var zoneLines = await Rexi.Application.Bookings.ZoneFeeBilling.ForComplexAsync(bookings, complex.Id, clock.GetUtcNow(), ct);
+
         var rows = units.Where(x => !generated.Contains(x.Unit.Id)).Select(x =>
         {
-            var a = FeeCalculator.For(complex, x.Unit, extraordinary.GetValueOrDefault(x.Unit.Id), fineLines[x.Unit.Id].Sum(f => f.Amount ?? 0));
-            return new FeePreviewRowDto(x.Unit.Id, x.Tower, x.Unit.Number, a.Base, a.Parking, a.Storage, a.Extraordinary, a.LateInterest, a.CreditApplied, a.Total, owners.GetValueOrDefault(x.Unit.Id), a.Fine);
+            var a = FeeCalculator.For(complex, x.Unit, extraordinary.GetValueOrDefault(x.Unit.Id), fineLines[x.Unit.Id].Sum(f => f.Amount ?? 0), zoneLines[x.Unit.Id].Sum(b => b.FeeAmount));
+            return new FeePreviewRowDto(x.Unit.Id, x.Tower, x.Unit.Number, a.Base, a.Parking, a.Storage, a.Extraordinary, a.LateInterest, a.CreditApplied, a.Total, owners.GetValueOrDefault(x.Unit.Id), a.Fine, a.ZoneFee);
         }).ToList();
 
         return Result.Success(new FeePreviewDto(
@@ -114,7 +116,7 @@ public sealed class ListFeesValidator : AbstractValidator<ListFeesQuery>
     public ListFeesValidator() => RuleFor(x => x.Period).ValidPeriod();
 }
 
-public sealed class ListFeesHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, ICurrentUser user)
+public sealed class ListFeesHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, ICurrentUser user)
     : IRequestHandler<ListFeesQuery, Result<IReadOnlyList<FeeDto>>>
 {
     public async Task<Result<IReadOnlyList<FeeDto>>> Handle(ListFeesQuery request, CancellationToken ct)
@@ -127,13 +129,14 @@ public sealed class ListFeesHandler(IResidentialRepository repo, IFinanceReposit
         var fees = await finance.GetFeesAsync(request.ComplexId, period.ToString(), false, ct);
         var items = await ExtraordinaryItems.ForFeesAsync(finance, fees.Where(f => f.ExtraordinaryAmount > 0).Select(f => f.Id), ct);
         var fineItems = await Rexi.Application.Fines.FineBilling.ItemsForFeesAsync(fines, fees.Where(f => f.FineAmount > 0).Select(f => f.Id), ct);
+        var zoneItems = await Rexi.Application.Bookings.ZoneFeeBilling.ItemsForFeesAsync(bookings, fees.Where(f => f.ZoneFeeAmount > 0).Select(f => f.Id), ct);
         return Result.Success<IReadOnlyList<FeeDto>>(fees
             .Select(f =>
             {
                 var u = units.GetValueOrDefault(f.UnitId);
                 return new FeeDto(f.Id, f.UnitId, u is null ? "" : towers.GetValueOrDefault(u.TowerId, ""), u?.Number ?? "", f.Period, f.DueDate,
                     f.BaseAmount, f.ParkingAmount, f.StorageAmount, f.ExtraordinaryAmount, f.LateInterest, f.CreditApplied,
-                    f.CalculatedTotal, f.Total, f.IsAdjusted, f.AdjustmentReason, f.Status, items.GetValueOrDefault(f.Id), f.FineAmount, fineItems.GetValueOrDefault(f.Id));
+                    f.CalculatedTotal, f.Total, f.IsAdjusted, f.AdjustmentReason, f.Status, items.GetValueOrDefault(f.Id), f.FineAmount, fineItems.GetValueOrDefault(f.Id), f.ZoneFeeAmount, zoneItems.GetValueOrDefault(f.Id));
             })
             .OrderBy(f => f.TowerName, StringComparer.CurrentCultureIgnoreCase).ThenBy(f => f.Number.PadLeft(10, '0'))
             .ToList());
