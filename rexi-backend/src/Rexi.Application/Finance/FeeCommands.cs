@@ -50,11 +50,14 @@ public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRep
             throw new ValidationException(new Dictionary<string, string[]> { ["adjustments"] = ["Ese ajuste es de una unidad que no está en el conjunto"] });
 
         var now = clock.GetUtcNow();
+        // Partes de cuotas extraordinarias de este mes que ninguna cuota ha tomado (cada una en la cuota de su unidad).
+        var pending = (await finance.GetPendingSharesAsync(complex.Id, period, ct)).ToLookup(x => x.Share.UnitId);
         var created = units.Where(x => !generated.Contains(x.Unit.Id)).Select(x =>
         {
-            var a = FeeCalculator.For(complex, x.Unit);
+            var unitShares = pending[x.Unit.Id].Select(p => p.Share).ToList();
+            var a = FeeCalculator.For(complex, x.Unit, unitShares.Sum(s => s.Amount));
             var adjustment = adjustments.GetValueOrDefault(x.Unit.Id);
-            return new Fee
+            var fee = new Fee
             {
                 ComplexId = complex.Id,
                 UnitId = x.Unit.Id,
@@ -72,6 +75,8 @@ public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRep
                 Status = FeeStatus.Draft,
                 CreatedAt = now,
             };
+            foreach (var share in unitShares) share.FeeId = fee.Id;
+            return fee;
         }).ToList();
 
         if (created.Count > 0)
@@ -105,6 +110,8 @@ public sealed class VoidFeeDraftHandler(IResidentialRepository repo, IFinanceRep
         var drafts = (await finance.GetFeesAsync(request.ComplexId, period.ToString(), false, ct)).Where(f => f.Status == FeeStatus.Draft).ToList();
         if (drafts.Count == 0) return Result.Failure<int>(FeeErrors.NoDraft);
         var now = clock.GetUtcNow();
+        // Las extraordinarias que esas cuotas tomaron quedan libres para la cuota que se regenere.
+        foreach (var (share, _) in await finance.GetSharesByFeeIdsAsync(drafts.Select(f => f.Id), ct)) share.FeeId = null;
         foreach (var f in drafts)
         {
             f.Status = FeeStatus.Voided;

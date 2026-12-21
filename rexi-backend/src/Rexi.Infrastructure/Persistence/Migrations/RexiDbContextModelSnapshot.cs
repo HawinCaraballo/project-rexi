@@ -482,6 +482,150 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("closures", "bookings");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Finance.ExtraordinaryCharge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ActReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("act_reference");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<DateOnly>("ChargeDate")
+                        .HasColumnType("date")
+                        .HasColumnName("charge_date");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Split")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("split");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_extraordinary_charges");
+
+                    b.HasIndex("ComplexId", "ChargeDate")
+                        .HasDatabaseName("ix_extraordinary_charges_complex_id_charge_date");
+
+                    b.ToTable("extraordinary_charges", "finance");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Finance.ExtraordinaryChargeShare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("ChargeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("charge_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid?>("FeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fee_id");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_extraordinary_charge_shares");
+
+                    b.HasIndex("FeeId")
+                        .HasDatabaseName("ix_extraordinary_charge_shares_fee_id");
+
+                    b.HasIndex("ChargeId", "UnitId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_extraordinary_charge_shares_charge_id_unit_id");
+
+                    b.HasIndex("UnitId", "FeeId")
+                        .HasDatabaseName("ix_extraordinary_charge_shares_unit_id_fee_id");
+
+                    b.ToTable("extraordinary_charge_shares", "finance");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Finance.Fee", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2349,6 +2493,39 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_closures_zones_zone_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Finance.ExtraordinaryCharge", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_extraordinary_charges_complexes_complex_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Finance.ExtraordinaryChargeShare", b =>
+                {
+                    b.HasOne("Rexi.Domain.Finance.ExtraordinaryCharge", null)
+                        .WithMany()
+                        .HasForeignKey("ChargeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_extraordinary_charge_shares_extraordinary_charges_charge_id");
+
+                    b.HasOne("Rexi.Domain.Finance.Fee", null)
+                        .WithMany()
+                        .HasForeignKey("FeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_extraordinary_charge_shares_fees_fee_id");
+
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_extraordinary_charge_shares_units_unit_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Finance.Fee", b =>

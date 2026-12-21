@@ -21,6 +21,16 @@ public interface IFinanceRepository
     /// <summary>Referencias de los pagos aplicados del conjunto (aviso de referencia repetida).</summary>
     Task<HashSet<string>> GetAppliedReferencesAsync(Guid complexId, CancellationToken ct);
     Task<IReadOnlyList<Fee>> GetFeesByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct);
+    void AddExtraordinaryCharge(ExtraordinaryCharge charge, IEnumerable<ExtraordinaryChargeShare> shares);
+    void AddExtraordinaryShares(IEnumerable<ExtraordinaryChargeShare> shares);
+    void RemoveExtraordinaryShares(IEnumerable<ExtraordinaryChargeShare> shares);
+    Task<IReadOnlyList<ExtraordinaryCharge>> GetExtraordinaryChargesAsync(Guid complexId, CancellationToken ct);
+    Task<ExtraordinaryCharge?> GetExtraordinaryChargeAsync(Guid complexId, Guid id, CancellationToken ct);
+    Task<IReadOnlyList<ExtraordinaryChargeShare>> GetSharesOfChargesAsync(IEnumerable<Guid> chargeIds, CancellationToken ct);
+    /// <summary>Partes activas del mes que ninguna cuota ha tomado, con el nombre de su extraordinaria.</summary>
+    Task<IReadOnlyList<(ExtraordinaryChargeShare Share, string ChargeName)>> GetPendingSharesAsync(Guid complexId, FeePeriod period, CancellationToken ct);
+    /// <summary>Partes que ya están en alguna de esas cuotas, con el nombre de su extraordinaria.</summary>
+    Task<IReadOnlyList<(ExtraordinaryChargeShare Share, string ChargeName)>> GetSharesByFeeIdsAsync(IEnumerable<Guid> feeIds, CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
 }
 
@@ -51,7 +61,8 @@ public sealed record GenerateFeesResultDto(string Period, DateOnly DueDate, int 
 public sealed record FeeDto(
     Guid Id, Guid UnitId, string TowerName, string Number, string Period, DateOnly DueDate,
     decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied,
-    decimal CalculatedTotal, decimal Total, bool Adjusted, string? AdjustmentReason, FeeStatus Status);
+    decimal CalculatedTotal, decimal Total, bool Adjusted, string? AdjustmentReason, FeeStatus Status,
+    IReadOnlyList<ExtraordinaryItemDto>? ExtraordinaryItems = null);
 
 /// <summary>Textos de A5 Generar cuotas (rexi-frontend › administradora/cuotas/generar).</summary>
 public static class FeeErrors

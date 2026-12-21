@@ -82,7 +82,7 @@ public sealed class GetUnitAccountHandler(
         var sent = await finance.GetSentFeesForUnitAsync(unit.Id, ct);
         var all = await finance.GetAllPaymentsForUnitAsync(unit.Id, ct);
         var today = ColombiaDate.Of(clock.GetUtcNow());
-        var account = AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, all, today);
+        var account = await ExtraordinaryItems.AttachAsync(finance, AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, all, today), ct);
         // Sin el pago, ¿la unidad quedaría con cuotas vencidas que hoy no tiene?
         bool ReturnsArrears(Payment p) => p.Status == PaymentStatus.Applied && account.OverdueCount == 0
             && AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, all.Where(x => x.Id != p.Id).ToList(), today).OverdueCount > 0;

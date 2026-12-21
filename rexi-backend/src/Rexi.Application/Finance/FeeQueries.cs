@@ -89,10 +89,12 @@ public sealed class GetFeePreviewHandler(IResidentialRepository repo, IFinanceRe
         var existing = await finance.GetFeesAsync(complex.Id, period.ToString(), false, ct);
         var generated = existing.Select(f => f.UnitId).ToHashSet();
         var owners = await repo.GetOwnerNamesAsync(complex.Id, ct);
+        var extraordinary = (await finance.GetPendingSharesAsync(complex.Id, period, ct))
+            .GroupBy(x => x.Share.UnitId).ToDictionary(g => g.Key, g => g.Sum(x => x.Share.Amount));
 
         var rows = units.Where(x => !generated.Contains(x.Unit.Id)).Select(x =>
         {
-            var a = FeeCalculator.For(complex, x.Unit);
+            var a = FeeCalculator.For(complex, x.Unit, extraordinary.GetValueOrDefault(x.Unit.Id));
             return new FeePreviewRowDto(x.Unit.Id, x.Tower, x.Unit.Number, a.Base, a.Parking, a.Storage, a.Extraordinary, a.LateInterest, a.CreditApplied, a.Total, owners.GetValueOrDefault(x.Unit.Id));
         }).ToList();
 
@@ -122,13 +124,14 @@ public sealed class ListFeesHandler(IResidentialRepository repo, IFinanceReposit
         var towers = (await repo.GetTowerEntitiesAsync(request.ComplexId, ct)).ToDictionary(t => t.Id, t => t.Name);
         var units = (await repo.GetUnitEntitiesAsync(request.ComplexId, ct)).ToDictionary(u => u.Id);
         var fees = await finance.GetFeesAsync(request.ComplexId, period.ToString(), false, ct);
+        var items = await ExtraordinaryItems.ForFeesAsync(finance, fees.Where(f => f.ExtraordinaryAmount > 0).Select(f => f.Id), ct);
         return Result.Success<IReadOnlyList<FeeDto>>(fees
             .Select(f =>
             {
                 var u = units.GetValueOrDefault(f.UnitId);
                 return new FeeDto(f.Id, f.UnitId, u is null ? "" : towers.GetValueOrDefault(u.TowerId, ""), u?.Number ?? "", f.Period, f.DueDate,
                     f.BaseAmount, f.ParkingAmount, f.StorageAmount, f.ExtraordinaryAmount, f.LateInterest, f.CreditApplied,
-                    f.CalculatedTotal, f.Total, f.IsAdjusted, f.AdjustmentReason, f.Status);
+                    f.CalculatedTotal, f.Total, f.IsAdjusted, f.AdjustmentReason, f.Status, items.GetValueOrDefault(f.Id));
             })
             .OrderBy(f => f.TowerName, StringComparer.CurrentCultureIgnoreCase).ThenBy(f => f.Number.PadLeft(10, '0'))
             .ToList());
