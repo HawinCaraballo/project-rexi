@@ -503,7 +503,7 @@ export default function Componentes() {
         </Block>
 
         <Block id="porteria" title="Resultado de portería" pieces="Organismos/GuardResult" description="Color, ícono y palabra; nunca solo color. Acciones de 56 px. En una pantalla real ocupa todo el alto en celular.">
-          <div className="grid gap-4 desktop:grid-cols-3">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 desktop:grid-cols-3">
             <GuardResult
               outcome="autorizado"
               detail="Visitante de la unidad 2-504, hasta las 18:00."

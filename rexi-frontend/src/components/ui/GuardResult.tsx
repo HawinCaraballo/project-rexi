@@ -52,7 +52,7 @@ export function GuardResult({
       <div aria-hidden className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <Icon size={40} weight="fill" aria-hidden className="shrink-0 animate-[result-in_var(--duration-base)_var(--ease-enter)]" />
-          <p className="type-display break-words hyphens-auto">{title}</p>
+          <p className="type-display min-w-0 break-words hyphens-auto">{title}</p>
         </div>
         <p className="type-body">{detail}</p>
         {note && <p className="type-label">{note}</p>}
