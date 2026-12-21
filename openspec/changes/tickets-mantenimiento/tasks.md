@@ -4,28 +4,28 @@
 
 ## 1. Dominio y base de datos
 
-- [ ] 1.1 Entidades `Ticket`, `TicketEvent`, `Provider` y `PreventiveTask` con máquina de estados y `xmin`. Verificar con pruebas unitarias de transiciones permitidas y prohibidas.
-- [ ] 1.2 Esquema `maintenance` con consecutivo único `MT-0001` por conjunto; migración `Maintenance` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración.
+- [x] 1.1 Entidades `Ticket`, `TicketEvent`, `Provider` y `PreventiveTask` con máquina de estados y `xmin`. Verificar con pruebas unitarias de transiciones permitidas y prohibidas.
+- [x] 1.2 Esquema `maintenance` con consecutivo único `MT-0001` por conjunto; migración `Maintenance` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración.
 
 ## 2. Tickets
 
-- [ ] 2.1 Crear solicitud (residente y administradora) con foto por `IStorageService`; `201` con `Location`. Verificar con «Solicitud del residente» y «Sin descripción».
-- [ ] 2.2 Asignar, cambiar estado y bitácora con `409` en conflictos. Verificar con «Asignar a un proveedor», «Transición no permitida» y «Dos cambios a la vez».
-- [ ] 2.3 Vista del residente con confirmar o reabrir una vez. Verificar con «Seguir mi solicitud» y «Ticket resuelto».
-- [ ] 2.4 Proveedores e historial por zona. Verificar con «Historial de una zona» y «Proveedor inactivo».
+- [x] 2.1 Crear solicitud (residente y administradora) con foto por `IStorageService`; `201` con `Location`. Verificar con «Solicitud del residente» y «Sin descripción».
+- [x] 2.2 Asignar, cambiar estado y bitácora con `409` en conflictos. Verificar con «Asignar a un proveedor», «Transición no permitida» y «Dos cambios a la vez».
+- [x] 2.3 Vista del residente con confirmar o reabrir una vez. Verificar con «Seguir mi solicitud» y «Ticket resuelto».
+- [x] 2.4 Proveedores e historial por zona. Verificar con «Historial de una zona» y «Proveedor inactivo».
 
 ## 3. Preventivo
 
-- [ ] 3.1 CRUD de tareas preventivas y worker diario con llave única por fecha. Verificar con «Llega la fecha», «Una sola vez por fecha» y «Pausar».
-- [ ] 3.2 Aviso 7 días antes a la administración. Verificar con «Aviso previo».
+- [x] 3.1 CRUD de tareas preventivas y worker diario con llave única por fecha. Verificar con «Llega la fecha», «Una sola vez por fecha» y «Pausar».
+- [x] 3.2 Aviso 7 días antes a la administración. Verificar con «Aviso previo».
 
 ## 4. Frontend
 
-- [ ] 4.1 Bandeja, ticket, proveedores y preventivas en `modules/maintenance`; vista del residente; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check`.
+- [x] 4.1 Bandeja, ticket, proveedores y preventivas en `modules/maintenance`; vista del residente; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check`.
 
 ## 5. Cierre
 
-- [ ] 5.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md`.
+- [x] 5.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md`.
 
 ## Workflow follow-up
 

@@ -34,7 +34,8 @@
     "extraordinaryFees": "Extraordinary fees",
     "fines": "Fines",
     "expenses": "Expenses",
-    "surveys": "Surveys"
+    "surveys": "Surveys",
+    "maintenance": "Maintenance"
   },
   "shell": {
     "changeProfile": "change profile",
@@ -338,6 +339,154 @@
       "failed": "We couldn't save your vote.",
       "participation": "Participation {percent} %",
       "closedSoon": "It no longer accepts votes."
+    }
+  },
+  "mantenimiento": {
+    "title": "Maintenance",
+    "description": "Repair requests for common areas, providers and preventive maintenance tasks.",
+    "status": {
+      "new": "New",
+      "assigned": "Assigned",
+      "inProgress": "In progress",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "taskState": {
+      "active": "Active",
+      "paused": "Paused",
+      "retired": "Retired"
+    },
+    "providerState": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "units": {
+      "days": "days",
+      "months": "months",
+      "years": "years"
+    },
+    "events": {
+      "created": "Created",
+      "assigned": "Assigned",
+      "started": "In progress",
+      "resolved": "Resolved",
+      "closed": "Closed",
+      "reopened": "Reopened",
+      "note": "Note"
+    },
+    "views": {
+      "label": "View",
+      "tickets": "Requests",
+      "providers": "Providers",
+      "preventive": "Preventive"
+    },
+    "cols": {
+      "code": "Code",
+      "area": "Area",
+      "status": "Status",
+      "provider": "Provider",
+      "created": "Created"
+    },
+    "filters": {
+      "status": "Status",
+      "all": "All",
+      "area": "Area",
+      "areaHelp": "Choose an area to see its history.",
+      "allAreas": "All areas"
+    },
+    "new": "New request",
+    "open": "View",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Retry",
+    "loadError": "We couldn't load maintenance. Check your connection.",
+    "failed": "We couldn't complete the action. Try again.",
+    "empty": {
+      "title": "No requests",
+      "description": "When a resident or you ask for a repair it shows up here."
+    },
+    "preventiveTag": "Preventive maintenance",
+    "seePhoto": "View photo",
+    "log": "Log",
+    "form": {
+      "title": "New request",
+      "area": "Common area",
+      "areaHelp": "For example: Elevator in tower A.",
+      "description": "Describe the problem",
+      "photo": "Photo",
+      "photoCta": "Choose photo",
+      "photoHelp": "Optional. JPG, PNG, HEIC or WEBP up to 10 MB.",
+      "send": "Send request",
+      "areaRequired": "Choose or enter the common area",
+      "descriptionShort": "Describe the problem in at least 10 characters",
+      "failed": "We couldn't send the request."
+    },
+    "actions": {
+      "provider": "Provider",
+      "chooseProvider": "Choose a provider",
+      "providerRequired": "Choose the provider",
+      "assign": "Assign",
+      "reassign": "Reassign",
+      "start": "Start work",
+      "resolve": "Mark resolved",
+      "close": "Close ticket",
+      "note": "Note",
+      "noteHelp": "The person who asked sees the latest note.",
+      "saveNote": "Save note"
+    },
+    "providers": {
+      "new": "New provider",
+      "editTitle": "Edit provider",
+      "name": "Name",
+      "specialty": "Specialty",
+      "contact": "Contact",
+      "contactHelp": "The company's phone or email.",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "emptyTitle": "No providers",
+      "emptyDescription": "Add the providers you assign maintenance to.",
+      "nameRequired": "Enter the name",
+      "specialtyRequired": "Enter the specialty",
+      "contactRequired": "Enter the contact"
+    },
+    "preventive": {
+      "new": "New task",
+      "editTitle": "Edit task",
+      "task": "Task",
+      "every": "Every",
+      "everyValue": "{n} {unit}",
+      "unit": "Unit",
+      "next": "Next date",
+      "nextHelp": "The ticket is created that day.",
+      "notice": "When the date arrives a new ticket is created, and the administration gets a notice 7 days before.",
+      "pause": "Pause",
+      "resume": "Resume",
+      "retire": "Retire task",
+      "emptyTitle": "No preventive tasks",
+      "emptyDescription": "Schedule periodic checks, like the pumps or the water tank.",
+      "descriptionRequired": "Describe the task",
+      "everyInvalid": "Enter a number between 1 and 365",
+      "nextRequired": "Choose the next date",
+      "nextPast": "It must be today or a future date"
+    },
+    "mine": {
+      "title": "Maintenance",
+      "description": "Ask for a common-area repair and follow its progress.",
+      "pqrsHint": "For something inside your apartment use PQRS.",
+      "pqrsLink": "Go to PQRS",
+      "new": "Request maintenance",
+      "formHelp": "Common areas only: elevators, pool, gatehouse, parking…",
+      "sent": "Request sent. The administration will review it.",
+      "emptyTitle": "You haven't requested maintenance",
+      "emptyDescription": "When you request a repair it shows up here with its progress.",
+      "lastNote": "Latest note:",
+      "resolvedHelp": "The administration marked this request as resolved. Confirm it, or reopen it if the problem continues.",
+      "confirm": "It's resolved",
+      "reopen": "Reopen",
+      "confirmed": "Thanks, we closed the request.",
+      "reopened": "We reopened the request."
     }
   },
   "multas": {
