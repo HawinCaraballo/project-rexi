@@ -2342,6 +2342,153 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("changes", "rules");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Surveys.Survey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("audience");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTimeOffset>("ClosesAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closes_at");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("question");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.PrimitiveCollection<List<Guid>>("TowerIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("tower_ids");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_surveys");
+
+                    b.HasIndex("ComplexId", "Status", "ClosesAt")
+                        .HasDatabaseName("ix_surveys_complex_id_status_closes_at");
+
+                    b.ToTable("surveys", "surveys");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Surveys.SurveyOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_survey_options");
+
+                    b.HasIndex("SurveyId")
+                        .HasDatabaseName("ix_survey_options_survey_id");
+
+                    b.ToTable("survey_options", "surveys");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Surveys.SurveyVote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("OptionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("option_id");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("survey_id");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<DateTimeOffset>("VotedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voted_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_survey_votes");
+
+                    b.HasIndex("OptionId")
+                        .HasDatabaseName("ix_survey_votes_option_id");
+
+                    b.HasIndex("UnitId")
+                        .HasDatabaseName("ix_survey_votes_unit_id");
+
+                    b.HasIndex("SurveyId", "UnitId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_survey_votes_survey_id_unit_id");
+
+                    b.ToTable("survey_votes", "surveys");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Vehicles.Vehicle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3226,6 +3373,50 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_unit_residents_units_unit_id");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Surveys.Survey", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_surveys_complexes_complex_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Surveys.SurveyOption", b =>
+                {
+                    b.HasOne("Rexi.Domain.Surveys.Survey", null)
+                        .WithMany("Options")
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_options_surveys_survey_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Surveys.SurveyVote", b =>
+                {
+                    b.HasOne("Rexi.Domain.Surveys.SurveyOption", null)
+                        .WithMany()
+                        .HasForeignKey("OptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_votes_survey_options_option_id");
+
+                    b.HasOne("Rexi.Domain.Surveys.Survey", null)
+                        .WithMany()
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_votes_surveys_survey_id");
+
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_survey_votes_units_unit_id");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Vehicles.Vehicle", b =>
                 {
                     b.HasOne("Rexi.Domain.Residential.Complex", null)
@@ -3283,6 +3474,11 @@ namespace Rexi.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Rexi.Domain.Pqrs.PqrsCase", b =>
                 {
                     b.Navigation("Events");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Surveys.Survey", b =>
+                {
+                    b.Navigation("Options");
                 });
 #pragma warning restore 612, 618
         }
