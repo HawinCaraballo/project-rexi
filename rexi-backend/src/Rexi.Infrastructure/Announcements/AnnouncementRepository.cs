@@ -36,9 +36,9 @@ public sealed class AnnouncementRepository(RexiDbContext db) : IAnnouncementRepo
 /// <summary>*Dato pendiente*: la notificación en la app y por correo. Por ahora queda en el log.</summary>
 public sealed class LogAnnouncementNotifier(ILogger<LogAnnouncementNotifier> logger) : IAnnouncementNotifier
 {
-    public Task PublishedAsync(Announcement announcement, int recipients, CancellationToken ct)
+    public Task PublishedAsync(Announcement announcement, IReadOnlyCollection<Guid> recipients, CancellationToken ct)
     {
-        logger.LogInformation("Comunicado {Id} publicado: aviso a {Recipients} residentes con cuenta activa", announcement.Id, recipients);
+        logger.LogInformation("Comunicado {Id} publicado: aviso a {Recipients} residentes con cuenta activa", announcement.Id, recipients.Count);
         return Task.CompletedTask;
     }
 }

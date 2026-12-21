@@ -489,6 +489,37 @@
       "reopened": "We reopened the request."
     }
   },
+  "notificaciones": {
+    "title": "Notifications",
+    "description": "Updates on what happens in your complex: parcels, announcements and more.",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "inbox": "Inbox",
+    "markAll": "Mark all",
+    "unread": "Unread",
+    "loading": "Loading your notifications…",
+    "emptyTitle": "You have no notifications",
+    "emptyDescription": "When a parcel arrives or an announcement is published, you will see it here.",
+    "loadError": "We could not load your notifications.",
+    "retry": "Try again",
+    "pages": "Pages",
+    "types": {
+      "parcelArrived": "A parcel arrives",
+      "parcelDelivered": "Your parcel is handed over",
+      "parcelReminder": "Reminder of an uncollected parcel",
+      "announcementPublished": "New announcements",
+      "arrearsBlock": "Block for arrears",
+      "accountSecurity": "Your account security"
+    },
+    "prefs": {
+      "title": "What we tell you in the app",
+      "description": "Choose what you want to be notified about inside the app.",
+      "critical": "We always notify you of this in the app.",
+      "saved": "Your preferences were saved.",
+      "error": "We could not save your preferences. Try again."
+    },
+    "markAllRest": "as read"
+  },
   "multas": {
     "title": "Fines",
     "description": "Gate staff propose them, the administration approves them and they are billed in the fee once final.",

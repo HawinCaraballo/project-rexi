@@ -23,7 +23,7 @@ public interface IAnnouncementRepository
 public interface IAnnouncementNotifier
 {
     /// <summary>A los residentes con cuenta activa de la audiencia: se publicó un comunicado.</summary>
-    Task PublishedAsync(Announcement announcement, int recipients, CancellationToken ct);
+    Task PublishedAsync(Announcement announcement, IReadOnlyCollection<Guid> recipients, CancellationToken ct);
 }
 
 public sealed record AudienceDto(AudienceKind Kind, IReadOnlyList<Guid> TowerIds, IReadOnlyList<Guid> UnitIds, AudienceRole Role);

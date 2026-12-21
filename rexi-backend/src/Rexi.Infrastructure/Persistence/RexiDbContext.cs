@@ -26,6 +26,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string ExpensesSchema = "expenses";
     public const string SurveysSchema = "surveys";
     public const string MaintenanceSchema = "maintenance";
+    public const string NotificationsSchema = "notifications";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -60,6 +61,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Maintenance.TicketEvent> TicketEvents => Set<Rexi.Domain.Maintenance.TicketEvent>();
     public DbSet<Rexi.Domain.Maintenance.MaintenanceProvider> MaintenanceProviders => Set<Rexi.Domain.Maintenance.MaintenanceProvider>();
     public DbSet<Rexi.Domain.Maintenance.PreventiveTask> PreventiveTasks => Set<Rexi.Domain.Maintenance.PreventiveTask>();
+    public DbSet<Rexi.Domain.Notifications.Notification> Notifications => Set<Rexi.Domain.Notifications.Notification>();
+    public DbSet<Rexi.Domain.Notifications.NotificationPreference> NotificationPreferences => Set<Rexi.Domain.Notifications.NotificationPreference>();
+    public DbSet<Rexi.Domain.Notifications.NotificationDelivery> NotificationDeliveries => Set<Rexi.Domain.Notifications.NotificationDelivery>();
     public DbSet<Rexi.Domain.Expenses.ExpenseCategory> ExpenseCategories => Set<Rexi.Domain.Expenses.ExpenseCategory>();
     public DbSet<Rexi.Domain.Expenses.Expense> Expenses => Set<Rexi.Domain.Expenses.Expense>();
     public DbSet<Rexi.Domain.Expenses.ExpenseEvent> ExpenseEvents => Set<Rexi.Domain.Expenses.ExpenseEvent>();
@@ -538,6 +542,37 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasOne<Unit>().WithMany().HasForeignKey(v => v.UnitId).OnDelete(DeleteBehavior.Restrict);
             // Un voto por unidad: cambiarlo actualiza esta fila.
             b.HasIndex(v => new { v.SurveyId, v.UnitId }).IsUnique();
+        });
+        builder.Entity<Rexi.Domain.Notifications.Notification>(b =>
+        {
+            b.ToTable("notifications", NotificationsSchema);
+            b.HasKey(x => x.Id);
+            b.Ignore(x => x.Read);
+            b.Property(x => x.Type).HasConversion<string>().HasMaxLength(30);
+            b.Property(x => x.Title).HasMaxLength(120);
+            b.Property(x => x.Body).HasMaxLength(300);
+            b.Property(x => x.Link).HasMaxLength(200);
+            b.Property(x => x.EventKey).HasMaxLength(120);
+            b.HasIndex(x => new { x.EventKey, x.UserId }).IsUnique();
+            b.HasIndex(x => new { x.UserId, x.CreatedAt });
+        });
+        builder.Entity<Rexi.Domain.Notifications.NotificationPreference>(b =>
+        {
+            b.ToTable("notification_preferences", NotificationsSchema);
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Type).HasConversion<string>().HasMaxLength(30);
+            b.Property(x => x.Channel).HasConversion<string>().HasMaxLength(10);
+            b.HasIndex(x => new { x.UserId, x.Type, x.Channel }).IsUnique();
+        });
+        builder.Entity<Rexi.Domain.Notifications.NotificationDelivery>(b =>
+        {
+            b.ToTable("notification_deliveries", NotificationsSchema);
+            b.HasKey(x => x.Id);
+            b.Property(x => x.EventKey).HasMaxLength(120);
+            b.Property(x => x.Channel).HasConversion<string>().HasMaxLength(10);
+            b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+            b.Property(x => x.Error).HasMaxLength(300);
+            b.HasIndex(x => new { x.EventKey, x.UserId, x.Channel }).IsUnique();
         });
         builder.Entity<Rexi.Domain.Maintenance.MaintenanceProvider>(b =>
         {

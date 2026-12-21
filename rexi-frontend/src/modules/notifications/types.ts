@@ -1,0 +1,23 @@
+export type NotificationType =
+  | "parcelArrived"
+  | "parcelDelivered"
+  | "parcelReminder"
+  | "announcementPublished"
+  | "arrearsBlock"
+  | "accountSecurity";
+
+export type Notificacion = {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  /** Ruta de la app a la que lleva al abrirla. */
+  link: string | null;
+  createdAt: string;
+  read: boolean;
+};
+
+export type NotificacionesPage = { items: Notificacion[]; total: number; unread: number; page: number; pageSize: number };
+
+/** Un renglón por tipo de aviso. `critical`: la app no se puede apagar. */
+export type Preferencia = { type: NotificationType; critical: boolean; inApp: boolean; email: boolean; push: boolean };

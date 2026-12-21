@@ -4,17 +4,17 @@
 
 ## 1. Núcleo
 
-- [ ] 1.1 Módulo `Notifications` en Domain, Application e Infrastructure con esquema `notifications` y tablas `notifications`, `notification_preferences`, `notification_deliveries`; migración `Notifications` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración y las pruebas de arquitectura.
-- [ ] 1.2 `INotificationService`, canal en app y llave de idempotencia. Verificar con «Llega una encomienda» y «Sin destinatarios».
+- [x] 1.1 Módulo `Notifications` en Domain, Application e Infrastructure con esquema `notifications` y tablas `notifications`, `notification_preferences`, `notification_deliveries`; migración `Notifications` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración y las pruebas de arquitectura.
+- [x] 1.2 `INotificationService`, canal en app y llave de idempotencia. Verificar con «Llega una encomienda» y «Sin destinatarios».
 
 ## 2. API del residente
 
-- [ ] 2.1 `GET api/v1/me/notifications`, marcar leída, marcar todas y contador. Verificar con «Bandeja de notificaciones» y «Marcar como leída y abrir».
-- [ ] 2.2 `GET/PUT api/v1/me/notification-preferences` con avisos críticos fijos. Verificar con «Preferencias de canal».
+- [x] 2.1 `GET api/v1/me/notifications`, marcar leída, marcar todas y contador. Verificar con «Bandeja de notificaciones» y «Marcar como leída y abrir».
+- [x] 2.2 `GET/PUT api/v1/me/notification-preferences` con avisos críticos fijos. Verificar con «Preferencias de canal».
 
 ## 3. Migrar notificadores (un PR por módulo)
 
-- [ ] 3.1 Encomiendas y comunicados. Verificar que sus pruebas de integración existentes siguen en verde y que aparece la notificación.
+- [x] 3.1 Encomiendas y comunicados. Verificar que sus pruebas de integración existentes siguen en verde y que aparece la notificación.
 - [ ] 3.2 PQRS, reservas, vehículos y visitas.
 - [ ] 3.3 Cuotas, mora, residentes e invitaciones (sin enviar el enlace por correo hasta el canal real).
 
@@ -28,7 +28,7 @@
 
 ## 6. Frontend
 
-- [ ] 6.1 Campana, lista, detalle y preferencias en `modules/notifications`; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check`.
+- [x] 6.1 Campana, lista, detalle y preferencias en `modules/notifications`; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check`.
 
 ## 7. Cierre
 
