@@ -3,6 +3,8 @@ export type NotificationType =
   | "parcelDelivered"
   | "parcelReminder"
   | "announcementPublished"
+  | "incidentUrgent"
+  | "incidentAttended"
   | "arrearsBlock"
   | "accountSecurity";
 

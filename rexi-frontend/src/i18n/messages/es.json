@@ -35,7 +35,8 @@
     "fines": "Multas",
     "expenses": "Gastos",
     "surveys": "Encuestas",
-    "maintenance": "Mantenimiento"
+    "maintenance": "Mantenimiento",
+    "incidents": "Novedades"
   },
   "shell": {
     "changeProfile": "cambiar de perfil",
@@ -509,7 +510,9 @@
       "parcelReminder": "Recordatorio de una encomienda sin recoger",
       "announcementPublished": "Comunicados nuevos",
       "arrearsBlock": "Bloqueo por mora",
-      "accountSecurity": "Seguridad de tu cuenta"
+      "accountSecurity": "Seguridad de tu cuenta",
+      "incidentUrgent": "Novedades urgentes",
+      "incidentAttended": "Atienden tu novedad"
     },
     "prefs": {
       "title": "Qué te avisamos en la app",
@@ -519,6 +522,105 @@
       "error": "No pudimos guardar tus preferencias. Inténtalo de nuevo."
     },
     "markAllRest": "como leídas"
+  },
+  "novedades": {
+    "title": "Novedades",
+    "retry": "Reintentar",
+    "loadError": "No pudimos cargar las novedades.",
+    "open": "Abrir",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "pages": "Páginas",
+    "failed": "No pudimos guardar el cambio. Inténtalo de nuevo.",
+    "seePhoto": "Ver foto",
+    "log": "Bitácora",
+    "emptyTitle": "No hay novedades",
+    "emptyDescription": "Cuando alguien reporte algo, aparecerá aquí, de lo más urgente a lo menos.",
+    "suggested": "Sugerencia automática: {text}",
+    "changedFrom": "Se había sugerido «{from}». Cambiada por {by}.",
+    "admin": {
+      "title": "Novedades",
+      "description": "Lo que reportan residentes y portería, ordenado por prioridad."
+    },
+    "mine": {
+      "title": "Mis novedades",
+      "description": "Reporta lo que pasa en tu conjunto y mira cómo va.",
+      "new": "Reportar una novedad",
+      "emptyTitle": "Aún no has reportado nada",
+      "emptyDescription": "Si ves un daño, ruido, fuga o algo de seguridad, repórtalo aquí.",
+      "sent": "Recibimos tu reporte. La administración lo va a revisar.",
+      "lastNote": "Nota de la administración:"
+    },
+    "gate": {
+      "title": "Novedades",
+      "description": "Reporta lo que ves durante tu turno.",
+      "sent": "Registramos la novedad. La administración la va a revisar."
+    },
+    "cols": {
+      "code": "Código",
+      "location": "Lugar",
+      "priority": "Prioridad",
+      "status": "Estado",
+      "created": "Fecha"
+    },
+    "filters": {
+      "status": "Estado",
+      "all": "Todos"
+    },
+    "status": {
+      "new": "Nueva",
+      "inReview": "En revisión",
+      "attended": "Atendida",
+      "discarded": "Descartada"
+    },
+    "priority": {
+      "unclassified": "Sin clasificar",
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta",
+      "urgent": "Urgente"
+    },
+    "category": {
+      "unclassified": "Sin categoría",
+      "maintenance": "Mantenimiento",
+      "security": "Seguridad",
+      "noise": "Ruido",
+      "leak": "Fuga o humedad",
+      "other": "Otra"
+    },
+    "events": {
+      "reported": "Reportada",
+      "priorityChanged": "Prioridad cambiada",
+      "inReview": "En revisión",
+      "attended": "Atendida",
+      "discarded": "Descartada",
+      "note": "Nota"
+    },
+    "actions": {
+      "priority": "Prioridad",
+      "choosePriority": "Elige la prioridad",
+      "note": "Nota",
+      "noteHelp": "Quien reportó ve la nota cuando la atiendes.",
+      "saveNote": "Guardar nota",
+      "review": "Poner en revisión",
+      "attend": "Marcar atendida",
+      "discard": "Descartar"
+    },
+    "form": {
+      "title": "Reportar una novedad",
+      "help": "Cuéntanos qué pasó y dónde.",
+      "danger": "Si hay peligro, llama al 123.",
+      "location": "Dónde pasó",
+      "locationHelp": "Una zona o unidad, por ejemplo «Parqueadero del sótano 1».",
+      "locationRequired": "Escribe dónde pasó",
+      "description": "Qué pasó",
+      "descriptionShort": "Cuenta qué pasó con al menos 10 caracteres",
+      "photo": "Foto",
+      "photoCta": "Agregar foto",
+      "photoHelp": "Opcional. JPG, PNG, HEIC o WEBP de hasta 10 MB.",
+      "send": "Enviar reporte",
+      "failed": "No pudimos enviar el reporte. Inténtalo de nuevo."
+    }
   },
   "multas": {
     "title": "Multas",

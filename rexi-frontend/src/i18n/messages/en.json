@@ -35,7 +35,8 @@
     "fines": "Fines",
     "expenses": "Expenses",
     "surveys": "Surveys",
-    "maintenance": "Maintenance"
+    "maintenance": "Maintenance",
+    "incidents": "Incidents"
   },
   "shell": {
     "changeProfile": "change profile",
@@ -509,7 +510,9 @@
       "parcelReminder": "Reminder of an uncollected parcel",
       "announcementPublished": "New announcements",
       "arrearsBlock": "Block for arrears",
-      "accountSecurity": "Your account security"
+      "accountSecurity": "Your account security",
+      "incidentUrgent": "Urgent incidents",
+      "incidentAttended": "Your incident is attended"
     },
     "prefs": {
       "title": "What we tell you in the app",
@@ -519,6 +522,105 @@
       "error": "We could not save your preferences. Try again."
     },
     "markAllRest": "as read"
+  },
+  "novedades": {
+    "title": "Incidents",
+    "retry": "Try again",
+    "loadError": "We could not load the incidents.",
+    "open": "Open",
+    "close": "Close",
+    "cancel": "Cancel",
+    "pages": "Pages",
+    "failed": "We could not save the change. Try again.",
+    "seePhoto": "See photo",
+    "log": "Log",
+    "emptyTitle": "No incidents",
+    "emptyDescription": "When someone reports something it will show up here, most urgent first.",
+    "suggested": "Automatic suggestion: {text}",
+    "changedFrom": "«{from}» was suggested. Changed by {by}.",
+    "admin": {
+      "title": "Incidents",
+      "description": "What residents and the front desk report, sorted by priority."
+    },
+    "mine": {
+      "title": "My incidents",
+      "description": "Report what happens in your complex and follow up.",
+      "new": "Report an incident",
+      "emptyTitle": "You have not reported anything yet",
+      "emptyDescription": "If you see damage, noise, a leak or a safety issue, report it here.",
+      "sent": "We got your report. The administration will review it.",
+      "lastNote": "Note from the administration:"
+    },
+    "gate": {
+      "title": "Incidents",
+      "description": "Report what you see during your shift.",
+      "sent": "The incident was recorded. The administration will review it."
+    },
+    "cols": {
+      "code": "Code",
+      "location": "Place",
+      "priority": "Priority",
+      "status": "Status",
+      "created": "Date"
+    },
+    "filters": {
+      "status": "Status",
+      "all": "All"
+    },
+    "status": {
+      "new": "New",
+      "inReview": "In review",
+      "attended": "Attended",
+      "discarded": "Discarded"
+    },
+    "priority": {
+      "unclassified": "Unclassified",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "category": {
+      "unclassified": "No category",
+      "maintenance": "Maintenance",
+      "security": "Security",
+      "noise": "Noise",
+      "leak": "Leak or damp",
+      "other": "Other"
+    },
+    "events": {
+      "reported": "Reported",
+      "priorityChanged": "Priority changed",
+      "inReview": "In review",
+      "attended": "Attended",
+      "discarded": "Discarded",
+      "note": "Note"
+    },
+    "actions": {
+      "priority": "Priority",
+      "choosePriority": "Choose the priority",
+      "note": "Note",
+      "noteHelp": "The person who reported sees the note when you attend it.",
+      "saveNote": "Save note",
+      "review": "Put in review",
+      "attend": "Mark attended",
+      "discard": "Discard"
+    },
+    "form": {
+      "title": "Report an incident",
+      "help": "Tell us what happened and where.",
+      "danger": "If there is danger, call 123.",
+      "location": "Where it happened",
+      "locationHelp": "A zone or unit, for example «Basement 1 parking».",
+      "locationRequired": "Write where it happened",
+      "description": "What happened",
+      "descriptionShort": "Describe what happened in at least 10 characters",
+      "photo": "Photo",
+      "photoCta": "Add photo",
+      "photoHelp": "Optional. JPG, PNG, HEIC or WEBP up to 10 MB.",
+      "send": "Send report",
+      "failed": "We could not send the report. Try again."
+    }
   },
   "multas": {
     "title": "Fines",
