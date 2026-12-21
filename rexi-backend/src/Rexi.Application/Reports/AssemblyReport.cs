@@ -27,7 +27,21 @@ public interface IAssemblyReportSource
     Task<IReadOnlyList<Booking>> BookingsAsync(Guid complexId, CancellationToken ct);
     Task<IReadOnlyList<GateEvent>> GateEventsAsync(Guid complexId, CancellationToken ct);
     Task<IReadOnlyList<Parcel>> ParcelsAsync(Guid complexId, CancellationToken ct);
+
+    /// <summary>Gastos activos con el nombre de su categoría (sin soporte ni proveedor).</summary>
+    Task<IReadOnlyList<ExpenseFact>> ExpensesAsync(Guid complexId, CancellationToken ct);
+
+    Task<IReadOnlyList<BudgetFact>> BudgetAsync(Guid complexId, CancellationToken ct);
 }
+
+public sealed record ExpenseFact(DateOnly Date, string Category, decimal Amount);
+
+public sealed record BudgetFact(int Year, decimal Amount);
+
+public sealed record AmountDto(string Label, decimal Amount);
+
+/// <summary>Gastos del periodo por categoría. <c>Budgeted</c> y <c>ExecutionPercent</c> solo si el periodo es de un solo año con presupuesto.</summary>
+public sealed record ExpensesSummaryDto(decimal Total, IReadOnlyList<AmountDto> ByCategory, decimal? Budgeted, int? ExecutionPercent);
 
 public sealed record CollectionDto(decimal Billed, decimal Collected);
 
@@ -46,7 +60,8 @@ public sealed record AccessDto(int Visitors, int VehicleEntries, int Parcels);
 /// </summary>
 public sealed record AssemblyReportDto(
     string From, string To, DateOnly CutOff, string? DataSince,
-    CollectionDto? Collection, PortfolioDto? Portfolio, PqrsSummaryDto? Pqrs, IReadOnlyList<CountDto>? Zones, AccessDto? Access);
+    CollectionDto? Collection, PortfolioDto? Portfolio, PqrsSummaryDto? Pqrs, IReadOnlyList<CountDto>? Zones, AccessDto? Access,
+    ExpensesSummaryDto? Expenses = null);
 
 public static class AssemblyReportErrors
 {
@@ -126,6 +141,23 @@ internal static class AssemblyReportBuilder
             accounts.Where(a => a.OverdueCount > 0).Sum(a => a.BalanceDue));
     }
 
+    /// <summary>Gastos del periodo; <c>null</c> si no hay. Con un solo año y presupuesto, suma la ejecución contra el presupuesto anual.</summary>
+    public static ExpensesSummaryDto? ExpensesOf(IReadOnlyList<ExpenseFact> facts, IReadOnlyList<BudgetFact> budget, string from, string to)
+    {
+        var inRange = facts.Where(e => ReportPeriod.In(ReportPeriod.Month(e.Date), from, to)).ToList();
+        if (inRange.Count == 0) return null;
+        var total = inRange.Sum(e => e.Amount);
+        decimal? budgeted = null;
+        int? percent = null;
+        if (from[..4] == to[..4] && int.Parse(from[..4], CultureInfo.InvariantCulture) is var year && budget.Where(b => b.Year == year).Sum(b => b.Amount) is > 0 and var annual)
+        {
+            budgeted = annual;
+            percent = (int)Math.Round(total / annual * 100, MidpointRounding.AwayFromZero);
+        }
+        return new ExpensesSummaryDto(
+            total, inRange.GroupBy(e => e.Category).OrderBy(g => g.Key).Select(g => new AmountDto(g.Key, g.Sum(e => e.Amount))).ToList(), budgeted, percent);
+    }
+
     public static async Task<AssemblyReportDto> BuildAsync(
         IResidentialRepository repo, IAssemblyReportSource source, Guid complexId, string from, string to, DateTimeOffset now, CancellationToken ct)
     {
@@ -137,6 +169,8 @@ internal static class AssemblyReportBuilder
         var bookings = await source.BookingsAsync(complexId, ct);
         var gate = (await source.GateEventsAsync(complexId, ct)).Where(e => e.UndoneAt is null && e.VoidedBy is null).ToList();
         var parcels = await source.ParcelsAsync(complexId, ct);
+        var expenseFacts = await source.ExpensesAsync(complexId, ct);
+        var budgetFacts = await source.BudgetAsync(complexId, ct);
         bool In(string month) => ReportPeriod.In(month, from, to);
 
         var recaudo = Collection(fees, payments, from, to);
@@ -180,6 +214,7 @@ internal static class AssemblyReportBuilder
             .Concat(bookings.Select(b => ReportPeriod.Month(b.Date)))
             .Concat(gate.Select(e => ReportPeriod.Month(e.At)))
             .Concat(parcels.Select(p => ReportPeriod.Month(p.ArrivedAt)))
+            .Concat(expenseFacts.Select(e => ReportPeriod.Month(e.Date)))
             .Order(StringComparer.Ordinal)
             .ToList();
 
@@ -187,7 +222,8 @@ internal static class AssemblyReportBuilder
             from, to, today, months.FirstOrDefault(),
             collection, portfolio, pqrsSummary,
             zoneCounts.Any(z => z.Count > 0) ? zoneCounts : null,
-            access is { Visitors: 0, VehicleEntries: 0, Parcels: 0 } ? null : access);
+            access is { Visitors: 0, VehicleEntries: 0, Parcels: 0 } ? null : access,
+            ExpensesOf(expenseFacts, budgetFacts, from, to));
     }
 }
 
@@ -201,6 +237,7 @@ public static class AssemblySections
         ("pqrs", "PQRS"),
         ("zonas", "Zonas comunes"),
         ("accesos", "Accesos"),
+        ("gastos", "Gastos y presupuesto"),
     ];
 }
 
@@ -269,6 +306,12 @@ public sealed class GetAssemblyReportPdfHandler(IResidentialRepository repo, IAs
                     break;
                 case "zonas" when r.Zones is { } z:
                     rows.Add(($"{heading} | Reservas por zona", string.Join(", ", z.Select(x => $"{x.Label} {x.Count}"))));
+                    break;
+                case "gastos" when r.Expenses is { } g:
+                    rows.Add(($"{heading} | Total de gastos", DocumentFormat.Money(g.Total)));
+                    rows.Add(($"{heading} | Por categoría", string.Join(", ", g.ByCategory.Select(x => $"{x.Label} {DocumentFormat.Money(x.Amount)}"))));
+                    if (g is { Budgeted: { } budgeted, ExecutionPercent: { } executed })
+                        rows.Add(($"{heading} | Ejecución del presupuesto", $"{executed} % de {DocumentFormat.Money(budgeted)}"));
                     break;
                 case "accesos" when r.Access is { } a:
                     rows.Add(($"{heading} | Visitantes", a.Visitors.ToString("#,0", Co)));

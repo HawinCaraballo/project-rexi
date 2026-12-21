@@ -23,6 +23,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string AnnouncementsSchema = "announcements";
     public const string PqrsSchema = "pqrs";
     public const string FinesSchema = "fines";
+    public const string ExpensesSchema = "expenses";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -50,6 +51,11 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Announcements.AnnouncementRead> AnnouncementReads => Set<Rexi.Domain.Announcements.AnnouncementRead>();
     public DbSet<Rexi.Domain.Fines.Fine> Fines => Set<Rexi.Domain.Fines.Fine>();
     public DbSet<Rexi.Domain.Fines.FineEvent> FineEvents => Set<Rexi.Domain.Fines.FineEvent>();
+    public DbSet<Rexi.Domain.Expenses.ExpenseCategory> ExpenseCategories => Set<Rexi.Domain.Expenses.ExpenseCategory>();
+    public DbSet<Rexi.Domain.Expenses.Expense> Expenses => Set<Rexi.Domain.Expenses.Expense>();
+    public DbSet<Rexi.Domain.Expenses.ExpenseEvent> ExpenseEvents => Set<Rexi.Domain.Expenses.ExpenseEvent>();
+    public DbSet<Rexi.Domain.Expenses.BudgetLine> BudgetLines => Set<Rexi.Domain.Expenses.BudgetLine>();
+    public DbSet<Rexi.Domain.Expenses.ReserveFundSetting> ReserveFundSettings => Set<Rexi.Domain.Expenses.ReserveFundSetting>();
     public DbSet<Rexi.Domain.Pqrs.PqrsCase> PqrsCases => Set<Rexi.Domain.Pqrs.PqrsCase>();
     public DbSet<Rexi.Domain.Rules.ComplexRuleSetting> RuleSettings => Set<Rexi.Domain.Rules.ComplexRuleSetting>();
     public DbSet<Rexi.Domain.Rules.RuleChange> RuleChanges => Set<Rexi.Domain.Rules.RuleChange>();
@@ -492,6 +498,58 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(e => e.By).HasMaxLength(120);
             b.Property(e => e.Reason).HasMaxLength(500);
             b.HasIndex(e => new { e.FineId, e.At });
+        });
+
+        builder.Entity<Rexi.Domain.Expenses.ExpenseCategory>(b =>
+        {
+            b.ToTable("expense_categories", ExpensesSchema);
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Name).HasMaxLength(60);
+            b.HasOne<Complex>().WithMany().HasForeignKey(c => c.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(c => new { c.ComplexId, c.Name }).IsUnique();
+        });
+        builder.Entity<Rexi.Domain.Expenses.Expense>(b =>
+        {
+            b.ToTable("expenses", ExpensesSchema);
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Description).HasMaxLength(200);
+            b.Property(x => x.Supplier).HasMaxLength(120);
+            b.Property(x => x.SupportKey).HasMaxLength(300);
+            b.Property(x => x.VoidReason).HasMaxLength(300);
+            b.Property(x => x.Amount).HasPrecision(14, 0);
+            b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+            b.HasOne<Complex>().WithMany().HasForeignKey(x => x.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Rexi.Domain.Expenses.ExpenseCategory>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(x => x.Events).WithOne().HasForeignKey(e => e.ExpenseId).OnDelete(DeleteBehavior.Cascade);
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            b.HasIndex(x => new { x.ComplexId, x.ExpenseDate });
+        });
+        builder.Entity<Rexi.Domain.Expenses.ExpenseEvent>(b =>
+        {
+            b.ToTable("expense_events", ExpensesSchema);
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(10);
+            b.Property(e => e.By).HasMaxLength(120);
+            b.Property(e => e.Detail).HasMaxLength(300);
+            b.HasIndex(e => new { e.ExpenseId, e.At });
+        });
+        builder.Entity<Rexi.Domain.Expenses.BudgetLine>(b =>
+        {
+            b.ToTable("budget_lines", ExpensesSchema);
+            b.HasKey(l => l.Id);
+            b.Property(l => l.Amount).HasPrecision(14, 0);
+            b.HasOne<Complex>().WithMany().HasForeignKey(l => l.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Rexi.Domain.Expenses.ExpenseCategory>().WithMany().HasForeignKey(l => l.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(l => new { l.ComplexId, l.Year, l.CategoryId }).IsUnique();
+        });
+        builder.Entity<Rexi.Domain.Expenses.ReserveFundSetting>(b =>
+        {
+            b.ToTable("reserve_fund_settings", ExpensesSchema);
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Kind).HasConversion<string>().HasMaxLength(10);
+            b.Property(s => s.Value).HasPrecision(14, 2);
+            b.HasOne<Complex>().WithMany().HasForeignKey(s => s.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(s => s.ComplexId).IsUnique();
         });
 
         builder.Entity<StructureImport>(b =>

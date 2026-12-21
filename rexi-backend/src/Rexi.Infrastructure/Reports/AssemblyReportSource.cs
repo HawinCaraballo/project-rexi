@@ -30,6 +30,15 @@ public sealed class AssemblyReportSource(RexiDbContext db) : IAssemblyReportSour
     public async Task<IReadOnlyList<GateEvent>> GateEventsAsync(Guid complexId, CancellationToken ct) =>
         await db.GateEvents.AsNoTracking().Where(e => e.ComplexId == complexId).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ExpenseFact>> ExpensesAsync(Guid complexId, CancellationToken ct) =>
+        await (from e in db.Expenses.AsNoTracking()
+               join c in db.ExpenseCategories.AsNoTracking() on e.CategoryId equals c.Id
+               where e.ComplexId == complexId && e.Status == Rexi.Domain.Expenses.ExpenseStatus.Active
+               select new ExpenseFact(e.ExpenseDate, c.Name, e.Amount)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<BudgetFact>> BudgetAsync(Guid complexId, CancellationToken ct) =>
+        await db.BudgetLines.AsNoTracking().Where(l => l.ComplexId == complexId).Select(l => new BudgetFact(l.Year, l.Amount)).ToListAsync(ct);
+
     public async Task<IReadOnlyList<Parcel>> ParcelsAsync(Guid complexId, CancellationToken ct) =>
         await db.Parcels.AsNoTracking().Where(p => p.ComplexId == complexId).ToListAsync(ct);
 }
