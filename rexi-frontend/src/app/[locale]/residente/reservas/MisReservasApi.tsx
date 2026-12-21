@@ -10,6 +10,7 @@ import { Pagination, pagina } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
 import { iconoDeZona } from "@/components/ui/iconos";
 import { isApiError } from "@/lib/apiErrors";
+import { formatCOP } from "@/lib/format";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import {
   useCancelBooking,
@@ -56,6 +57,7 @@ const columnas: Column<Booking>[] = [
   },
   { key: "cuando", header: "Cuándo", render: cuando },
   { key: "personas", header: "Personas", render: (r) => r.people },
+  { key: "canon", header: "Canon", numeric: true, render: (r) => (r.fee > 0 ? formatCOP(r.fee) : "Sin canon") },
   { key: "sigue", header: "Qué sigue", render: queSigue },
 ];
 

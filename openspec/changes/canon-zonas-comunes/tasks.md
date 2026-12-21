@@ -19,11 +19,11 @@
 
 ## 4. Frontend
 
-- [ ] 4.1 Campo de canon en Agregar/Editar zona; valor en Reservar y Mis reservas; línea en Mi cuenta; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check`.
+- [x] 4.1 Campo de canon en Agregar/Editar zona; valor en Reservar y Mis reservas; línea en Mi cuenta; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check`.
 
 ## 5. Cierre
 
-- [ ] 5.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md`.
+- [x] 5.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md`.
 
 ## Workflow follow-up
 

@@ -12,6 +12,7 @@ import { ErrorAccion } from "@/components/ui/Estados";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { iconoDeZona } from "@/components/ui/iconos";
 import { fieldErrors } from "@/lib/apiErrors";
+import { formatCOP } from "@/lib/format";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import {
   useAdminZones,
@@ -70,6 +71,12 @@ const columnas: Column<Zone>[] = [
     render: (z) => (z.requiresApproval ? "Con aprobación" : "Al instante"),
   },
   { key: "horario", header: "Horario", render: horario },
+  {
+    key: "canon",
+    header: "Canon",
+    numeric: true,
+    render: (z) => (z.canonAmount > 0 ? formatCOP(z.canonAmount) : "Sin canon"),
+  },
   {
     key: "capacidad",
     header: "Capacidad",

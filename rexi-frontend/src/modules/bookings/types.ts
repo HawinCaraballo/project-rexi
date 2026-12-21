@@ -21,6 +21,8 @@ export interface Zone {
   maxPerMonth: number;
   requiresApproval: boolean;
   schedule: ZoneDay[];
+  /** Canon por reserva en pesos; 0 es sin canon. */
+  canonAmount: number;
 }
 
 export interface MyBookingZones {
@@ -77,6 +79,8 @@ export interface Booking {
   cancelHours: number;
   canCancel: boolean;
   createdAt: string;
+  /** Canon que se congeló al reservar; 0 es sin cobro. */
+  fee: number;
 }
 
 export interface NewBooking {
@@ -101,7 +105,7 @@ export interface AdminZones {
   closures: Closure[];
 }
 
-export type ZoneInput = Omit<Zone, "id">;
+export type ZoneInput = Omit<Zone, "id" | "canonAmount"> & { canonAmount?: number | null };
 
 export interface NewClosure {
   from: string;
