@@ -23,11 +23,18 @@ export type AssemblyReport = {
   } | null;
   zones: Conteo[] | null;
   access: { visitors: number; vehicleEntries: number; parcels: number } | null;
+  /** Gastos del periodo por categoría; con un solo año y presupuesto, trae también la ejecución (control-de-gastos). */
+  expenses: {
+    total: number;
+    byCategory: { label: string; amount: number }[];
+    budgeted: number | null;
+    executionPercent: number | null;
+  } | null;
 };
 
 /** Claves de las notas por sección, en el orden del PDF. */
 export type SeccionInforme =
-  "recaudo" | "cartera" | "pqrs" | "zonas" | "accesos";
+  "recaudo" | "cartera" | "pqrs" | "zonas" | "accesos" | "gastos";
 
 /**
  * Panel de inicio de la administradora. `collection` trae el mes actual y los dos anteriores, del más antiguo al actual;

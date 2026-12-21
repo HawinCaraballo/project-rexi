@@ -24,7 +24,7 @@ const plural = (n: number, uno: string, varios: string) =>
 const pct = (a: number, b: number) =>
   b ? `${Math.round((a / b) * 100)} %` : "Sin datos";
 /** Secciones del PDF: el avance se cuenta por sección. */
-const SECCIONES = 5;
+const SECCIONES = 6;
 /** Supuesto del prototipo: el aviso «Sigue generándose» sale a los 10 s. */
 const LENTO_MS = 10_000;
 
@@ -418,6 +418,44 @@ export function InformeApi() {
                   },
                 ]}
               />
+            )}
+          </Seccion>
+
+          <Seccion
+            id="gastos"
+            titulo="Gastos y presupuesto"
+            sinDatos={!r.expenses}
+            {...nota("gastos")}
+          >
+            {r.expenses && (
+              <>
+                <Indicadores
+                  items={[
+                    {
+                      label: "Total de gastos",
+                      valor: formatCOP(r.expenses.total),
+                    },
+                    ...(r.expenses.budgeted !== null &&
+                    r.expenses.executionPercent !== null
+                      ? [
+                          {
+                            label: "Ejecución del presupuesto",
+                            valor: `${r.expenses.executionPercent} %`,
+                            nota: `de ${formatCOP(r.expenses.budgeted)}`,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+                <Desglose
+                  titulo="Por categoría"
+                  items={r.expenses.byCategory.map((x) => ({
+                    label: x.label,
+                    n: x.amount,
+                    texto: formatCOP(x.amount),
+                  }))}
+                />
+              </>
             )}
           </Seccion>
         </>

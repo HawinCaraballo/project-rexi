@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Mvc.Testing;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rexi.Infrastructure.Persistence;
 
@@ -29,6 +32,11 @@ public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("Hangfire:Enabled", "false");
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("RateLimit:AuthPerMinute", "1000");
+        builder.ConfigureTestServices(s =>
+        {
+            s.AddSingleton<SqlCounter>();
+            s.ConfigureDbContext<RexiDbContext>((sp, o) => o.AddInterceptors(sp.GetRequiredService<SqlCounter>()));
+        });
     }
 
     public async Task InitializeAsync()
@@ -46,4 +54,21 @@ public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifet
 public sealed class ApiCollection : ICollectionFixture<RexiApiFactory>
 {
     public const string Name = "api";
+}
+
+/// <summary>Cuenta las consultas SQL que lee EF, para probar que un reporte no hace más consultas cuando hay más datos.</summary>
+public sealed class SqlCounter : DbCommandInterceptor
+{
+    private int _count;
+
+    public int Count => _count;
+
+    public void Reset() => Interlocked.Exchange(ref _count, 0);
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _count);
+        return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+    }
 }
