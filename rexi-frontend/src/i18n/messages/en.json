@@ -32,7 +32,8 @@
     "packages": "Packages",
     "log": "Log",
     "extraordinaryFees": "Extraordinary fees",
-    "fines": "Fines"
+    "fines": "Fines",
+    "expenses": "Expenses"
   },
   "shell": {
     "changeProfile": "change profile",
@@ -106,6 +107,147 @@
     },
     "saved": "Extraordinary fee saved.",
     "cancelled": "Extraordinary fee cancelled."
+  },
+  "gastos": {
+    "title": "Expenses",
+    "description": "The complex's expenses with their support, the yearly budget by category and the monthly report.",
+    "views": {
+      "label": "View",
+      "list": "Expenses",
+      "budget": "Budget",
+      "report": "Report"
+    },
+    "status": {
+      "active": "Recorded",
+      "voided": "Voided"
+    },
+    "event": {
+      "created": "Recorded",
+      "edited": "Corrected",
+      "voided": "Voided"
+    },
+    "noBudget": "No budget",
+    "cols": {
+      "date": "Date",
+      "category": "Category",
+      "supplier": "Supplier",
+      "status": "Status",
+      "amount": "Amount"
+    },
+    "filters": {
+      "month": "Month",
+      "allMonths": "All months",
+      "category": "Category",
+      "allCategories": "All categories",
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "total": "Total recorded expenses: {amount}",
+    "register": "Record expense",
+    "open": "View",
+    "close": "Close",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "loadError": "We couldn't load the expenses. Check your connection.",
+    "empty": {
+      "title": "No expenses",
+      "description": "When you record an expense it shows up here."
+    },
+    "form": {
+      "newTitle": "Record expense",
+      "editTitle": "Correct expense",
+      "description": "The expense goes in the month of its date. Corrections stay in the history.",
+      "category": "Category",
+      "chooseCategory": "Choose the category",
+      "descriptionLabel": "Description",
+      "supplier": "Supplier",
+      "supplierHelp": "Supplier name only.",
+      "date": "Expense date",
+      "amount": "Amount",
+      "support": "Support (invoice)",
+      "supportCta": "Choose PDF, JPG or PNG",
+      "supportHelp": "Optional. Up to 10 MB.",
+      "supportReplace": "A new file replaces the previous one.",
+      "save": "Record expense",
+      "saveEdit": "Save changes",
+      "categoryRequired": "Choose the category",
+      "descriptionRequired": "Describe the expense",
+      "supplierRequired": "Enter the supplier",
+      "dateRequired": "Choose the date",
+      "dateFuture": "It can't be a future date",
+      "amountRequired": "Enter an amount greater than zero",
+      "failed": "We couldn't save the expense. Try again."
+    },
+    "category": {
+      "add": "Add category",
+      "title": "Add category",
+      "description": "It is added to the complex's categories.",
+      "name": "Name",
+      "save": "Add category",
+      "required": "Enter the name",
+      "failed": "We couldn't add the category."
+    },
+    "detail": {
+      "edit": "Correct expense",
+      "history": "History",
+      "support": "Support",
+      "openFile": "Open",
+      "voidReason": "Reason for voiding: {reason}"
+    },
+    "void": {
+      "action": "Void expense",
+      "title": "Void expense",
+      "description": "It isn't deleted: it stays in the history with the reason and stops counting in the totals.",
+      "reason": "Reason",
+      "confirm": "Void expense",
+      "back": "Back",
+      "required": "Enter the reason",
+      "failed": "We couldn't void the expense."
+    },
+    "budget": {
+      "title": "Budget {year}",
+      "year": "Year",
+      "edit": "Edit budget",
+      "budgeted": "Budgeted",
+      "executed": "Spent",
+      "available": "Available",
+      "percent": "Execution",
+      "none": "No budget",
+      "totals": "Budgeted: {budgeted} | Spent: {executed}",
+      "emptyTitle": "No categories",
+      "emptyDescription": "Add a category to start.",
+      "editTitle": "Budget {year}",
+      "editDescription": "Enter the budget for each category. Leave it empty if it has none.",
+      "save": "Save budget",
+      "failed": "We couldn't save the budget."
+    },
+    "reserve": {
+      "title": "Reserve fund",
+      "description": "Calculated on what is collected each month. It doesn't move money. If you don't set it up, it doesn't show in the report.",
+      "kind": "How it is calculated",
+      "none": "No fund",
+      "percent": "Percentage of collections",
+      "fixed": "Fixed amount per month",
+      "percentLabel": "Percentage",
+      "amountLabel": "Amount per month",
+      "save": "Save fund",
+      "saved": "Reserve fund saved.",
+      "percentRequired": "Enter a percentage between 0 and 100",
+      "amountRequired": "Enter an amount greater than zero",
+      "failed": "We couldn't save the reserve fund."
+    },
+    "report": {
+      "title": "Expenses by month",
+      "from": "From",
+      "to": "To",
+      "rangeError": "Must be the same as or after «From»",
+      "month": "Month",
+      "expenses": "Expenses",
+      "collected": "Collected",
+      "totals": "Expenses: {expenses} | Collected: {collected}",
+      "byCategory": "Expenses by category",
+      "reserveBalance": "Fund balance: {amount}"
+    }
   },
   "multas": {
     "title": "Fines",

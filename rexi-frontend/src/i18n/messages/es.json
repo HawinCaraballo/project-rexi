@@ -32,7 +32,8 @@
     "packages": "Encomiendas",
     "log": "Bitácora",
     "extraordinaryFees": "Cuotas extraordinarias",
-    "fines": "Multas"
+    "fines": "Multas",
+    "expenses": "Gastos"
   },
   "shell": {
     "changeProfile": "cambiar de perfil",
@@ -106,6 +107,147 @@
     },
     "saved": "Cuota extraordinaria guardada.",
     "cancelled": "Cuota extraordinaria cancelada."
+  },
+  "gastos": {
+    "title": "Gastos",
+    "description": "Los gastos del conjunto con su soporte, el presupuesto del año por categoría y el reporte por mes.",
+    "views": {
+      "label": "Vista",
+      "list": "Gastos",
+      "budget": "Presupuesto",
+      "report": "Reporte"
+    },
+    "status": {
+      "active": "Registrado",
+      "voided": "Anulado"
+    },
+    "event": {
+      "created": "Registrado",
+      "edited": "Corregido",
+      "voided": "Anulado"
+    },
+    "noBudget": "Sin presupuesto",
+    "cols": {
+      "date": "Fecha",
+      "category": "Categoría",
+      "supplier": "Proveedor",
+      "status": "Estado",
+      "amount": "Valor"
+    },
+    "filters": {
+      "month": "Mes",
+      "allMonths": "Todos los meses",
+      "category": "Categoría",
+      "allCategories": "Todas las categorías",
+      "status": "Estado",
+      "allStatuses": "Todos los estados"
+    },
+    "total": "Total de gastos registrados: {amount}",
+    "register": "Registrar gasto",
+    "open": "Ver",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "loadError": "No pudimos cargar los gastos. Revisa la conexión.",
+    "empty": {
+      "title": "No hay gastos",
+      "description": "Cuando registres un gasto aparece aquí."
+    },
+    "form": {
+      "newTitle": "Registrar gasto",
+      "editTitle": "Corregir gasto",
+      "description": "El gasto queda en el mes de su fecha. Las correcciones quedan en el historial.",
+      "category": "Categoría",
+      "chooseCategory": "Elige la categoría",
+      "descriptionLabel": "Descripción",
+      "supplier": "Proveedor",
+      "supplierHelp": "Solo el nombre del proveedor.",
+      "date": "Fecha del gasto",
+      "amount": "Valor",
+      "support": "Soporte (factura)",
+      "supportCta": "Elegir PDF, JPG o PNG",
+      "supportHelp": "Opcional. Hasta 10 MB.",
+      "supportReplace": "Si subes uno nuevo, reemplaza al anterior.",
+      "save": "Registrar gasto",
+      "saveEdit": "Guardar cambios",
+      "categoryRequired": "Elige la categoría",
+      "descriptionRequired": "Describe el gasto",
+      "supplierRequired": "Escribe el proveedor",
+      "dateRequired": "Elige la fecha",
+      "dateFuture": "No puede ser una fecha futura",
+      "amountRequired": "Escribe un valor mayor que cero",
+      "failed": "No pudimos guardar el gasto. Intenta de nuevo."
+    },
+    "category": {
+      "add": "Agregar categoría",
+      "title": "Agregar categoría",
+      "description": "Se suma a las categorías del conjunto.",
+      "name": "Nombre",
+      "save": "Agregar categoría",
+      "required": "Escribe el nombre",
+      "failed": "No pudimos agregar la categoría."
+    },
+    "detail": {
+      "edit": "Corregir gasto",
+      "history": "Historial",
+      "support": "Soporte",
+      "openFile": "Abrir",
+      "voidReason": "Motivo de la anulación: {reason}"
+    },
+    "void": {
+      "action": "Anular gasto",
+      "title": "Anular gasto",
+      "description": "No se borra: queda en el historial con el motivo y deja de sumar en los totales.",
+      "reason": "Motivo",
+      "confirm": "Anular gasto",
+      "back": "Volver",
+      "required": "Escribe el motivo",
+      "failed": "No pudimos anular el gasto."
+    },
+    "budget": {
+      "title": "Presupuesto {year}",
+      "year": "Año",
+      "edit": "Editar presupuesto",
+      "budgeted": "Presupuestado",
+      "executed": "Ejecutado",
+      "available": "Disponible",
+      "percent": "Ejecución",
+      "none": "Sin presupuesto",
+      "totals": "Presupuestado: {budgeted} | Ejecutado: {executed}",
+      "emptyTitle": "No hay categorías",
+      "emptyDescription": "Agrega una categoría para empezar.",
+      "editTitle": "Presupuesto {year}",
+      "editDescription": "Escribe lo presupuestado de cada categoría. Déjalo vacío si no tiene presupuesto.",
+      "save": "Guardar presupuesto",
+      "failed": "No pudimos guardar el presupuesto."
+    },
+    "reserve": {
+      "title": "Fondo de reserva",
+      "description": "Se calcula sobre lo recaudado cada mes. No mueve dinero. Si no lo configuras, no sale en el reporte.",
+      "kind": "Cómo se calcula",
+      "none": "Sin fondo",
+      "percent": "Porcentaje de lo recaudado",
+      "fixed": "Valor fijo por mes",
+      "percentLabel": "Porcentaje",
+      "amountLabel": "Valor por mes",
+      "save": "Guardar fondo",
+      "saved": "Fondo de reserva guardado.",
+      "percentRequired": "Escribe un porcentaje entre 0 y 100",
+      "amountRequired": "Escribe un valor mayor que cero",
+      "failed": "No pudimos guardar el fondo de reserva."
+    },
+    "report": {
+      "title": "Gastos por mes",
+      "from": "Desde",
+      "to": "Hasta",
+      "rangeError": "Debe ser igual o después de «Desde»",
+      "month": "Mes",
+      "expenses": "Gastos",
+      "collected": "Recaudo",
+      "totals": "Gastos: {expenses} | Recaudo: {collected}",
+      "byCategory": "Gastos por categoría",
+      "reserveBalance": "Saldo del fondo: {amount}"
+    }
   },
   "multas": {
     "title": "Multas",

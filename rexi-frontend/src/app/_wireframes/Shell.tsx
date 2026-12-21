@@ -15,6 +15,7 @@ import {
   Car,
   ChatCircleText,
   Clock,
+  Coins,
   CurrencyCircleDollar,
   DotsThreeCircle,
   FileText,
@@ -52,6 +53,7 @@ const navAdministradora: { grupo?: string; items: Item[] }[] = [
     items: [
       { href: "/administradora/cuotas/generar", label: "fees", icon: CurrencyCircleDollar },
       { href: "/administradora/cuotas/extraordinarias", label: "extraordinaryFees", icon: CurrencyCircleDollar },
+      { href: "/administradora/gastos", label: "expenses", icon: Coins },
       { href: "/administradora/cuotas/comprobantes", label: "receipts", icon: Receipt },
       { href: "/administradora/cuotas/estado-de-cuenta", label: "accountStatement", icon: Wallet },
     ],
