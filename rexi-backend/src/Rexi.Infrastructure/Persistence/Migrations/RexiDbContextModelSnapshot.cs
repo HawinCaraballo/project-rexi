@@ -674,6 +674,11 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(14,0)")
                         .HasColumnName("extraordinary_amount");
 
+                    b.Property<decimal>("FineAmount")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("fine_amount");
+
                     b.Property<decimal>("LateInterest")
                         .HasPrecision(14)
                         .HasColumnType("numeric(14,0)")
@@ -879,6 +884,173 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_payments_complex_id_status");
 
                     b.ToTable("payments", "finance");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Fines.Fine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("AppealFileKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("appeal_file_key");
+
+                    b.Property<string>("AppealReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("appeal_reason");
+
+                    b.Property<string>("AppealResolution")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("appeal_resolution");
+
+                    b.Property<DateTimeOffset?>("AppealedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("appealed_at");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_reason");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("EvidenceKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("evidence_key");
+
+                    b.Property<Guid?>("FeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fee_id");
+
+                    b.Property<DateTimeOffset?>("FinalAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("final_at");
+
+                    b.Property<string>("Offense")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("offense");
+
+                    b.Property<Guid>("ProposedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposed_by");
+
+                    b.Property<string>("ProposedByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("proposed_by_name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fines");
+
+                    b.HasIndex("FeeId")
+                        .HasDatabaseName("ix_fines_fee_id");
+
+                    b.HasIndex("UnitId", "Status")
+                        .HasDatabaseName("ix_fines_unit_id_status");
+
+                    b.HasIndex("ComplexId", "Status", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_fines_complex_id_status_created_at_id");
+
+                    b.ToTable("fines", "fines");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Fines.FineEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("By")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("by");
+
+                    b.Property<Guid>("FineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fine_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fine_events");
+
+                    b.HasIndex("FineId", "At")
+                        .HasDatabaseName("ix_fine_events_fine_id_at");
+
+                    b.ToTable("fine_events", "fines");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Gate.GateEvent", b =>
@@ -2555,6 +2727,39 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_payments_units_unit_id");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Fines.Fine", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fines_complexes_complex_id");
+
+                    b.HasOne("Rexi.Domain.Finance.Fee", null)
+                        .WithMany()
+                        .HasForeignKey("FeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_fines_fees_fee_id");
+
+                    b.HasOne("Rexi.Domain.Residential.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fines_units_unit_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Fines.FineEvent", b =>
+                {
+                    b.HasOne("Rexi.Domain.Fines.Fine", null)
+                        .WithMany("Events")
+                        .HasForeignKey("FineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fine_events_fines_fine_id");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Gate.GateEvent", b =>
                 {
                     b.HasOne("Rexi.Domain.Residential.Complex", null)
@@ -2738,6 +2943,11 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Fines.Fine", b =>
+                {
+                    b.Navigation("Events");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Pqrs.PqrsCase", b =>

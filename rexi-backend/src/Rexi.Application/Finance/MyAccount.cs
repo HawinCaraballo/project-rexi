@@ -29,7 +29,8 @@ public sealed record RejectedReceiptDto(decimal Amount, string Reason);
 public sealed record AccountFeeDto(
     Guid Id, string Period, DateOnly DueDate,
     decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied,
-    decimal Total, decimal Pending, bool Overdue, IReadOnlyList<ExtraordinaryItemDto>? ExtraordinaryItems = null);
+    decimal Total, decimal Pending, bool Overdue, IReadOnlyList<ExtraordinaryItemDto>? ExtraordinaryItems = null,
+    decimal Fine = 0, IReadOnlyList<Rexi.Application.Fines.FineItemDto>? FineItems = null);
 
 /// <summary>
 /// Lo que el residente ve de las reglas de mora en Mi cuenta (CU-1.02.06-03 y -04, CU-1.09.06). Solo las reglas que lo
@@ -70,7 +71,7 @@ public static class AccountBuilder
             .OrderByDescending(f => f.Period)
             .Select(f => new AccountFeeDto(
                 f.Id, f.Period, f.DueDate, f.BaseAmount, f.ParkingAmount, f.StorageAmount, f.ExtraordinaryAmount, f.LateInterest, f.CreditApplied,
-                f.Total, pending[f.Id], pending[f.Id] > 0 && f.DueDate < today))
+                f.Total, pending[f.Id], pending[f.Id] > 0 && f.DueDate < today, Fine: f.FineAmount))
             .ToList();
         var balance = fees.Sum(f => f.Pending);
         var overdue = fees.Count(f => f.Overdue);
@@ -100,7 +101,7 @@ public static class AccountErrors
 public sealed record GetMyAccountQuery : IRequest<Result<AccountDto>>;
 
 public sealed class GetMyAccountHandler(
-    IResidentialRepository repo, IFinanceRepository finance, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
+    IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetMyAccountQuery, Result<AccountDto>>
 {
     /// <summary>Las fechas límite son días de Colombia (UTC−5, sin horario de verano).</summary>
@@ -116,6 +117,7 @@ public sealed class GetMyAccountHandler(
         var sent = await finance.GetSentFeesForUnitAsync(home.UnitId, ct);
         var payments = await finance.GetAllPaymentsForUnitAsync(home.UnitId, ct);
         var account = await ExtraordinaryItems.AttachAsync(finance, AccountBuilder.Build(home.UnitId, home.TowerName, home.Number, home.Relation, sent, payments, today), ct);
+        account = await Rexi.Application.Fines.FineBilling.AttachAsync(fines, account, ct);
         var arrears = await ArrearsBlocks.ForResidentAsync(rules, home.ComplexId, home.UnitId, account, today, ct);
         return Result.Success(account with { Arrears = arrears });
     }

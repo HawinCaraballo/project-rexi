@@ -109,6 +109,9 @@ public sealed class ReceiptDispatchWorker(ReceiptDispatcher dispatcher, IService
             await sender.SendAsync(fee, ct);
             fee.Status = FeeStatus.Sent;
             fee.SentAt = clock.GetUtcNow();
+            // Las multas firmes que la cuota incluye pasan a «Cobrada» en la misma transacción (cada una se cobra una sola vez).
+            foreach (var fine in await db.Fines.Where(f => f.FeeId == fee.Id && f.Status == Rexi.Domain.Fines.FineStatus.Final).ToListAsync(ct))
+                if (fine.Charge(fee.SentAt.Value) is { } e) db.FineEvents.Add(e);
             await db.SaveChangesAsync(CancellationToken.None);
             Interlocked.Increment(ref job.Sent);
         }
