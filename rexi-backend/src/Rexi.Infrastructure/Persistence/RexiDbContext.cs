@@ -28,6 +28,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string MaintenanceSchema = "maintenance";
     public const string NotificationsSchema = "notifications";
     public const string IncidentsSchema = "incidents";
+    public const string KnowledgeSchema = "knowledge";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -62,6 +63,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Maintenance.TicketEvent> TicketEvents => Set<Rexi.Domain.Maintenance.TicketEvent>();
     public DbSet<Rexi.Domain.Maintenance.MaintenanceProvider> MaintenanceProviders => Set<Rexi.Domain.Maintenance.MaintenanceProvider>();
     public DbSet<Rexi.Domain.Maintenance.PreventiveTask> PreventiveTasks => Set<Rexi.Domain.Maintenance.PreventiveTask>();
+    public DbSet<Rexi.Domain.Knowledge.KnowledgeDocument> KnowledgeDocuments => Set<Rexi.Domain.Knowledge.KnowledgeDocument>();
+    public DbSet<Rexi.Domain.Knowledge.DocumentVersion> DocumentVersions => Set<Rexi.Domain.Knowledge.DocumentVersion>();
     public DbSet<Rexi.Domain.Incidents.Incident> Incidents => Set<Rexi.Domain.Incidents.Incident>();
     public DbSet<Rexi.Domain.Incidents.IncidentEvent> IncidentEvents => Set<Rexi.Domain.Incidents.IncidentEvent>();
     public DbSet<Rexi.Domain.Notifications.Notification> Notifications => Set<Rexi.Domain.Notifications.Notification>();
@@ -545,6 +548,28 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasOne<Unit>().WithMany().HasForeignKey(v => v.UnitId).OnDelete(DeleteBehavior.Restrict);
             // Un voto por unidad: cambiarlo actualiza esta fila.
             b.HasIndex(v => new { v.SurveyId, v.UnitId }).IsUnique();
+        });
+        builder.Entity<Rexi.Domain.Knowledge.KnowledgeDocument>(b =>
+        {
+            b.ToTable("documents", KnowledgeSchema);
+            b.HasKey(x => x.Id);
+            b.Ignore(x => x.CurrentVersion);
+            b.Property(x => x.Title).HasMaxLength(150);
+            b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(12);
+            b.HasOne<Complex>().WithMany().HasForeignKey(x => x.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(x => x.Versions).WithOne().HasForeignKey(v => v.DocumentId).OnDelete(DeleteBehavior.Cascade);
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            b.HasIndex(x => new { x.ComplexId, x.Retired });
+        });
+        builder.Entity<Rexi.Domain.Knowledge.DocumentVersion>(b =>
+        {
+            b.ToTable("document_versions", KnowledgeSchema);
+            b.HasKey(v => v.Id);
+            b.Property(v => v.Label).HasMaxLength(20);
+            b.Property(v => v.FileKey).HasMaxLength(300);
+            b.Property(v => v.FileName).HasMaxLength(150);
+            b.Property(v => v.UploadedBy).HasMaxLength(120);
+            b.HasIndex(v => v.DocumentId);
         });
         builder.Entity<Rexi.Domain.Incidents.Incident>(b =>
         {
