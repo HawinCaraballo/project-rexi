@@ -1,0 +1,33 @@
+# Tasks
+
+> La biblioteca puede ir primero; **el bot espera el proveedor de IA y `pgvector`** (ver `proposal.md`). Cada grupo incluye sus pruebas; `dotnet build` sin NU1903 y `dotnet test` en verde antes de cada PR. Antes de programar, invocar las skills de `.claude/skills/` que indica `CLAUDE.md`.
+
+## 1. Biblioteca
+
+- [ ] 1.1 Entidades y esquema `knowledge` para documentos y versiones; migración `KnowledgeDocuments` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración.
+- [ ] 1.2 Endpoints de la administradora para subir, versionar y retirar con validación de PDF y tamaño. Verificar con «Subir el reglamento», «Archivo inválido», «Nueva versión» y «Retirar un documento».
+- [ ] 1.3 Endpoints del residente para listar y descargar los vigentes de su conjunto. Verificar con «Biblioteca» y «Otro conjunto».
+
+## 2. Indexación (bloqueada por proveedor y `pgvector`)
+
+- [ ] 2.1 Extracción de texto y partición en fragmentos con página y sección. Verificar con pruebas unitarias con PDF de ejemplo y con «PDF escaneado».
+- [ ] 2.2 Embeddings en segundo plano con estado por documento; migración `KnowledgeChunks` con extensión `vector` e índice HNSW. Verificar con «Indexado correcto» y con el plan de la consulta usando el índice.
+
+## 3. Bot
+
+- [ ] 3.1 Recuperación filtrada por conjunto y versión vigente. Verificar con una prueba de que no se mezclan conjuntos.
+- [ ] 3.2 `POST api/v1/me/assistant/questions` con umbral de similitud, citas y rechazo. Verificar con «Pregunta con respuesta» y «Sin fuente» usando un doble de prueba del modelo.
+- [ ] 3.3 Límites del bot, defensa ante inyección y límite diario. Verificar con «Pregunta sobre un vecino», «Intento de manipulación», «Límite diario» y «Bot caído».
+- [ ] 3.4 Registro de preguntas sin respuesta sin identificar al residente. Verificar con «Registrar».
+
+## 4. Frontend
+
+- [ ] 4.1 Gestión de documentos, biblioteca y chat con citas; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check`.
+
+## 5. Cierre
+
+- [ ] 5.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md`.
+
+## Workflow follow-up
+
+- [ ] Decidir proveedor y región de IA, disponibilidad de `pgvector` y almacenamiento definitivo de archivos.
