@@ -10,6 +10,8 @@ public enum NotificationType
     ParcelDelivered,
     ParcelReminder,
     AnnouncementPublished,
+    IncidentUrgent,
+    IncidentAttended,
     /// <summary>Crítico: bloqueo por mora. Siempre llega dentro de la app.</summary>
     ArrearsBlock,
     /// <summary>Crítico: seguridad de la cuenta. Siempre llega dentro de la app.</summary>

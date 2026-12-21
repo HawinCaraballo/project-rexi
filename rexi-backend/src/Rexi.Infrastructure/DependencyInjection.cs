@@ -83,6 +83,13 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Surveys.ISurveyRepository, Rexi.Infrastructure.Surveys.SurveyRepository>();
         services.AddScoped<Rexi.Application.Surveys.ISurveyNotifier, Rexi.Infrastructure.Surveys.LogSurveyNotifier>();
         services.AddHostedService<Rexi.Infrastructure.Surveys.SurveyClosingWorker>();
+        services.AddScoped<Rexi.Application.Incidents.IIncidentRepository, Rexi.Infrastructure.Incidents.IncidentRepository>();
+        services.AddScoped<Rexi.Application.Incidents.IIncidentNotifier, Rexi.Infrastructure.Incidents.IncidentNotificationAdapter>();
+        // El triage con IA espera al proveedor (*Dato pendiente*): por defecto clasifican las reglas; "Triage:Provider" = "none" las apaga.
+        if (string.Equals(config["Triage:Provider"], "none", StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<Rexi.Application.Incidents.ITriageService, Rexi.Application.Incidents.NoTriageService>();
+        else
+            services.AddSingleton<Rexi.Application.Incidents.ITriageService, Rexi.Application.Incidents.KeywordTriageService>();
         services.AddScoped<Rexi.Application.Notifications.INotificationRepository, Rexi.Infrastructure.Notifications.NotificationRepository>();
         services.AddScoped<Rexi.Application.Notifications.INotificationService, Rexi.Application.Notifications.NotificationService>();
         services.AddScoped<Rexi.Application.Maintenance.IMaintenanceRepository, Rexi.Infrastructure.Maintenance.MaintenanceRepository>();

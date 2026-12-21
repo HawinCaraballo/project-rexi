@@ -27,6 +27,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string SurveysSchema = "surveys";
     public const string MaintenanceSchema = "maintenance";
     public const string NotificationsSchema = "notifications";
+    public const string IncidentsSchema = "incidents";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -61,6 +62,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Maintenance.TicketEvent> TicketEvents => Set<Rexi.Domain.Maintenance.TicketEvent>();
     public DbSet<Rexi.Domain.Maintenance.MaintenanceProvider> MaintenanceProviders => Set<Rexi.Domain.Maintenance.MaintenanceProvider>();
     public DbSet<Rexi.Domain.Maintenance.PreventiveTask> PreventiveTasks => Set<Rexi.Domain.Maintenance.PreventiveTask>();
+    public DbSet<Rexi.Domain.Incidents.Incident> Incidents => Set<Rexi.Domain.Incidents.Incident>();
+    public DbSet<Rexi.Domain.Incidents.IncidentEvent> IncidentEvents => Set<Rexi.Domain.Incidents.IncidentEvent>();
     public DbSet<Rexi.Domain.Notifications.Notification> Notifications => Set<Rexi.Domain.Notifications.Notification>();
     public DbSet<Rexi.Domain.Notifications.NotificationPreference> NotificationPreferences => Set<Rexi.Domain.Notifications.NotificationPreference>();
     public DbSet<Rexi.Domain.Notifications.NotificationDelivery> NotificationDeliveries => Set<Rexi.Domain.Notifications.NotificationDelivery>();
@@ -542,6 +545,41 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasOne<Unit>().WithMany().HasForeignKey(v => v.UnitId).OnDelete(DeleteBehavior.Restrict);
             // Un voto por unidad: cambiarlo actualiza esta fila.
             b.HasIndex(v => new { v.SurveyId, v.UnitId }).IsUnique();
+        });
+        builder.Entity<Rexi.Domain.Incidents.Incident>(b =>
+        {
+            b.ToTable("incidents", IncidentsSchema);
+            b.HasKey(x => x.Id);
+            b.Ignore(x => x.Code);
+            b.Ignore(x => x.Final);
+            b.Property(x => x.Location).HasMaxLength(100);
+            b.Property(x => x.Description).HasMaxLength(1000);
+            b.Property(x => x.PhotoKey).HasMaxLength(300);
+            b.Property(x => x.ReportedByName).HasMaxLength(120);
+            b.Property(x => x.Explanation).HasMaxLength(300);
+            b.Property(x => x.PriorityChangedBy).HasMaxLength(120);
+            b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+            b.Property(x => x.Category).HasConversion<string>().HasMaxLength(15);
+            b.Property(x => x.SuggestedCategory).HasConversion<string>().HasMaxLength(15);
+            b.Property(x => x.Priority).HasConversion<string>().HasMaxLength(15);
+            b.Property(x => x.SuggestedPriority).HasConversion<string>().HasMaxLength(15);
+            b.Property(x => x.PrioritySource).HasConversion<string>().HasMaxLength(10);
+            b.Property(x => x.ReportedFrom).HasConversion<string>().HasMaxLength(10);
+            b.HasOne<Complex>().WithMany().HasForeignKey(x => x.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(x => x.Events).WithOne().HasForeignKey(e => e.IncidentId).OnDelete(DeleteBehavior.Cascade);
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            b.HasIndex(x => new { x.ComplexId, x.Number }).IsUnique();
+            b.HasIndex(x => new { x.ComplexId, x.Status, x.PriorityRank });
+            b.HasIndex(x => x.ReportedByUserId);
+        });
+        builder.Entity<Rexi.Domain.Incidents.IncidentEvent>(b =>
+        {
+            b.ToTable("incident_events", IncidentsSchema);
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Kind).HasConversion<string>().HasMaxLength(15);
+            b.Property(e => e.By).HasMaxLength(120);
+            b.Property(e => e.Detail).HasMaxLength(400);
+            b.HasIndex(e => e.IncidentId);
         });
         builder.Entity<Rexi.Domain.Notifications.Notification>(b =>
         {
