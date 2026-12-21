@@ -4,9 +4,9 @@
 
 ## 1. Biblioteca
 
-- [ ] 1.1 Entidades y esquema `knowledge` para documentos y versiones; migración `KnowledgeDocuments` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración.
-- [ ] 1.2 Endpoints de la administradora para subir, versionar y retirar con validación de PDF y tamaño. Verificar con «Subir el reglamento», «Archivo inválido», «Nueva versión» y «Retirar un documento».
-- [ ] 1.3 Endpoints del residente para listar y descargar los vigentes de su conjunto. Verificar con «Biblioteca» y «Otro conjunto».
+- [x] 1.1 Entidades y esquema `knowledge` para documentos y versiones; migración `KnowledgeDocuments` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración.
+- [x] 1.2 Endpoints de la administradora para subir, versionar y retirar con validación de PDF y tamaño. Verificar con «Subir el reglamento», «Archivo inválido», «Nueva versión» y «Retirar un documento».
+- [x] 1.3 Endpoints del residente para listar y descargar los vigentes de su conjunto. Verificar con «Biblioteca» y «Otro conjunto».
 
 ## 2. Indexación (bloqueada por proveedor y `pgvector`)
 
