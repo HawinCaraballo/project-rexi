@@ -4,19 +4,19 @@
 
 ## 1. Reporte manual
 
-- [ ] 1.1 Entidades `Incident` e `IncidentEvent` con estados y `xmin`; esquema `incidents`; migración `Incidents` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración.
-- [ ] 1.2 Endpoints del residente y de portería para reportar, con foto por `IStorageService`; `201` con `Location`. Verificar con «Reporte del residente», «Descripción corta» y «Reporte de portería».
-- [ ] 1.3 Bandeja de la administradora ordenada por prioridad, estados, nota y cambio de prioridad. Verificar con «Orden de la bandeja», «Atender» y «Corregir la prioridad».
+- [x] 1.1 Entidades `Incident` e `IncidentEvent` con estados y `xmin`; esquema `incidents`; migración `Incidents` (se crea y se muestra sin aplicarla sin aprobación). Verificar con la prueba de integración.
+- [x] 1.2 Endpoints del residente y de portería para reportar, con foto por `IStorageService`; `201` con `Location`. Verificar con «Reporte del residente», «Descripción corta» y «Reporte de portería».
+- [x] 1.3 Bandeja de la administradora ordenada por prioridad, estados, nota y cambio de prioridad. Verificar con «Orden de la bandeja», «Atender» y «Corregir la prioridad».
 
 ## 2. Triage
 
-- [ ] 2.1 `ITriageService` con implementaciones de reglas y `None`, y el filtro que quita datos personales. Verificar con pruebas unitarias de «Novedad con riesgo», «Novedad menor» y «IA sin configurar».
+- [x] 2.1 `ITriageService` con implementaciones de reglas y `None`, y el filtro que quita datos personales. Verificar con pruebas unitarias de «Novedad con riesgo», «Novedad menor» y «IA sin configurar».
 - [ ] 2.2 Implementación con Azure OpenAI y salida estructurada validada, con tiempo límite y reintento (bloqueada por el proveedor). Verificar con «Falla el servicio» usando un doble de prueba.
-- [ ] 2.3 Aviso inmediato de lo urgente. Verificar con «Urgente».
+- [x] 2.3 Aviso inmediato de lo urgente. Verificar con «Urgente».
 
 ## 3. Frontend
 
-- [ ] 3.1 Formulario con el aviso «Si hay peligro, llama al 123», bandeja y detalle; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check` y con «Mensaje al residente».
+- [x] 3.1 Formulario con el aviso «Si hay peligro, llama al 123», bandeja y detalle; textos en `es.json` y `en.json`. Verificar con `npx next build` y `npm run check` y con «Mensaje al residente».
 
 ## 4. Cierre
 

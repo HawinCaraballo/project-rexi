@@ -22,6 +22,7 @@ import {
   Gavel,
   House,
   ListChecks,
+  Warning,
   Wrench,
   MagnifyingGlass,
   Megaphone,
@@ -69,6 +70,7 @@ const navAdministradora: { grupo?: string; items: Item[] }[] = [
       { href: "/administradora/multas", label: "fines", icon: Gavel },
       { href: "/administradora/encuestas", label: "surveys", icon: ListChecks },
       { href: "/administradora/mantenimiento", label: "maintenance", icon: Wrench },
+      { href: "/administradora/novedades", label: "incidents", icon: Warning },
       { href: "/administradora/reservas", label: "bookings", icon: CalendarBlank },
     ],
   },
@@ -104,6 +106,7 @@ const navPorteria: Item[] = [
   { href: "/porteria/adentro", label: "inside", icon: UsersThree },
   { href: "/porteria/encomiendas", label: "packages", icon: Package },
   { href: "/porteria/multas", label: "fines", icon: Gavel },
+  { href: "/porteria/novedades", label: "incidents", icon: Warning },
   { href: "/porteria/bitacora", label: "log", icon: Clock },
 ];
 
