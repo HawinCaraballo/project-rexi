@@ -30,7 +30,8 @@
     "search": "Search",
     "inside": "Inside",
     "packages": "Packages",
-    "log": "Log"
+    "log": "Log",
+    "extraordinaryFees": "Extraordinary fees"
   },
   "shell": {
     "changeProfile": "change profile",
@@ -43,5 +44,66 @@
     "label": "Language",
     "es": "Español",
     "en": "English"
+  },
+  "extraordinarias": {
+    "title": "Extraordinary fees",
+    "description": "Charges approved by the assembly on top of the regular fee. They are added to the fee of the charge date's month.",
+    "add": "Add extraordinary fee",
+    "loadError": "We could not load the extraordinary fees.",
+    "retry": "Retry",
+    "emptyTitle": "No extraordinary fees yet",
+    "emptyDescription": "Use \"Add extraordinary fee\" to define the charge, how it is split and the month it is charged.",
+    "cols": {
+      "name": "Name",
+      "month": "Charge month",
+      "split": "Split",
+      "total": "Total",
+      "status": "Status"
+    },
+    "split": {
+      "byCoefficient": "By coefficient",
+      "fixedPerUnit": "Fixed amount per unit"
+    },
+    "splitDetail": {
+      "byCoefficient": "{amount} across all units",
+      "fixedPerUnit": "{amount} per unit"
+    },
+    "status": {
+      "active": "Scheduled",
+      "charged": "Charged",
+      "cancelled": "Cancelled"
+    },
+    "edit": "Edit",
+    "cancelAction": "Cancel charge",
+    "form": {
+      "createTitle": "Add extraordinary fee",
+      "editTitle": "Edit extraordinary fee",
+      "description": "It is charged in the fee of the date's month. If that month already has fees, it cannot be added.",
+      "name": "Name",
+      "reason": "Reason (optional)",
+      "act": "Assembly minutes (optional)",
+      "date": "Charge date",
+      "splitLabel": "How it is split",
+      "amountTotal": "Total amount to split",
+      "amountUnit": "Amount per unit",
+      "previewCoefficient": "Each unit pays its share according to its coefficient. The shares add up to exactly {amount}.",
+      "previewFixed": "Each unit pays {amount}.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "requiredName": "Enter the name",
+      "requiredAmount": "Enter an amount greater than zero",
+      "requiredDate": "Pick the date",
+      "failed": "We could not save the extraordinary fee."
+    },
+    "cancelDialog": {
+      "title": "Cancel {name}",
+      "description": "Draft fees of the month are recalculated without this charge. It cannot be cancelled once it is in sent fees.",
+      "reason": "Reason (optional)",
+      "confirm": "Cancel charge",
+      "back": "Go back",
+      "failed": "We could not cancel the extraordinary fee."
+    },
+    "saved": "Extraordinary fee saved.",
+    "cancelled": "Extraordinary fee cancelled."
   }
 }

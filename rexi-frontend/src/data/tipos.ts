@@ -118,6 +118,8 @@ export interface Cuota {
   valorParqueadero: number;
   valorDeposito: number;
   valorExtraordinaria: number;
+  /** Con qué extraordinarias se armó ese valor (cada una por su nombre). Solo la API lo trae. */
+  extraordinarias?: { nombre: string; valor: number }[];
   /** Interés simple sobre cuotas vencidas, calculado al generar. */
   interesMora: number;
   saldoAFavorAplicado: number;

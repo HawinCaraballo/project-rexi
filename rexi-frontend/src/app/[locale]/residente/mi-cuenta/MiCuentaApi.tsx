@@ -33,6 +33,7 @@ function aFila(f: AccountFee): Fila {
       valorParqueadero: f.parking,
       valorDeposito: f.storage,
       valorExtraordinaria: f.extraordinary,
+      extraordinarias: f.extraordinaryItems?.map((e) => ({ nombre: e.name, valor: e.amount })),
       interesMora: f.lateInterest,
       saldoAFavorAplicado: f.creditApplied,
       total: f.total,
