@@ -18,6 +18,8 @@ public sealed class BookingZone
     public int CancelHours { get; set; }
     public int MaxPerMonth { get; set; }
     public bool RequiresApproval { get; set; }
+    /// <summary>Canon por reserva en pesos (*Supuesto*); 0 es sin canon. Cada reserva copia el vigente al crearse.</summary>
+    public decimal CanonAmount { get; set; }
     /// <summary>Solo los días que abre, con su hora de apertura y cierre.</summary>
     public List<ZoneDay> Schedule { get; set; } = [];
     public DateTimeOffset CreatedAt { get; init; }
@@ -71,6 +73,14 @@ public sealed class Booking
     public string? Note { get; init; }
     /// <summary>Plazo para cancelar de la zona cuando se reservó.</summary>
     public int CancelHours { get; init; }
+    /// <summary>Canon de la zona cuando se reservó; no cambia si la zona cambia de canon.</summary>
+    public decimal FeeAmount { get; init; }
+
+    /// <summary>Cuota que cobra el canon; null mientras no entra a ninguna (anular el borrador la suelta).</summary>
+    public Guid? FeeId { get; set; }
+
+    /// <summary>Cuándo se envió la cuota que lo incluye.</summary>
+    public DateTimeOffset? ChargedAt { get; set; }
     public BookingStatus Status { get; set; }
     /// <summary>Lo que ve el residente en «Qué sigue» cuando se rechaza o se cancela.</summary>
     public string? Reason { get; set; }

@@ -112,6 +112,9 @@ public sealed class ReceiptDispatchWorker(ReceiptDispatcher dispatcher, IService
             // Las multas firmes que la cuota incluye pasan a «Cobrada» en la misma transacción (cada una se cobra una sola vez).
             foreach (var fine in await db.Fines.Where(f => f.FeeId == fee.Id && f.Status == Rexi.Domain.Fines.FineStatus.Final).ToListAsync(ct))
                 if (fine.Charge(fee.SentAt.Value) is { } e) db.FineEvents.Add(e);
+            // El canon de zonas comunes que la cuota incluye queda cobrado.
+            foreach (var booking in await db.Bookings.Where(b => b.FeeId == fee.Id && b.ChargedAt == null).ToListAsync(ct))
+                booking.ChargedAt = fee.SentAt;
             await db.SaveChangesAsync(CancellationToken.None);
             Interlocked.Increment(ref job.Sent);
         }

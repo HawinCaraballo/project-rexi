@@ -304,6 +304,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasKey(z => z.Id);
             b.Property(z => z.Name).HasMaxLength(60);
             b.OwnsMany(z => z.Schedule, s => s.ToJson("schedule"));
+            b.Property(z => z.CanonAmount).HasPrecision(14, 0);
             b.HasIndex(z => z.ComplexId);
         });
         builder.Entity<Rexi.Domain.Bookings.ZoneClosure>(b =>
@@ -325,6 +326,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             // El motivo de la administración (hasta 300) va con «Cancelada por la administración: » delante.
             b.Property(x => x.Reason).HasMaxLength(400);
             b.Property(x => x.PreviousStatus).HasConversion<string>().HasMaxLength(20);
+            b.Property(x => x.FeeAmount).HasPrecision(14, 0);
+            b.HasIndex(x => x.FeeId);
             b.HasIndex(x => new { x.Status, x.Date });
             b.HasOne<Rexi.Domain.Bookings.BookingZone>().WithMany().HasForeignKey(x => x.ZoneId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Unit>().WithMany().HasForeignKey(x => x.UnitId).OnDelete(DeleteBehavior.Restrict);
@@ -415,7 +418,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(f => f.Period).HasMaxLength(7).IsRequired();
             b.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
             b.Property(f => f.AdjustmentReason).HasMaxLength(200);
-            foreach (var money in new[] { "BaseAmount", "ParkingAmount", "StorageAmount", "ExtraordinaryAmount", "FineAmount", "LateInterest", "CreditApplied", "CalculatedTotal", "Total" })
+            foreach (var money in new[] { "BaseAmount", "ParkingAmount", "StorageAmount", "ExtraordinaryAmount", "FineAmount", "ZoneFeeAmount", "LateInterest", "CreditApplied", "CalculatedTotal", "Total" })
                 b.Property<decimal>(money).HasPrecision(14, 0);
             b.HasOne<Unit>().WithMany().HasForeignKey(f => f.UnitId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Complex>().WithMany().HasForeignKey(f => f.ComplexId).OnDelete(DeleteBehavior.Restrict);

@@ -43,7 +43,7 @@ public sealed record FeeRequirementsDto(bool Ready, IReadOnlyList<FeeRequirement
 public sealed record FeePreviewRowDto(
     Guid UnitId, string TowerName, string Number,
     decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied, decimal Total,
-    string? OwnerName = null, decimal Fine = 0);
+    string? OwnerName = null, decimal Fine = 0, decimal ZoneFee = 0);
 
 /// <summary>
 /// Vista previa del mes (CU-1.02.02). <c>Rows</c> son solo las unidades que aún no tienen cuota en ese mes:
@@ -62,7 +62,8 @@ public sealed record FeeDto(
     Guid Id, Guid UnitId, string TowerName, string Number, string Period, DateOnly DueDate,
     decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied,
     decimal CalculatedTotal, decimal Total, bool Adjusted, string? AdjustmentReason, FeeStatus Status,
-    IReadOnlyList<ExtraordinaryItemDto>? ExtraordinaryItems = null, decimal Fine = 0, IReadOnlyList<Rexi.Application.Fines.FineItemDto>? FineItems = null);
+    IReadOnlyList<ExtraordinaryItemDto>? ExtraordinaryItems = null, decimal Fine = 0, IReadOnlyList<Rexi.Application.Fines.FineItemDto>? FineItems = null,
+    decimal ZoneFee = 0, IReadOnlyList<Rexi.Application.Bookings.ZoneFeeItemDto>? ZoneFeeItems = null);
 
 /// <summary>Textos de A5 Generar cuotas (rexi-frontend › administradora/cuotas/generar).</summary>
 public static class FeeErrors

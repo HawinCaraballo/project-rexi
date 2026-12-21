@@ -22,6 +22,25 @@ public sealed class BookingRepository(RexiDbContext db) : IBookingRepository
 
     public void Add(BookingZone zone) => db.BookingZones.Add(zone);
 
+    public async Task<IReadOnlyList<Booking>> UnbilledWithFeeAsync(Guid complexId, CancellationToken ct) =>
+        await db.Bookings.Where(b => b.ComplexId == complexId && b.Status == BookingStatus.Confirmed && b.FeeAmount > 0 && b.FeeId == null).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Booking>> OfFeesAsync(IEnumerable<Guid> feeIds, CancellationToken ct)
+    {
+        var ids = feeIds.Distinct().ToList();
+        return ids.Count == 0 ? [] : await db.Bookings.Where(b => b.FeeId != null && ids.Contains(b.FeeId.Value)).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<ZoneFeeLine>> FeeLinesAsync(IEnumerable<Guid> feeIds, CancellationToken ct)
+    {
+        var ids = feeIds.Distinct().ToList();
+        if (ids.Count == 0) return [];
+        return await (from b in db.Bookings.AsNoTracking()
+                      join z in db.BookingZones.AsNoTracking() on b.ZoneId equals z.Id
+                      where b.FeeId != null && ids.Contains(b.FeeId.Value)
+                      select new ZoneFeeLine(b.FeeId!.Value, z.Name, b.Date, b.FeeAmount)).ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<ZoneClosure>> ClosuresAsync(Guid complexId, Guid? zoneId, DateOnly from, DateOnly to, CancellationToken ct) =>
         await db.ZoneClosures
             .Where(c => c.ComplexId == complexId && c.RemovedAt == null && c.From <= to && c.To >= from && (zoneId == null || c.ZoneId == zoneId))
