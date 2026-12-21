@@ -6,10 +6,10 @@ import { iconoDeSeccion } from "@/components/ui/iconos";
 import type { Icon as IconType } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { Guardia } from "@/modules/auth/components/Guardia";
+import { Campana } from "@/modules/notifications/components/Campana";
 import { ROLES_POR_SUPERFICIE, type SuperficieProtegida } from "@/modules/auth/superficies";
 import {
   ArrowLeft,
-  Bell,
   Buildings,
   CalendarBlank,
   Car,
@@ -223,10 +223,9 @@ function Marco({
               <span className="sr-only">{t("search")}</span>
               <input type="search" placeholder={t("searchPlaceholder")} className="min-w-0 flex-1 bg-transparent type-body-sm outline-none placeholder:text-text-tertiary" />
             </label>
-            <button type="button" className="ml-auto inline-flex size-target items-center justify-center rounded-md hover:bg-surface-hover tablet:ml-0">
-              <Bell size={24} aria-hidden />
-              <span className="sr-only">{t("notifications")}</span>
-            </button>
+            <span className="ml-auto tablet:ml-0">
+              <Campana href="/administradora/notificaciones" />
+            </span>
             <Avatar />
           </header>
           {states}
@@ -247,10 +246,7 @@ function Marco({
           <div className="mx-auto flex min-h-16 max-w-residente items-center gap-3 px-page">
             <Marca />
             <NombreConjunto className="ml-auto truncate type-body-sm text-text-secondary" />
-            <button type="button" className="inline-flex size-target items-center justify-center rounded-md hover:bg-surface-hover">
-              <Bell size={24} aria-hidden />
-              <span className="sr-only">{t("notifications")}</span>
-            </button>
+            <Campana href="/residente/notificaciones" />
           </div>
         </header>
         {states}
