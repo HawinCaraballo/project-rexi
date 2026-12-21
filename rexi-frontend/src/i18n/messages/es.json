@@ -33,7 +33,8 @@
     "log": "Bitácora",
     "extraordinaryFees": "Cuotas extraordinarias",
     "fines": "Multas",
-    "expenses": "Gastos"
+    "expenses": "Gastos",
+    "surveys": "Encuestas"
   },
   "shell": {
     "changeProfile": "cambiar de perfil",
@@ -247,6 +248,96 @@
       "totals": "Gastos: {expenses} | Recaudo: {collected}",
       "byCategory": "Gastos por categoría",
       "reserveBalance": "Saldo del fondo: {amount}"
+    }
+  },
+  "encuestas": {
+    "title": "Encuestas",
+    "description": "Consultas a los residentes: cada unidad vota una vez y al cerrar todos ven los resultados.",
+    "notBinding": "Consulta no vinculante. No reemplaza una votación de asamblea.",
+    "status": {
+      "open": "Abierta",
+      "closed": "Cerrada",
+      "cancelled": "Cancelada"
+    },
+    "cols": {
+      "question": "Pregunta",
+      "status": "Estado",
+      "audience": "Audiencia",
+      "votes": "Votos",
+      "closes": "Cierra"
+    },
+    "new": "Nueva encuesta",
+    "open": "Ver",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "back": "Volver",
+    "retry": "Reintentar",
+    "loadError": "No pudimos cargar las encuestas. Revisa la conexión.",
+    "failed": "No pudimos completar la acción. Intenta de nuevo.",
+    "empty": {
+      "title": "No hay encuestas",
+      "description": "Cuando crees una encuesta aparece aquí."
+    },
+    "closesOn": "Cierra el {date}",
+    "participation": "Participación {percent} % ({votes} de {eligible} unidades)",
+    "secret": "El voto es secreto: se muestra cuántas unidades votaron cada opción, no cuál unidad votó cuál.",
+    "cancelledReason": "Motivo de la cancelación: {reason}",
+    "closeNow": "Cerrar ahora",
+    "cancelSurvey": "Cancelar encuesta",
+    "closeDialog": {
+      "title": "Cerrar encuesta",
+      "description": "Deja de aceptar votos y los residentes ven los resultados.",
+      "confirm": "Cerrar encuesta"
+    },
+    "cancelDialog": {
+      "title": "Cancelar encuesta",
+      "description": "Queda sin resultados y los residentes ven el motivo.",
+      "reason": "Motivo",
+      "confirm": "Cancelar encuesta",
+      "required": "Escribe el motivo"
+    },
+    "form": {
+      "title": "Nueva encuesta",
+      "question": "Pregunta",
+      "options": "Opciones",
+      "optionsHelp": "Entre 2 y 10 opciones.",
+      "option": "Opción {n}",
+      "addOption": "Agregar opción",
+      "removeOption": "Quitar",
+      "audience": "Audiencia",
+      "allComplex": "Todo el conjunto",
+      "towers": "Torres",
+      "chooseTowers": "Torres",
+      "closes": "Fecha de cierre",
+      "closesHelp": "Cierra al final de ese día.",
+      "publish": "Publicar encuesta",
+      "questionRequired": "Escribe la pregunta",
+      "optionsRequired": "Escribe al menos 2 opciones",
+      "optionsRepeated": "Las opciones no pueden repetirse",
+      "towerRequired": "Elige una torre",
+      "closeRequired": "Elige la fecha de cierre",
+      "closePast": "Debe ser una fecha futura",
+      "failed": "No pudimos publicar la encuesta."
+    },
+    "mine": {
+      "title": "Encuestas",
+      "description": "Las consultas de la administración para tu unidad. Cada unidad vota una sola vez.",
+      "emptyTitle": "No hay encuestas",
+      "emptyDescription": "Cuando la administración abra una consulta aparece aquí.",
+      "myVote": "Mi voto",
+      "voted": "Votó tu unidad",
+      "pending": "Falta votar",
+      "vote": "Votar",
+      "send": "Votar",
+      "change": "Cambiar mi voto",
+      "choose": "Elige una opción",
+      "required": "Elige una opción",
+      "unit": "Unidad",
+      "oneVote": "El voto es de tu unidad. Puedes cambiarlo hasta el cierre.",
+      "saved": "Voto guardado.",
+      "failed": "No pudimos guardar tu voto.",
+      "participation": "Participación {percent} %",
+      "closedSoon": "Ya no recibe votos."
     }
   },
   "multas": {

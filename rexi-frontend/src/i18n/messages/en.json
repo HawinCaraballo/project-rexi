@@ -33,7 +33,8 @@
     "log": "Log",
     "extraordinaryFees": "Extraordinary fees",
     "fines": "Fines",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "surveys": "Surveys"
   },
   "shell": {
     "changeProfile": "change profile",
@@ -247,6 +248,96 @@
       "totals": "Expenses: {expenses} | Collected: {collected}",
       "byCategory": "Expenses by category",
       "reserveBalance": "Fund balance: {amount}"
+    }
+  },
+  "encuestas": {
+    "title": "Surveys",
+    "description": "Consultations with residents: each unit votes once and everyone sees the results when it closes.",
+    "notBinding": "Non-binding consultation. It doesn't replace an assembly vote.",
+    "status": {
+      "open": "Open",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "cols": {
+      "question": "Question",
+      "status": "Status",
+      "audience": "Audience",
+      "votes": "Votes",
+      "closes": "Closes"
+    },
+    "new": "New survey",
+    "open": "View",
+    "close": "Close",
+    "cancel": "Cancel",
+    "back": "Back",
+    "retry": "Retry",
+    "loadError": "We couldn't load the surveys. Check your connection.",
+    "failed": "We couldn't complete the action. Try again.",
+    "empty": {
+      "title": "No surveys",
+      "description": "When you create a survey it shows up here."
+    },
+    "closesOn": "Closes on {date}",
+    "participation": "Participation {percent} % ({votes} of {eligible} units)",
+    "secret": "The vote is secret: it shows how many units voted each option, not which unit voted which.",
+    "cancelledReason": "Reason for cancelling: {reason}",
+    "closeNow": "Close now",
+    "cancelSurvey": "Cancel survey",
+    "closeDialog": {
+      "title": "Close survey",
+      "description": "It stops accepting votes and residents see the results.",
+      "confirm": "Close survey"
+    },
+    "cancelDialog": {
+      "title": "Cancel survey",
+      "description": "It ends with no results and residents see the reason.",
+      "reason": "Reason",
+      "confirm": "Cancel survey",
+      "required": "Enter the reason"
+    },
+    "form": {
+      "title": "New survey",
+      "question": "Question",
+      "options": "Options",
+      "optionsHelp": "Between 2 and 10 options.",
+      "option": "Option {n}",
+      "addOption": "Add option",
+      "removeOption": "Remove",
+      "audience": "Audience",
+      "allComplex": "Whole complex",
+      "towers": "Towers",
+      "chooseTowers": "Towers",
+      "closes": "Closing date",
+      "closesHelp": "It closes at the end of that day.",
+      "publish": "Publish survey",
+      "questionRequired": "Enter the question",
+      "optionsRequired": "Enter at least 2 options",
+      "optionsRepeated": "Options can't repeat",
+      "towerRequired": "Choose a tower",
+      "closeRequired": "Choose the closing date",
+      "closePast": "It must be a future date",
+      "failed": "We couldn't publish the survey."
+    },
+    "mine": {
+      "title": "Surveys",
+      "description": "The administration's consultations for your unit. Each unit votes only once.",
+      "emptyTitle": "No surveys",
+      "emptyDescription": "When the administration opens a consultation it shows up here.",
+      "myVote": "My vote",
+      "voted": "Your unit voted",
+      "pending": "Vote pending",
+      "vote": "Vote",
+      "send": "Vote",
+      "change": "Change my vote",
+      "choose": "Choose an option",
+      "required": "Choose an option",
+      "unit": "Unit",
+      "oneVote": "The vote belongs to your unit. You can change it until it closes.",
+      "saved": "Vote saved.",
+      "failed": "We couldn't save your vote.",
+      "participation": "Participation {percent} %",
+      "closedSoon": "It no longer accepts votes."
     }
   },
   "multas": {
