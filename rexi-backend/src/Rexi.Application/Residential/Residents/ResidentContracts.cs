@@ -49,7 +49,16 @@ public interface IResidentRepository
 /// </summary>
 public interface IResidentNotifier
 {
-    Task NotifyAsync(Guid complexId, string to, string message, CancellationToken ct);
+    /// <summary>A la administración: el propietario retiró a su arrendatario.</summary>
+    Task TenantRetiredAsync(Resident tenant, CancellationToken ct);
+    /// <summary>Al propietario: la administración revocó el acceso de su arrendatario.</summary>
+    Task TenantRevokedAsync(Resident tenant, CancellationToken ct);
+    /// <summary>A la administración: se cerró un acceso porque el contrato terminó.</summary>
+    Task ContractClosedAsync(Resident tenant, CancellationToken ct);
+    /// <summary>Al propietario y al arrendatario: el contrato está por terminar.</summary>
+    Task ContractEndingAsync(Resident tenant, CancellationToken ct);
+    /// <summary>A quien vendió: ya no figura como propietario de la unidad.</summary>
+    Task OwnershipEndedAsync(Resident seller, DateOnly since, CancellationToken ct);
 }
 
 /// <summary>Correo de invitación. *Dato pendiente:* proveedor de correo; en desarrollo queda en el log.</summary>

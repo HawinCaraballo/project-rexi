@@ -384,7 +384,7 @@ public sealed class RetireTenantHandler(IResidentRepository residents, IResident
         if (await MyHomeAccess.TenantAsync(residents, me, ct) is not { } found) return Result.Failure(HomeErrors.NoTenant);
         var t = (await residents.GetAsync(found.Id, ct))!;
         await TenantAccess.CloseAsync(t, AccessClosedBy.Owner, user.UserId, residents, clock.GetUtcNow(), ct);
-        await notifier.NotifyAsync(t.ComplexId, "administración", $"{me.FullName} retiró a su arrendatario {t.FullName}", ct);
+        await notifier.TenantRetiredAsync(t, ct);
         return Result.Success();
     }
 }
@@ -404,7 +404,7 @@ public sealed class RevokeResidentHandler(
         if (t is null || t.ComplexId != request.ComplexId) return Result.Failure(ResidentErrors.NotFound);
         if (!TenantContract.Current(t)) return Result.Failure(ResidentErrors.CannotRevoke);
         await TenantAccess.CloseAsync(t, AccessClosedBy.Admin, user.UserId, residents, clock.GetUtcNow(), ct);
-        await notifier.NotifyAsync(t.ComplexId, "propietario", $"La administración revocó el acceso de {t.FullName}", ct);
+        await notifier.TenantRevokedAsync(t, ct);
         return Result.Success();
     }
 }
@@ -429,14 +429,14 @@ public sealed class ReviewTenantContractsHandler(IResidentRepository residents, 
             if (today > end.AddDays(TenantContract.GraceDays))
             {
                 await TenantAccess.CloseAsync(t, AccessClosedBy.ContractEnd, null, residents, now, ct);
-                await notifier.NotifyAsync(t.ComplexId, "administración", $"Se cerró el acceso de {t.FullName}: su contrato terminó el {TenantContract.Short(end)}", ct);
+                await notifier.ContractClosedAsync(t, ct);
                 closed++;
             }
             else if (today >= end.AddDays(-TenantContract.NoticeDays) && t.ContractNoticeFor != end)
             {
                 t.ContractNoticeFor = end;
                 await residents.SaveChangesAsync(ct);
-                await notifier.NotifyAsync(t.ComplexId, "propietario y arrendatario", $"El contrato de {t.FullName} termina el {TenantContract.Short(end)}", ct);
+                await notifier.ContractEndingAsync(t, ct);
             }
         }
         return Result.Success(closed);

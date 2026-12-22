@@ -40,28 +40,6 @@ public sealed class PqrsRepository(RexiDbContext db) : IPqrsRepository
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
-/// <summary>*Dato pendiente*: la notificación en la app y por correo. Por ahora queda en el log.</summary>
-public sealed class LogPqrsNotifier(ILogger<LogPqrsNotifier> logger) : IPqrsNotifier
-{
-    public Task ArrivedAsync(PqrsCase p, CancellationToken ct)
-    {
-        logger.LogInformation("PQRS {Number} llegó a la bandeja de la administración", p.Number);
-        return Task.CompletedTask;
-    }
-
-    public Task UpdatedAsync(PqrsCase p, PqrsEvent e, CancellationToken ct)
-    {
-        logger.LogInformation("PQRS {Number}: aviso al residente ({Kind})", p.Number, e.Kind);
-        return Task.CompletedTask;
-    }
-
-    public Task DueSoonAsync(PqrsCase p, PqrsDeadline deadline, CancellationToken ct)
-    {
-        logger.LogInformation("PQRS {Number} lleva 10 días hábiles sin respuesta: vence el {Due}", p.Number, deadline.Due);
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>Cada hora: cierres automáticos y aviso de plazo (CU-1.08.06-05, CU-1.08.08-06 y -07).</summary>
 public sealed class PqrsDeadlinesWorker(IServiceScopeFactory scopes, ILogger<PqrsDeadlinesWorker> logger) : BackgroundService
 {

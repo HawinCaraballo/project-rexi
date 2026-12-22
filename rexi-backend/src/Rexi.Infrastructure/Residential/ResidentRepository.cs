@@ -88,16 +88,6 @@ public sealed class ResidentRepository(RexiDbContext db) : IResidentRepository
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
-/// <summary>Avisos de residentes en desarrollo: quedan en el log. *Dato pendiente:* app y correo.</summary>
-public sealed class LogResidentNotifier(ILogger<LogResidentNotifier> logger) : IResidentNotifier
-{
-    public Task NotifyAsync(Guid complexId, string to, string message, CancellationToken ct)
-    {
-        logger.LogInformation("Aviso para {To} del conjunto {ComplexId}: {Message}", to, complexId, message);
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>
 /// Invitación de desarrollo: deja constancia en el log, sin el enlace (es una credencial).
 /// *Dato pendiente:* proveedor de correo (docs/architecture propone SendGrid).

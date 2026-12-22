@@ -158,7 +158,7 @@ public sealed class ChangeOwnerHandler(
         await residents.SaveChangesAsync(ct);
         if (token is not null) await sender.SendAsync(email!, buyer.FullName, token, buyer.InviteExpiresAt!.Value, ct);
         foreach (var s in sellers)
-            await notifier.NotifyAsync(request.ComplexId, "propietario", $"{s.FullName} ya no es propietario de {labels[request.UnitId]} desde el {TenantContract.Short(request.SaleDate!.Value)}", ct);
+            await notifier.OwnershipEndedAsync(s, request.SaleDate!.Value, ct);
         return Result.Success(new OwnerChangedDto(result, buyer.Id, buyer.FullName));
     }
 }
