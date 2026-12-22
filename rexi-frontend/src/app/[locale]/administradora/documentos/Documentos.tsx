@@ -6,17 +6,20 @@ import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { Dialog } from "@/components/ui/Dialog";
-import { Estado } from "@/components/ui/Estado";
+import { Estado, type Tono } from "@/components/ui/Estado";
 import { Field, Select } from "@/components/ui/Field";
 import { FileField } from "@/components/ui/FileField";
 import { fieldErrors, isApiError } from "@/lib/apiErrors";
 import { fechaConAnio, fechaCorta } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
+import { useUnansweredQuestions } from "@/modules/documents/hooks/useAssistant";
 import { useAddVersion, useDocument, useDocuments, useRetireDocument, useUploadDocument } from "@/modules/documents/hooks/useDocuments";
 import { tamano } from "@/modules/documents/format";
 import { documentService } from "@/modules/documents/services/documentService";
-import type { DocumentKind, DocumentRow } from "@/modules/documents/types";
+import type { DocumentKind, DocumentRow, IndexStatus, UnansweredQuestions } from "@/modules/documents/types";
 import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
+
+const TONO_BOT: Record<IndexStatus, Tono> = { pending: "espera", ready: "bien", unreadable: "problema" };
 
 const TIPOS: DocumentKind[] = ["regulation", "manual", "minutes", "other"];
 
@@ -26,7 +29,8 @@ export function Documentos() {
   const listo = useRequireSession();
   const { id } = useActiveComplexId();
   const complexId = listo ? id : null;
-  const q = useDocuments(complexId);
+  const sinRespuesta = useUnansweredQuestions(complexId);
+  const q = useDocuments(complexId, sinRespuesta.data?.assistantAvailable);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [nuevo, setNuevo] = useState(false);
 
@@ -36,6 +40,7 @@ export function Documentos() {
     { key: "version", header: t("cols.version"), render: (r) => r.version },
     { key: "estado", header: t("cols.status"), mobile: "status", render: (r) => <Estado tono={r.retired ? "cerrado" : "bien"}>{t(r.retired ? "state.retired" : "state.current")}</Estado> },
     { key: "vigencia", header: t("cols.effective"), render: (r) => fechaCorta(r.effectiveFrom) },
+    { key: "bot", header: t("cols.bot"), wide: true, render: (r) => (r.retired ? t("bot.unused") : <Estado tono={TONO_BOT[r.index]}>{t(`bot.${r.index}`)}</Estado>) },
   ];
 
   if (q.isError && !q.data)
@@ -47,7 +52,7 @@ export function Documentos() {
 
   return (
     <>
-      <Banner tone="info">{t("botPending")}</Banner>
+      {sinRespuesta.data && !sinRespuesta.data.assistantAvailable && <Banner tone="info">{t("botOff")}</Banner>}
       <div>
         <Button onClick={() => setNuevo(true)}>{t("upload.new")}</Button>
       </div>
@@ -64,9 +69,45 @@ export function Documentos() {
         )}
         empty={<EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />}
       />
+      <SinRespuesta datos={sinRespuesta.data} error={sinRespuesta.isError} onRetry={() => void sinRespuesta.refetch()} />
       {nuevo && <Subir complexId={complexId} onClose={() => setNuevo(false)} />}
       <Detalle complexId={complexId} id={abierto} onClose={() => setAbierto(null)} />
     </>
+  );
+}
+
+/** Lo que los residentes preguntaron y los documentos no responden. No dice quién preguntó. */
+function SinRespuesta({ datos, error, onRetry }: { datos?: UnansweredQuestions; error: boolean; onRetry: () => void }) {
+  const t = useTranslations("documentos");
+  const [busca, setBusca] = useState("");
+  const todas = datos?.questions ?? [];
+  const filas = todas.filter((p) => p.text.toLocaleLowerCase("es").includes(busca.trim().toLocaleLowerCase("es")));
+  return (
+    <section aria-labelledby="sin-respuesta" className="flex flex-col gap-4">
+      <div>
+        <h2 id="sin-respuesta" className="type-title-3">{t("unanswered.title")}</h2>
+        <p className="type-body-sm text-text-secondary">{t("unanswered.description")}</p>
+      </div>
+      {error && !datos ? (
+        <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={onRetry}>{t("retry")}</Button>}>{t("unanswered.loadError")}</Banner>
+      ) : (
+        <>
+          {todas.length > 10 && <Field label={t("unanswered.search")} type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />}
+          <DataTable
+            caption={t("unanswered.title")}
+            columns={[
+              { key: "pregunta", header: t("unanswered.question"), mobile: "title", render: (p) => p.text },
+              { key: "dia", header: t("unanswered.askedOn"), render: (p) => fechaCorta(p.askedOn) },
+            ]}
+            rows={filas}
+            rowKey={(p) => p.id}
+            loading={!datos}
+            pageSize={10}
+            empty={<EmptyState title={t(busca ? "unanswered.noResults" : "unanswered.emptyTitle")} description={t(busca ? "unanswered.noResultsDescription" : "unanswered.emptyDescription")} />}
+          />
+        </>
+      )}
+    </section>
   );
 }
 
@@ -180,7 +221,11 @@ function Detalle({ complexId, id, onClose }: { complexId: string | null; id: str
         ) : !q.data || !d ? null : (
           <div className="flex flex-col gap-4">
             {error && <Banner tone="error">{error}</Banner>}
-            <p><Estado tono={d.retired ? "cerrado" : "bien"}>{t(d.retired ? "state.retired" : "state.current")}</Estado></p>
+            <p className="flex flex-wrap gap-2">
+              <Estado tono={d.retired ? "cerrado" : "bien"}>{t(d.retired ? "state.retired" : "state.current")}</Estado>
+              {!d.retired && <Estado tono={TONO_BOT[d.index]}>{t(`bot.${d.index}`)}</Estado>}
+            </p>
+            {!d.retired && d.index === "unreadable" && <Banner tone="warning">{t("bot.unreadableHelp")}</Banner>}
             <section aria-label={t("history")}>
               <h3 className="type-label mb-2">{t("history")}</h3>
               <ul className="flex flex-col gap-3">

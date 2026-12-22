@@ -42,7 +42,7 @@ public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifet
 
     public async Task InitializeAsync()
     {
-        var options = new DbContextOptionsBuilder<RexiDbContext>().UseNpgsql(Connection).UseSnakeCaseNamingConvention().Options;
+        var options = new DbContextOptionsBuilder<RexiDbContext>().UseNpgsql(Connection, o => o.UseVector()).UseSnakeCaseNamingConvention().Options;
         await using (var db = new RexiDbContext(options)) await db.Database.EnsureDeletedAsync();
         await DevSeeder.MigrateAndSeedAsync(Services, development: true);
     }

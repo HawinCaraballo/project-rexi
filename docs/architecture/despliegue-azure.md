@@ -55,6 +55,13 @@ Decisiones y por qué:
 4. Crea el entorno `production` en GitHub (puedes exigir aprobación).
 5. Ejecuta *Actions → Desplegar en Azure → Run workflow*. Al terminar, la URL del sitio sale en el último paso.
 
+### Llave de Gemini para el bot del reglamento (opcional)
+
+- Créala en <https://aistudio.google.com/apikey> y guárdala como secreto de GitHub `GEMINI_API_KEY`. El despliegue la lleva al Key Vault (`gemini-key`) y a la API (`Gemini__ApiKey`). Sin ella, el bot aparece como no disponible.
+- **Usa un proyecto con facturación:** en el nivel gratuito Google puede usar las preguntas y los documentos para mejorar sus productos.
+- La migración `KnowledgeAssistant` instala la extensión `vector` en la base (en Supabase está disponible).
+- Ajustes opcionales de la API: `Gemini__AnswerModel`, `Gemini__EmbeddingModel` (al cambiarlo se vuelven a indexar los documentos), `Assistant__DailyLimit` y `Assistant__MinSimilarity`.
+
 No pongas `SEED_DEV_PASSWORD` en producción: sin esa variable no se crean usuarios de ejemplo (solo roles). El primer usuario administrador de producción **aún no tiene un camino definido** (*Dato pendiente*).
 
 ### Llaves de Supabase para los archivos
