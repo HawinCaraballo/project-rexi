@@ -26,6 +26,7 @@ import { EstadoDeCuentaApi } from "./EstadoDeCuentaApi";
 
 const estadoPago: Record<Pago["estado"], string> = { aplicado: "Aplicado", en_validacion: "En validación", rechazado: "Rechazado", anulado: "Anulado" };
 export const medios: Record<MedioPago, string> = { transferencia: "Transferencia", consignacion: "Consignación", efectivo: "Efectivo" };
+const medioDe = (p: Pago) => (p.origen === "pasarela" ? "Pago en línea" : medios[p.medio]);
 const HOY = AHORA.slice(0, 10);
 const PATH = "/administradora/cuotas/estado-de-cuenta";
 
@@ -96,7 +97,7 @@ function EstadoDeCuentaDemo({ estado, unidadInicial }: { estado: string; unidadI
       mobile: "status",
       render: (p) => estadoPago[p.estado],
     },
-    { key: "medio", header: "Medio", render: (p) => medios[p.medio] },
+    { key: "medio", header: "Medio", render: medioDe },
     { key: "ref", header: "Referencia", render: (p) => p.referencia },
     { key: "monto", header: "Monto", numeric: true, emphasis: true, render: (p) => <span className={p.estado === "anulado" ? "line-through" : undefined}>{formatCOP(p.monto)}</span> },
     // El motivo va en su propia columna: cada celda queda de una línea y todas las filas del mismo alto.
@@ -436,7 +437,7 @@ function Recibo({ pago, propietario, onClose }: { pago: Pago | null; propietario
           unidad: pago.unidadId,
           propietario,
           fecha: pago.fecha,
-          medio: medios[pago.medio],
+          medio: medioDe(pago),
           referencia: pago.referencia,
           aplicadoA: periodos.map((c) => c.periodo),
           monto: pago.monto,

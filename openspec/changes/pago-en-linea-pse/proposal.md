@@ -4,14 +4,14 @@
 
 `agent.md` propone una pasarela de pago online (PSE) con Wompi o PayU y la investigación pide «múltiples métodos de pago» y conciliación. Hoy el residente solo sube un comprobante y la administradora lo valida a mano (#16, #17); no hay pago en línea.
 
-> **Estado de alcance (Supuesto):** la pasarela concreta (Wompi o PayU), las comisiones y quién las asume están sin decidir. Este cambio deja la especificación lista; **no se implementa hasta que Ingeniería y el CEO elijan proveedor**.
+> **Estado de alcance (Supuesto):** la pasarela concreta (Wompi o PayU), las comisiones y quién las asume están sin decidir. Ingeniería (Hawin) pidió el 2026-12-22 construirlo con una **pasarela de prueba**, apagado por configuración; **no se enciende en producción hasta que Ingeniería y el CEO elijan proveedor**.
 
 ## What Changes
 
 - El residente puede **pagar su cuota en línea** desde Mi cuenta y volver a la app con el resultado.
 - El sistema **crea una intención de pago**, recibe la **confirmación del proveedor** (webhook firmado) y aplica el pago con la entidad `Payment` ya existente, con origen «pasarela».
 - Se evitan duplicados (idempotencia) y se concilia lo pendiente.
-- La administradora ve estos pagos en el estado de cuenta y puede conciliar los que no confirmaron.
+- La administradora ve estos pagos en el estado de cuenta. Los que no confirmaron los concilia el sistema; **conciliarlos a mano no está en la especificación ni en las tareas** y queda como pregunta abierta en `design.md`.
 - **No es breaking:** subir comprobante sigue funcionando.
 
 ## Capabilities

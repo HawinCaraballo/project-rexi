@@ -767,6 +767,41 @@
     "notFound": "I couldn't find it in the complex's documents. Write to management to resolve your question.",
     "personalData": "I can't share information about other people."
   },
+  "pagoEnLinea": {
+    "title": "Online payment",
+    "pay": "Pay online",
+    "paying": "Opening the payment page",
+    "hint": "{fee} is due on {date}. Pay online, or by deposit or transfer to the complex's account and upload the receipt.",
+    "upToDate": "You're up to date",
+    "startError": "We couldn't open the payment page. Check your connection and try again.",
+    "loading": "Loading your payment",
+    "loadError": "We couldn't load your payment. Check your connection and try again.",
+    "retry": "Try again",
+    "notFoundTitle": "We couldn't find that payment",
+    "notFoundDescription": "The link is old or incomplete.",
+    "state": "Status",
+    "amount": "Amount",
+    "reference": "Reference",
+    "receipt": "Receipt",
+    "backToAccount": "See my account",
+    "retryPayment": "Try again",
+    "approved": {
+      "title": "Payment approved",
+      "description": "We've already applied it to your account.",
+      "state": "Approved"
+    },
+    "failed": {
+      "title": "Payment declined",
+      "description": "The payment wasn't completed and your balance hasn't changed. You can try again.",
+      "state": "Declined"
+    },
+    "pending": {
+      "title": "Payment pending",
+      "description": "Your bank hasn't confirmed the payment yet. This page updates on its own.",
+      "state": "Pending",
+      "notice": "Your balance won't change until the bank confirms. If you already paid, don't pay again."
+    }
+  },
   "interesMora": {
     "title": "Late interest",
     "description": "Decide whether overdue fees accrue interest and when residents are reminded. Every change is kept in the history.",

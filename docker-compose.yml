@@ -37,6 +37,8 @@ services:
       Gemini__ApiKey: ${GEMINI_API_KEY:-}
       # Clasificación de novedades: rules (palabras clave), none o gemini (envía a Google el texto de los reportes; usa la misma llave).
       Triage__Provider: ${TRIAGE_PROVIDER:-rules}
+      # Pago en línea: vacío lo deja apagado; fake usa la pasarela de prueba (no mueve dinero, solo en desarrollo).
+      Payments__Provider: ${PAYMENTS_PROVIDER:-}
       # Tasa máxima legal de mora, % mensual (la define el abogado o contador). Vacía: no se puede activar el interés.
       LateInterest__MaxMonthlyPercent: ${LATE_INTEREST_MAX_MONTHLY_PERCENT:-}
     ports: ["5080:8080"]

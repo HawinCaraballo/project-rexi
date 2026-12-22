@@ -11,7 +11,7 @@ Fase 1 (planear): un cambio por funcionalidad de `agent.md` que aún no está co
 | `encuestas-votaciones` | Encuestas consultivas por unidad | Listo para revisión | Aprobación del CEO |
 | `tickets-mantenimiento` | Tickets, proveedores y mantenimiento preventivo | Listo para revisión | Aprobación del CEO; límite con PQRS |
 | `interes-de-mora` | Interés parametrizable y recordatorios | **Bloqueado** | Abogado o contador (CU-1.02.12) |
-| `pago-en-linea-pse` | Pago en línea con webhook | **Bloqueado** | Elegir proveedor (Wompi o PayU) |
+| `pago-en-linea-pse` | Pago en línea con webhook | Construido con pasarela de prueba, apagado | Elegir proveedor (Wompi o PayU), comisión y llaves |
 | `centro-notificaciones` | Bandeja, servicio único y canales | Parcial: la app puede ir primero | Proveedor de correo y push |
 | `reportes-novedades-ia` | Novedades con triage de IA | Parcial: el reporte manual puede ir primero | Proveedor de IA y datos personales |
 | `chatbot-reglamento` | Biblioteca de documentos y bot RAG | Parcial: la biblioteca puede ir primero | IA, `pgvector` y Blob Storage |

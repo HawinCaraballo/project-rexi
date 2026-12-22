@@ -12,11 +12,13 @@ public enum PaymentStatus
     Voided,
 }
 
-/// <summary>De dónde viene el pago: comprobante del residente o registro directo de la administradora (CU-1.02.09).</summary>
+/// <summary>De dónde viene el pago: comprobante del residente, registro directo de la administradora (CU-1.02.09) o pago en línea.</summary>
 public enum PaymentOrigin
 {
     ResidentReceipt,
     Direct,
+    /// <summary>Lo confirmó la pasarela (openspec/changes/pago-en-linea-pse).</summary>
+    Gateway,
 }
 
 /// <summary>Medio del pago (CU-1.02.09). El comprobante del residente aún no lo pide (*Dato pendiente*).</summary>
