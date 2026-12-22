@@ -521,7 +521,9 @@
       "bookingDecided": "Your booking changes status",
       "visitOverdue": "Your visitor is still inside",
       "tenantAccess": "Access changes in your unit or complex",
-      "feeReceipt": "Your fee receipt is ready"
+      "feeReceipt": "Your fee receipt is ready",
+      "feeDueSoon": "Your fee is due soon",
+      "feeOverdue": "Your fee is overdue"
     },
     "prefs": {
       "title": "What we tell you in the app",
@@ -696,6 +698,45 @@
       "fileHelp": "PDF only, up to 20 MB.",
       "fileRequired": "Upload the document as a PDF",
       "failed": "We could not upload the document. Try again."
+    }
+  },
+  "interesMora": {
+    "title": "Late interest",
+    "description": "Decide whether overdue fees accrue interest and when residents are reminded. Every change is kept in the history.",
+    "legal": "Before charging interest, check the rate and what it applies to with the complex's lawyer or accountant.",
+    "chargeTitle": "Charge",
+    "kindLabel": "How interest is charged",
+    "kind": {
+      "off": "No interest",
+      "monthlyPercent": "Monthly percentage",
+      "fixedPerDay": "Fixed amount per day"
+    },
+    "offHelp": "Overdue fees do not accrue interest.",
+    "percentLabel": "Monthly percentage",
+    "percentHelp": "Simple interest, never interest on interest. The legal maximum rate is {max, number, ::.###}%.",
+    "fixedLabel": "Amount per day overdue",
+    "fixedHelp": "Never more than the legal maximum rate, {max, number, ::.###}% per month.",
+    "valueRequired": "Enter a value greater than zero",
+    "noLimit": "Late interest can't be turned on yet: The current legal maximum rate has not been set.",
+    "example": "Example: A {base} fee {days} days overdue accrues {amount}.",
+    "since": "In effect since {date}. Earlier days are not recalculated.",
+    "reminderTitle": "Reminders",
+    "reminderLabel": "Remind before the due date",
+    "reminderHelp": "We also send one reminder when the fee becomes overdue. Residents who have paid are not reminded.",
+    "days": "{count, plural, one {# day before} other {# days before}}",
+    "save": "Save",
+    "saved": "Changes saved. They were added to the history.",
+    "saveError": "Could not save. Check your connection and try again.",
+    "loading": "Loading",
+    "loadError": "Could not load late interest. Check your connection and try again.",
+    "retry": "Try again",
+    "account": {
+      "title": "Late interest",
+      "running": "{amount} in interest up to {date}",
+      "next": "Not included in today's balance: It is added to the next fee.",
+      "charged": "{fee} fee: {amount} in interest",
+      "linePercent": "{fee}: Balance of {base}, {days, plural, one {# day} other {# days}} at {value, number, ::.###}% per month",
+      "lineFixed": "{fee}: Balance of {base}, {days, plural, one {# day} other {# days}} at {value} per day"
     }
   },
   "multas": {

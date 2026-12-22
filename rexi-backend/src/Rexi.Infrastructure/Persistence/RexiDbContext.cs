@@ -80,6 +80,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Rules.RuleChange> RuleChanges => Set<Rexi.Domain.Rules.RuleChange>();
     public DbSet<Rexi.Domain.Rules.ArrearsNotice> ArrearsNotices => Set<Rexi.Domain.Rules.ArrearsNotice>();
     public DbSet<Rexi.Domain.Pqrs.PqrsEvent> PqrsEvents => Set<Rexi.Domain.Pqrs.PqrsEvent>();
+    public DbSet<Rexi.Domain.Finance.LateInterestSetting> LateInterestSettings => Set<Rexi.Domain.Finance.LateInterestSetting>();
+    public DbSet<Rexi.Domain.Finance.LateInterestLine> LateInterestLines => Set<Rexi.Domain.Finance.LateInterestLine>();
+    public DbSet<Rexi.Domain.Finance.PaymentReminder> PaymentReminders => Set<Rexi.Domain.Finance.PaymentReminder>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
     public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
@@ -434,6 +437,44 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.ToTable("arrears_notices", RulesSchema);
             b.HasKey(x => new { x.ComplexId, x.UnitId, x.RuleId });
             b.Property(x => x.RuleId).HasMaxLength(40);
+        });
+
+        builder.Entity<Rexi.Domain.Finance.LateInterestSetting>(b =>
+        {
+            b.ToTable("late_interest_settings", FinanceSchema);
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Id).ValueGeneratedNever();
+            b.Property(s => s.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(s => s.Value).HasPrecision(14, 3);
+            b.Property(s => s.MaxMonthlyPercent).HasPrecision(7, 3);
+            b.Property(s => s.ByName).HasMaxLength(120);
+            b.HasOne<Complex>().WithMany().HasForeignKey(s => s.ComplexId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(s => new { s.ComplexId, s.StartsOn });
+        });
+        builder.Entity<Rexi.Domain.Finance.LateInterestLine>(b =>
+        {
+            b.ToTable("late_interest_lines", FinanceSchema);
+            b.HasKey(l => l.Id);
+            b.Property(l => l.Id).ValueGeneratedNever();
+            b.Property(l => l.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(l => l.Value).HasPrecision(14, 3);
+            b.Property(l => l.From).HasColumnName("from_date");
+            b.Property(l => l.To).HasColumnName("to_date");
+            b.Property(l => l.Base).HasColumnName("base_amount").HasPrecision(14, 0);
+            b.Property(l => l.Amount).HasPrecision(14, 0);
+            b.HasOne<Rexi.Domain.Finance.Fee>().WithMany().HasForeignKey(l => l.FeeId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<Rexi.Domain.Finance.Fee>().WithMany().HasForeignKey(l => l.SourceFeeId).OnDelete(DeleteBehavior.Cascade);
+            // Dos «Generar» a la vez no cobran los mismos días.
+            b.HasIndex(l => new { l.SourceFeeId, l.From }).IsUnique();
+            b.HasIndex(l => l.FeeId);
+            b.HasIndex(l => new { l.ComplexId, l.UnitId });
+        });
+        builder.Entity<Rexi.Domain.Finance.PaymentReminder>(b =>
+        {
+            b.ToTable("payment_reminders", FinanceSchema);
+            b.HasKey(r => new { r.FeeId, r.Kind });
+            b.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
+            b.HasOne<Rexi.Domain.Finance.Fee>().WithMany().HasForeignKey(r => r.FeeId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>

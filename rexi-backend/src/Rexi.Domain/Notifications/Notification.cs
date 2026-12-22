@@ -21,6 +21,8 @@ public enum NotificationType
     /// <summary>Cambios de acceso: arrendatarios, contratos y cambio de propietario.</summary>
     TenantAccess,
     FeeReceipt,
+    FeeDueSoon,
+    FeeOverdue,
     /// <summary>Crítico: bloqueo por mora. Siempre llega dentro de la app.</summary>
     ArrearsBlock,
     /// <summary>Crítico: seguridad de la cuenta. Siempre llega dentro de la app.</summary>

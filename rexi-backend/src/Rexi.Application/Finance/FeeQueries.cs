@@ -77,7 +77,7 @@ public sealed class GetFeePreviewValidator : AbstractValidator<GetFeePreviewQuer
     public GetFeePreviewValidator() => RuleFor(x => x.Period).ValidPeriod();
 }
 
-public sealed class GetFeePreviewHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, ICurrentUser user, TimeProvider clock)
+public sealed class GetFeePreviewHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, ILateInterestLimits limits, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetFeePreviewQuery, Result<FeePreviewDto>>
 {
     public async Task<Result<FeePreviewDto>> Handle(GetFeePreviewQuery request, CancellationToken ct)
@@ -95,9 +95,11 @@ public sealed class GetFeePreviewHandler(IResidentialRepository repo, IFinanceRe
 
         var zoneLines = await Rexi.Application.Bookings.ZoneFeeBilling.ForComplexAsync(bookings, complex.Id, clock.GetUtcNow(), ct);
 
+        var interest = await LateInterestBilling.ForComplexAsync(finance, complex.Id, ColombiaDate.Of(clock.GetUtcNow()), limits.MaxMonthlyPercent, ct);
         var rows = units.Where(x => !generated.Contains(x.Unit.Id)).Select(x =>
         {
-            var a = FeeCalculator.For(complex, x.Unit, extraordinary.GetValueOrDefault(x.Unit.Id), fineLines[x.Unit.Id].Sum(f => f.Amount ?? 0), zoneLines[x.Unit.Id].Sum(b => b.FeeAmount));
+            var a = FeeCalculator.For(complex, x.Unit, extraordinary.GetValueOrDefault(x.Unit.Id), fineLines[x.Unit.Id].Sum(f => f.Amount ?? 0), zoneLines[x.Unit.Id].Sum(b => b.FeeAmount),
+                interest.GetValueOrDefault(x.Unit.Id, []).Sum(i => i.Segment.Amount));
             return new FeePreviewRowDto(x.Unit.Id, x.Tower, x.Unit.Number, a.Base, a.Parking, a.Storage, a.Extraordinary, a.LateInterest, a.CreditApplied, a.Total, owners.GetValueOrDefault(x.Unit.Id), a.Fine, a.ZoneFee);
         }).ToList();
 
