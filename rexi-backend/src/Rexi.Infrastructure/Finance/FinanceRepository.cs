@@ -90,6 +90,34 @@ public sealed class FinanceRepository(RexiDbContext db) : IFinanceRepository
         return rows.Select(r => (r.Share, r.Name)).ToList();
     }
 
+    public async Task<IReadOnlyList<LateInterestSetting>> GetLateInterestSettingsAsync(Guid complexId, CancellationToken ct) =>
+        await db.LateInterestSettings.AsNoTracking().Where(s => s.ComplexId == complexId).OrderBy(s => s.StartsOn).ThenBy(s => s.CreatedAt).ToListAsync(ct);
+
+    public void AddLateInterestSetting(LateInterestSetting setting) => db.LateInterestSettings.Add(setting);
+
+    public async Task<IReadOnlyList<LateInterestLine>> GetLateInterestLinesAsync(Guid complexId, Guid? unitId, CancellationToken ct) =>
+        await db.LateInterestLines.AsNoTracking().Where(l => l.ComplexId == complexId && (unitId == null || l.UnitId == unitId)).ToListAsync(ct);
+
+    public void AddLateInterestLines(IEnumerable<LateInterestLine> lines) => db.LateInterestLines.AddRange(lines);
+
+    public async Task ReleaseLateInterestAsync(IEnumerable<Guid> feeIds, CancellationToken ct)
+    {
+        var ids = feeIds.ToList();
+        db.LateInterestLines.RemoveRange(await db.LateInterestLines.Where(l => ids.Contains(l.FeeId)).ToListAsync(ct));
+    }
+
+    public async Task<IReadOnlyList<Fee>> GetSentFeesForComplexAsync(Guid complexId, CancellationToken ct) =>
+        await db.Fees.AsNoTracking().Where(f => f.ComplexId == complexId && f.Status == FeeStatus.Sent).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Payment>> GetPaymentsForComplexAsync(Guid complexId, CancellationToken ct) =>
+        await db.Payments.AsNoTracking().Where(p => p.ComplexId == complexId).OrderBy(p => p.CreatedAt).ToListAsync(ct);
+
+    public async Task<HashSet<(Guid FeeId, PaymentReminderKind Kind)>> GetRemindersAsync(IReadOnlyCollection<Guid> feeIds, CancellationToken ct) =>
+        (await db.PaymentReminders.AsNoTracking().Where(r => feeIds.Contains(r.FeeId)).Select(r => new { r.FeeId, r.Kind }).ToListAsync(ct))
+            .Select(r => (r.FeeId, r.Kind)).ToHashSet();
+
+    public void AddReminder(PaymentReminder reminder) => db.PaymentReminders.Add(reminder);
+
     public async Task SaveChangesAsync(CancellationToken ct)
     {
         try

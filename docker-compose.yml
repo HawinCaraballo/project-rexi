@@ -28,6 +28,8 @@ services:
       Storage__Provider: ${STORAGE_PROVIDER:-local}
       Supabase__Url: ${SUPABASE_URL:-}
       Supabase__ServiceKey: ${SUPABASE_SERVICE_KEY:-}
+      # Tasa máxima legal de mora, % mensual (la define el abogado o contador). Vacía: no se puede activar el interés.
+      LateInterest__MaxMonthlyPercent: ${LATE_INTEREST_MAX_MONTHLY_PERCENT:-}
     ports: ["5080:8080"]
 
   web:

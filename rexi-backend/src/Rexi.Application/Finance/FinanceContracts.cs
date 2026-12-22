@@ -31,6 +31,18 @@ public interface IFinanceRepository
     Task<IReadOnlyList<(ExtraordinaryChargeShare Share, string ChargeName)>> GetPendingSharesAsync(Guid complexId, FeePeriod period, CancellationToken ct);
     /// <summary>Partes que ya están en alguna de esas cuotas, con el nombre de su extraordinaria.</summary>
     Task<IReadOnlyList<(ExtraordinaryChargeShare Share, string ChargeName)>> GetSharesByFeeIdsAsync(IEnumerable<Guid> feeIds, CancellationToken ct);
+    /// <summary>Versiones de la configuración de interés de mora, de la más antigua a la vigente.</summary>
+    Task<IReadOnlyList<LateInterestSetting>> GetLateInterestSettingsAsync(Guid complexId, CancellationToken ct);
+    void AddLateInterestSetting(LateInterestSetting setting);
+    /// <summary>Interés ya cobrado del conjunto o de una sola unidad.</summary>
+    Task<IReadOnlyList<LateInterestLine>> GetLateInterestLinesAsync(Guid complexId, Guid? unitId, CancellationToken ct);
+    void AddLateInterestLines(IEnumerable<LateInterestLine> lines);
+    /// <summary>Al anular un borrador, los días que cobraba quedan libres para la cuota que se regenere.</summary>
+    Task ReleaseLateInterestAsync(IEnumerable<Guid> feeIds, CancellationToken ct);
+    Task<IReadOnlyList<Fee>> GetSentFeesForComplexAsync(Guid complexId, CancellationToken ct);
+    Task<IReadOnlyList<Payment>> GetPaymentsForComplexAsync(Guid complexId, CancellationToken ct);
+    Task<HashSet<(Guid FeeId, PaymentReminderKind Kind)>> GetRemindersAsync(IReadOnlyCollection<Guid> feeIds, CancellationToken ct);
+    void AddReminder(PaymentReminder reminder);
     Task SaveChangesAsync(CancellationToken ct);
 }
 

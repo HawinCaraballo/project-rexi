@@ -31,7 +31,8 @@ public sealed record AccountFeeDto(
     decimal Base, decimal Parking, decimal Storage, decimal Extraordinary, decimal LateInterest, decimal CreditApplied,
     decimal Total, decimal Pending, bool Overdue, IReadOnlyList<ExtraordinaryItemDto>? ExtraordinaryItems = null,
     decimal Fine = 0, IReadOnlyList<Rexi.Application.Fines.FineItemDto>? FineItems = null,
-    decimal ZoneFee = 0, IReadOnlyList<Rexi.Application.Bookings.ZoneFeeItemDto>? ZoneFeeItems = null);
+    decimal ZoneFee = 0, IReadOnlyList<Rexi.Application.Bookings.ZoneFeeItemDto>? ZoneFeeItems = null,
+    IReadOnlyList<LateInterestLineDto>? LateInterestItems = null);
 
 /// <summary>
 /// Lo que el residente ve de las reglas de mora en Mi cuenta (CU-1.02.06-03 y -04, CU-1.09.06). Solo las reglas que lo
@@ -48,7 +49,7 @@ public sealed record AccountDto(
     Guid UnitId, string TowerName, string Number, ResidentRelation Relation,
     AccountStatus Status, decimal BalanceDue, int OverdueCount, IReadOnlyList<AccountFeeDto> Fees,
     decimal ValidatingAmount, RejectedReceiptDto? LastRejected, decimal CreditBalance = 0, VoidedPaymentDto? LastVoided = null,
-    AccountArrearsDto? Arrears = null);
+    AccountArrearsDto? Arrears = null, PendingLateInterestDto? PendingLateInterest = null);
 
 /// <summary>
 /// Cuenta de una unidad a partir de sus cuotas enviadas y sus pagos. Lo aplicado se reparte de la cuota más antigua
@@ -102,7 +103,7 @@ public static class AccountErrors
 public sealed record GetMyAccountQuery : IRequest<Result<AccountDto>>;
 
 public sealed class GetMyAccountHandler(
-    IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
+    IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, IRuleRepository rules, ILateInterestLimits limits, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GetMyAccountQuery, Result<AccountDto>>
 {
     /// <summary>Las fechas límite son días de Colombia (UTC−5, sin horario de verano).</summary>
@@ -120,6 +121,7 @@ public sealed class GetMyAccountHandler(
         var account = await ExtraordinaryItems.AttachAsync(finance, AccountBuilder.Build(home.UnitId, home.TowerName, home.Number, home.Relation, sent, payments, today), ct);
         account = await Rexi.Application.Fines.FineBilling.AttachAsync(fines, account, ct);
         account = await Rexi.Application.Bookings.ZoneFeeBilling.AttachAsync(bookings, account, ct);
+        account = await LateInterestBilling.AttachAsync(finance, home.ComplexId, account, sent, payments, today, limits.MaxMonthlyPercent, ct);
         var arrears = await ArrearsBlocks.ForResidentAsync(rules, home.ComplexId, home.UnitId, account, today, ct);
         return Result.Success(account with { Arrears = arrears });
     }

@@ -1012,6 +1012,130 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("fees", "finance");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Finance.LateInterestLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("Base")
+                        .HasPrecision(14)
+                        .HasColumnType("numeric(14,0)")
+                        .HasColumnName("base_amount");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("integer")
+                        .HasColumnName("days");
+
+                    b.Property<Guid>("FeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fee_id");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date")
+                        .HasColumnName("from_date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("SourceFeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_fee_id");
+
+                    b.Property<DateOnly>("To")
+                        .HasColumnType("date")
+                        .HasColumnName("to_date");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_late_interest_lines");
+
+                    b.HasIndex("FeeId")
+                        .HasDatabaseName("ix_late_interest_lines_fee_id");
+
+                    b.HasIndex("ComplexId", "UnitId")
+                        .HasDatabaseName("ix_late_interest_lines_complex_id_unit_id");
+
+                    b.HasIndex("SourceFeeId", "From")
+                        .IsUnique()
+                        .HasDatabaseName("ix_late_interest_lines_source_fee_id_from_date");
+
+                    b.ToTable("late_interest_lines", "finance");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Finance.LateInterestSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("by_name");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<decimal>("MaxMonthlyPercent")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("max_monthly_percent");
+
+                    b.Property<int>("ReminderDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("reminder_days");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_late_interest_settings");
+
+                    b.HasIndex("ComplexId", "StartsOn")
+                        .HasDatabaseName("ix_late_interest_settings_complex_id_starts_on");
+
+                    b.ToTable("late_interest_settings", "finance");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Finance.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1145,6 +1269,27 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_payments_complex_id_status");
 
                     b.ToTable("payments", "finance");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Finance.PaymentReminder", b =>
+                {
+                    b.Property<Guid>("FeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fee_id");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.HasKey("FeeId", "Kind")
+                        .HasName("pk_payment_reminders");
+
+                    b.ToTable("payment_reminders", "finance");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Fines.Fine", b =>
@@ -3932,6 +4077,33 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_fees_units_unit_id");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Finance.LateInterestLine", b =>
+                {
+                    b.HasOne("Rexi.Domain.Finance.Fee", null)
+                        .WithMany()
+                        .HasForeignKey("FeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_late_interest_lines_fees_fee_id");
+
+                    b.HasOne("Rexi.Domain.Finance.Fee", null)
+                        .WithMany()
+                        .HasForeignKey("SourceFeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_late_interest_lines_fees_source_fee_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Finance.LateInterestSetting", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_late_interest_settings_complexes_complex_id");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Finance.Payment", b =>
                 {
                     b.HasOne("Rexi.Domain.Residential.Unit", null)
@@ -3940,6 +4112,16 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payments_units_unit_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Finance.PaymentReminder", b =>
+                {
+                    b.HasOne("Rexi.Domain.Finance.Fee", null)
+                        .WithMany()
+                        .HasForeignKey("FeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_reminders_fees_fee_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Fines.Fine", b =>
