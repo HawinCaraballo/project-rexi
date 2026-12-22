@@ -36,7 +36,8 @@
     "expenses": "Expenses",
     "surveys": "Surveys",
     "maintenance": "Maintenance",
-    "incidents": "Incidents"
+    "incidents": "Incidents",
+    "documents": "Documents"
   },
   "shell": {
     "changeProfile": "change profile",
@@ -620,6 +621,73 @@
       "photoHelp": "Optional. JPG, PNG, HEIC or WEBP up to 10 MB.",
       "send": "Send report",
       "failed": "We could not send the report. Try again."
+    }
+  },
+  "documentos": {
+    "title": "Documents",
+    "retry": "Try again",
+    "loadError": "We could not load the documents.",
+    "open": "Open",
+    "close": "Close",
+    "cancel": "Cancel",
+    "failed": "We could not complete the action. Try again.",
+    "download": "Download",
+    "retire": "Retire document",
+    "history": "Versions",
+    "emptyTitle": "No documents yet",
+    "emptyDescription": "Upload the regulations, the coexistence manual or the minutes so residents can read them.",
+    "botPending": "Automatic answers about the documents will come later. For now, residents can read and download them.",
+    "admin": {
+      "title": "Documents",
+      "description": "Regulations, coexistence manual and minutes of the complex."
+    },
+    "mine": {
+      "title": "Complex documents",
+      "description": "Current regulations, coexistence manual and minutes.",
+      "emptyTitle": "No documents yet",
+      "emptyDescription": "When the administration uploads the regulations or the minutes, you will see them here."
+    },
+    "cols": {
+      "title": "Title",
+      "kind": "Type",
+      "version": "Version",
+      "status": "Status",
+      "effective": "Effective from",
+      "size": "Size"
+    },
+    "kind": {
+      "regulation": "Regulations",
+      "manual": "Manual",
+      "minutes": "Minutes",
+      "other": "Other"
+    },
+    "state": {
+      "current": "Current",
+      "retired": "Retired"
+    },
+    "upload": {
+      "new": "Upload document",
+      "newVersion": "Upload new version",
+      "help": "PDF up to 20 MB. It becomes current as soon as you upload it.",
+      "versionHelp": "The new version becomes current and the previous one stays in the history.",
+      "send": "Upload"
+    },
+    "form": {
+      "title": "Title",
+      "titleRequired": "Write the title",
+      "kind": "Type",
+      "chooseKind": "Choose the type",
+      "kindRequired": "Choose the document type",
+      "version": "Version",
+      "versionHelp": "For example «v3» or «2027».",
+      "versionRequired": "Write the version",
+      "effective": "Effective from",
+      "effectiveRequired": "Choose since when it is in force",
+      "file": "File",
+      "fileCta": "Choose PDF",
+      "fileHelp": "PDF only, up to 20 MB.",
+      "fileRequired": "Upload the document as a PDF",
+      "failed": "We could not upload the document. Try again."
     }
   },
   "multas": {

@@ -36,7 +36,8 @@
     "expenses": "Gastos",
     "surveys": "Encuestas",
     "maintenance": "Mantenimiento",
-    "incidents": "Novedades"
+    "incidents": "Novedades",
+    "documents": "Documentos"
   },
   "shell": {
     "changeProfile": "cambiar de perfil",
@@ -620,6 +621,73 @@
       "photoHelp": "Opcional. JPG, PNG, HEIC o WEBP de hasta 10 MB.",
       "send": "Enviar reporte",
       "failed": "No pudimos enviar el reporte. Inténtalo de nuevo."
+    }
+  },
+  "documentos": {
+    "title": "Documentos",
+    "retry": "Reintentar",
+    "loadError": "No pudimos cargar los documentos.",
+    "open": "Abrir",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "failed": "No pudimos completar la acción. Inténtalo de nuevo.",
+    "download": "Descargar",
+    "retire": "Retirar documento",
+    "history": "Versiones",
+    "emptyTitle": "Aún no hay documentos",
+    "emptyDescription": "Sube el reglamento, el manual de convivencia o las actas para que los residentes los consulten.",
+    "botPending": "Las respuestas automáticas sobre los documentos llegarán más adelante. Por ahora, los residentes pueden consultarlos y descargarlos.",
+    "admin": {
+      "title": "Documentos",
+      "description": "Reglamento, manual de convivencia y actas del conjunto."
+    },
+    "mine": {
+      "title": "Documentos del conjunto",
+      "description": "Reglamento, manual de convivencia y actas vigentes.",
+      "emptyTitle": "Aún no hay documentos",
+      "emptyDescription": "Cuando la administración suba el reglamento o las actas, los verás aquí."
+    },
+    "cols": {
+      "title": "Título",
+      "kind": "Tipo",
+      "version": "Versión",
+      "status": "Estado",
+      "effective": "Vigente desde",
+      "size": "Tamaño"
+    },
+    "kind": {
+      "regulation": "Reglamento",
+      "manual": "Manual",
+      "minutes": "Acta",
+      "other": "Otro"
+    },
+    "state": {
+      "current": "Vigente",
+      "retired": "Retirado"
+    },
+    "upload": {
+      "new": "Subir documento",
+      "newVersion": "Subir versión nueva",
+      "help": "PDF de hasta 20 MB. Queda vigente apenas lo subes.",
+      "versionHelp": "La versión nueva pasa a vigente y la anterior queda en el historial.",
+      "send": "Subir"
+    },
+    "form": {
+      "title": "Título",
+      "titleRequired": "Escribe el título",
+      "kind": "Tipo",
+      "chooseKind": "Elige el tipo",
+      "kindRequired": "Elige el tipo de documento",
+      "version": "Versión",
+      "versionHelp": "Por ejemplo «v3» o «2027».",
+      "versionRequired": "Escribe la versión",
+      "effective": "Vigente desde",
+      "effectiveRequired": "Elige desde cuándo está vigente",
+      "file": "Archivo",
+      "fileCta": "Elegir PDF",
+      "fileHelp": "Solo PDF, de hasta 20 MB.",
+      "fileRequired": "Sube el documento en PDF",
+      "failed": "No pudimos subir el documento. Inténtalo de nuevo."
     }
   },
   "multas": {
