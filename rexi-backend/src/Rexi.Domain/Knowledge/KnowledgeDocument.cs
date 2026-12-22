@@ -3,7 +3,7 @@ using Rexi.Domain.Common;
 namespace Rexi.Domain.Knowledge;
 
 // Biblioteca de documentos del conjunto (openspec/changes/chatbot-reglamento; *Supuesto* hasta que el CEO apruebe el alcance).
-// La indexación y el bot esperan al proveedor de IA y a pgvector (*Dato pendiente*); aquí solo está la biblioteca.
+// El bot (Assistant.cs) responde solo con los fragmentos de las versiones vigentes.
 
 public enum DocumentKind
 {
@@ -11,6 +11,14 @@ public enum DocumentKind
     Manual,
     Minutes,
     Other,
+}
+
+/// <summary>Preparación del documento para el bot: pendiente, lista para consultar, o sin texto que leer (PDF escaneado).</summary>
+public enum IndexStatus
+{
+    Pending,
+    Ready,
+    Unreadable,
 }
 
 /// <summary>Una versión del archivo. Solo una por documento es la vigente; las anteriores quedan en el historial.</summary>
@@ -26,6 +34,14 @@ public sealed class DocumentVersion : BaseEntity
     public DateTimeOffset UploadedAt { get; init; }
     public required string UploadedBy { get; init; }
     public bool Current { get; set; } = true;
+
+    public IndexStatus Index { get; set; } = IndexStatus.Pending;
+    public DateTimeOffset? IndexedAt { get; set; }
+    /// <summary>Modelo de embeddings con el que se indexó: los vectores de dos modelos no se comparan, y al cambiarlo se vuelve a indexar.</summary>
+    public string? IndexedWith { get; set; }
+    public int IndexAttempts { get; set; }
+    /// <summary>No se intenta antes de esta hora: aparta la versión mientras se indexa y espacia los reintentos si la IA falla.</summary>
+    public DateTimeOffset? NextIndexAt { get; set; }
 }
 
 /// <summary>

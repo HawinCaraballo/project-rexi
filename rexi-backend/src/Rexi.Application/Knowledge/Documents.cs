@@ -19,11 +19,11 @@ internal static class DocumentView
     public static DocumentRowDto Row(KnowledgeDocument d)
     {
         var v = d.CurrentVersion ?? d.Versions.OrderByDescending(x => x.UploadedAt).First();
-        return new DocumentRowDto(d.Id, d.Title, d.Kind, v.Label, v.EffectiveFrom, v.FileName, v.SizeBytes, v.UploadedAt, d.Retired, d.Versions.Count);
+        return new DocumentRowDto(d.Id, d.Title, d.Kind, v.Label, v.EffectiveFrom, v.FileName, v.SizeBytes, v.UploadedAt, d.Retired, d.Versions.Count, v.Index);
     }
 
     public static DocumentDetailDto Detail(KnowledgeDocument d) =>
-        new(Row(d), d.Versions.OrderByDescending(v => v.UploadedAt).Select(v => new DocumentVersionDto(v.Id, v.Label, v.EffectiveFrom, v.FileName, v.SizeBytes, v.UploadedAt, v.UploadedBy, v.Current)).ToList());
+        new(Row(d), d.Versions.OrderByDescending(v => v.UploadedAt).Select(v => new DocumentVersionDto(v.Id, v.Label, v.EffectiveFrom, v.FileName, v.SizeBytes, v.UploadedAt, v.UploadedBy, v.Current, v.Index)).ToList());
 
     public static async Task<Result<KnowledgeDocument>> OfComplexAsync(IKnowledgeRepository repo, IResidentialRepository complexes, ICurrentUser user, Guid complexId, Guid id, CancellationToken ct)
     {

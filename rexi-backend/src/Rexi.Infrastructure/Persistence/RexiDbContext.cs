@@ -29,6 +29,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string NotificationsSchema = "notifications";
     public const string IncidentsSchema = "incidents";
     public const string KnowledgeSchema = "knowledge";
+    /// <summary>Tamaño de los vectores del bot. Cambiarlo exige una migración.</summary>
+    public const int EmbeddingSize = 768;
+    public const string EmbeddingColumn = "Embedding";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -65,6 +68,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Maintenance.PreventiveTask> PreventiveTasks => Set<Rexi.Domain.Maintenance.PreventiveTask>();
     public DbSet<Rexi.Domain.Knowledge.KnowledgeDocument> KnowledgeDocuments => Set<Rexi.Domain.Knowledge.KnowledgeDocument>();
     public DbSet<Rexi.Domain.Knowledge.DocumentVersion> DocumentVersions => Set<Rexi.Domain.Knowledge.DocumentVersion>();
+    public DbSet<Rexi.Domain.Knowledge.DocumentChunk> DocumentChunks => Set<Rexi.Domain.Knowledge.DocumentChunk>();
+    public DbSet<Rexi.Domain.Knowledge.UnansweredQuestion> UnansweredQuestions => Set<Rexi.Domain.Knowledge.UnansweredQuestion>();
+    public DbSet<Rexi.Domain.Knowledge.AssistantUsage> AssistantUsages => Set<Rexi.Domain.Knowledge.AssistantUsage>();
     public DbSet<Rexi.Domain.Incidents.Incident> Incidents => Set<Rexi.Domain.Incidents.Incident>();
     public DbSet<Rexi.Domain.Incidents.IncidentEvent> IncidentEvents => Set<Rexi.Domain.Incidents.IncidentEvent>();
     public DbSet<Rexi.Domain.Notifications.Notification> Notifications => Set<Rexi.Domain.Notifications.Notification>();
@@ -88,6 +94,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.HasPostgresExtension("vector");
 
         builder.Entity<AppUser>(b =>
         {
@@ -570,6 +577,33 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(v => v.FileName).HasMaxLength(150);
             b.Property(v => v.UploadedBy).HasMaxLength(120);
             b.HasIndex(v => v.DocumentId);
+            b.Property(v => v.Index).HasConversion<string>().HasMaxLength(10).HasDefaultValue(Rexi.Domain.Knowledge.IndexStatus.Pending).HasSentinel(Rexi.Domain.Knowledge.IndexStatus.Pending).HasColumnName("index_status");
+            b.Property(v => v.IndexedWith).HasMaxLength(60);
+        });
+        builder.Entity<Rexi.Domain.Knowledge.DocumentChunk>(b =>
+        {
+            b.ToTable("document_chunks", KnowledgeSchema);
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Section).HasMaxLength(20);
+            // El vector es un detalle de la base: el dominio no lo conoce.
+            b.Property<Pgvector.Vector>(EmbeddingColumn).HasColumnType($"vector({EmbeddingSize})").IsRequired();
+            b.HasIndex(EmbeddingColumn).HasMethod("hnsw").HasOperators("vector_cosine_ops");
+            b.HasIndex(c => c.ComplexId);
+            b.HasOne<Rexi.Domain.Knowledge.KnowledgeDocument>().WithMany().HasForeignKey(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<Rexi.Domain.Knowledge.DocumentVersion>().WithMany().HasForeignKey(c => c.VersionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Rexi.Domain.Knowledge.UnansweredQuestion>(b =>
+        {
+            b.ToTable("unanswered_questions", KnowledgeSchema);
+            b.HasKey(q => q.Id);
+            b.Property(q => q.Text).HasMaxLength(800);
+            b.HasOne<Complex>().WithMany().HasForeignKey(q => q.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(q => new { q.ComplexId, q.AskedOn });
+        });
+        builder.Entity<Rexi.Domain.Knowledge.AssistantUsage>(b =>
+        {
+            b.ToTable("assistant_usage", KnowledgeSchema);
+            b.HasKey(u => new { u.UserId, u.Day });
         });
         builder.Entity<Rexi.Domain.Incidents.Incident>(b =>
         {

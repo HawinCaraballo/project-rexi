@@ -8,6 +8,10 @@ public enum ErrorKind
     Forbidden,
     NotFound,
     Conflict,
+    /// <summary>Se agotó un límite de uso (429).</summary>
+    TooManyRequests,
+    /// <summary>Un servicio externo no responde o no está configurado (503).</summary>
+    Unavailable,
 }
 
 /// <summary>Falla de un caso de uso. <paramref name="Extensions"/> viaja en el ProblemDetails, por ejemplo la suma de coeficientes.</summary>
