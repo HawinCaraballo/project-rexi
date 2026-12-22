@@ -14,6 +14,7 @@ import { useMyAccount, useSubmitReceipt } from "@/modules/finance/hooks/useFees"
 import { accountService } from "@/modules/finance/services/feeService";
 import { cuotasVencidas, textoMora } from "@/modules/finance/mora";
 import type { AccountFee, AccountStatus } from "@/modules/finance/types";
+import { InteresDeMora } from "@/modules/finance/components/InteresDeMora";
 import { unitLabel } from "@/modules/residential/types";
 import { Chulo } from "@/components/ui/Movimiento";
 import { DetalleCuota, SubirComprobante, type Fila } from "./MiCuenta";
@@ -203,6 +204,8 @@ export function MiCuentaApi() {
           empty={<EmptyState title="Aún no tienes cuotas" description="Te avisamos cuando la administración envíe el recibo del mes." />}
         />
       </section>
+
+      <InteresDeMora account={c} />
 
       <DetalleCuota fila={viendo} onClose={() => setViendo(null)} />
 
