@@ -174,13 +174,35 @@ public sealed class ReceiptNotificationAdapter(INotificationService notification
     public async Task SendAsync(Fee fee, CancellationToken ct)
     {
         logger.LogInformation("Recibo de {Period} enviado a la unidad {UnitId}", fee.Period, fee.UnitId);
-        var period = DateTime.TryParseExact(fee.Period, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month)
-            ? month.ToString("MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es-CO"))
-            : fee.Period;
         await notifications.PublishAsync(new NotificationEvent(
             $"fee-receipt:{fee.Id}", NotificationType.FeeReceipt, fee.ComplexId, await UnitRecipients.OfAsync(db, fee.UnitId, ct),
-            "Ya está tu recibo", $"El recibo de administración de {period} está en Mi cuenta.", "/residente/mi-cuenta"), ct);
+            "Ya está tu recibo", $"El recibo de administración de {PeriodText.Of(fee)} está en Mi cuenta.", "/residente/mi-cuenta"), ct);
     }
+}
+
+/// <summary>Recordatorios de pago (CU-1.02.12). Son para la propia unidad, por eso llevan el valor.</summary>
+public sealed class PaymentReminderAdapter(INotificationService notifications, RexiDbContext db, ILogger<PaymentReminderAdapter> logger) : IPaymentReminderNotifier
+{
+    public Task DueSoonAsync(Fee fee, decimal pending, CancellationToken ct) => PublishAsync("fee-due", fee, NotificationType.FeeDueSoon,
+        "Tu cuota está por vencer", $"La cuota de {PeriodText.Of(fee)} por {LateInterestText.Pesos(pending)} vence el {TenantContract.Short(fee.DueDate)}.", ct);
+
+    public Task OverdueAsync(Fee fee, decimal pending, string? interest, CancellationToken ct) => PublishAsync("fee-overdue", fee, NotificationType.FeeOverdue,
+        "Tu cuota venció", $"La cuota de {PeriodText.Of(fee)} por {LateInterestText.Pesos(pending)} venció el {TenantContract.Short(fee.DueDate)}."
+            + (interest is null ? "" : $" Empieza a correr interés de mora: {interest}."), ct);
+
+    private async Task PublishAsync(string key, Fee fee, NotificationType type, string title, string body, CancellationToken ct)
+    {
+        logger.LogInformation("Recordatorio {Key} de la cuota {Fee}", key, fee.Id);
+        await notifications.PublishAsync(new NotificationEvent(
+            $"{key}:{fee.Id}", type, fee.ComplexId, await UnitRecipients.OfAsync(db, fee.UnitId, ct), title, body, "/residente/mi-cuenta"), ct);
+    }
+}
+
+internal static class PeriodText
+{
+    public static string Of(Fee fee) => DateTime.TryParseExact(fee.Period, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month)
+        ? month.ToString("MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es-CO"))
+        : fee.Period;
 }
 
 internal static class TextLimits

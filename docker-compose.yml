@@ -2,7 +2,8 @@
 # Antes de levantarlo: cp .env.example .env y completa los valores.
 services:
   db:
-    image: postgres:17
+    # PostgreSQL 17 con pgvector (búsqueda del bot del reglamento).
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_DB: rexi
       POSTGRES_USER: rexi
@@ -32,6 +33,10 @@ services:
       Email__ApiKey: ${SENDGRID_API_KEY:-}
       Email__From: ${EMAIL_FROM:-}
       Push__ServiceAccount: ${FIREBASE_SERVICE_ACCOUNT:-}
+      # Bot del reglamento: sin llave, los documentos se consultan pero el bot no responde.
+      Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      # Tasa máxima legal de mora, % mensual (la define el abogado o contador). Vacía: no se puede activar el interés.
+      LateInterest__MaxMonthlyPercent: ${LATE_INTEREST_MAX_MONTHLY_PERCENT:-}
     ports: ["5080:8080"]
 
   web:

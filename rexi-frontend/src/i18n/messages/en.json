@@ -521,7 +521,9 @@
       "bookingDecided": "Your booking changes status",
       "visitOverdue": "Your visitor is still inside",
       "tenantAccess": "Access changes in your unit or complex",
-      "feeReceipt": "Your fee receipt is ready"
+      "feeReceipt": "Your fee receipt is ready",
+      "feeDueSoon": "Your fee is due soon",
+      "feeOverdue": "Your fee is overdue"
     },
     "prefs": {
       "title": "What we tell you in the app",
@@ -665,7 +667,6 @@
     "history": "Versions",
     "emptyTitle": "No documents yet",
     "emptyDescription": "Upload the regulations, the coexistence manual or the minutes so residents can read them.",
-    "botPending": "Automatic answers about the documents will come later. For now, residents can read and download them.",
     "admin": {
       "title": "Documents",
       "description": "Regulations, coexistence manual and minutes of the complex."
@@ -674,7 +675,8 @@
       "title": "Complex documents",
       "description": "Current regulations, coexistence manual and minutes.",
       "emptyTitle": "No documents yet",
-      "emptyDescription": "When the administration uploads the regulations or the minutes, you will see them here."
+      "emptyDescription": "When the administration uploads the regulations or the minutes, you will see them here.",
+      "ask": "Ask about the bylaws"
     },
     "cols": {
       "title": "Title",
@@ -682,7 +684,8 @@
       "version": "Version",
       "status": "Status",
       "effective": "Effective from",
-      "size": "Size"
+      "size": "Size",
+      "bot": "Bylaws bot"
     },
     "kind": {
       "regulation": "Regulations",
@@ -717,6 +720,90 @@
       "fileHelp": "PDF only, up to 20 MB.",
       "fileRequired": "Upload the document as a PDF",
       "failed": "We could not upload the document. Try again."
+    },
+    "botOff": "The bylaws bot is not active yet. Residents can view and download the documents.",
+    "bot": {
+      "pending": "Pending",
+      "ready": "Ready to answer",
+      "unreadable": "Error: the text could not be read",
+      "unused": "Not used",
+      "unreadableHelp": "The PDF looks scanned and the bot can't read it. Upload a version with selectable text."
+    },
+    "unanswered": {
+      "title": "Unanswered questions",
+      "description": "What residents asked that the documents don't answer. Who asked is not shown.",
+      "question": "Question",
+      "askedOn": "Date",
+      "search": "Search questions",
+      "loadError": "We couldn't load the questions.",
+      "emptyTitle": "No unanswered questions",
+      "emptyDescription": "When a resident asks something that is not in the documents, you'll see it here.",
+      "noResults": "No question matches",
+      "noResultsDescription": "Try another word."
+    }
+  },
+  "asistente": {
+    "title": "Ask about the bylaws",
+    "description": "Answers based on your complex's documents.",
+    "retry": "Retry",
+    "loadError": "We couldn't load the bot.",
+    "notice": "The bot answers only from the complex's documents and can make mistakes: check the source. It does not give legal advice. An external artificial intelligence service processes your question, so don't write personal data.",
+    "library": "View documents",
+    "unavailable": "The bot is not available yet. You can view the complex's documents.",
+    "down": "I can't answer right now. You can view the complex's documents.",
+    "limit": "You reached the limit of {limite, number} questions per day. You can ask again on {fecha} at {hora}.",
+    "conversation": "Questions and answers",
+    "complex": "Complex",
+    "question": "Your question",
+    "questionHelp": "For example: until what time can I use the social hall?",
+    "required": "Write your question",
+    "ask": "Ask",
+    "remaining": "{n, plural, one {You have # question left today} other {You have # questions left today}}",
+    "open": "Open",
+    "youAsked": "You asked:",
+    "sources": "Where it comes from",
+    "citation": "{titulo} {version}, {seccion} | P. {pagina, number}",
+    "citationPage": "{titulo} {version} | P. {pagina, number}",
+    "notFound": "I couldn't find it in the complex's documents. Write to management to resolve your question.",
+    "personalData": "I can't share information about other people."
+  },
+  "interesMora": {
+    "title": "Late interest",
+    "description": "Decide whether overdue fees accrue interest and when residents are reminded. Every change is kept in the history.",
+    "legal": "Before charging interest, check the rate and what it applies to with the complex's lawyer or accountant.",
+    "chargeTitle": "Charge",
+    "kindLabel": "How interest is charged",
+    "kind": {
+      "off": "No interest",
+      "monthlyPercent": "Monthly percentage",
+      "fixedPerDay": "Fixed amount per day"
+    },
+    "offHelp": "Overdue fees do not accrue interest.",
+    "percentLabel": "Monthly percentage",
+    "percentHelp": "Simple interest, never interest on interest. The legal maximum rate is {max, number, ::.###}%.",
+    "fixedLabel": "Amount per day overdue",
+    "fixedHelp": "Never more than the legal maximum rate, {max, number, ::.###}% per month.",
+    "valueRequired": "Enter a value greater than zero",
+    "noLimit": "Late interest can't be turned on yet: The current legal maximum rate has not been set.",
+    "example": "Example: A {base} fee {days} days overdue accrues {amount}.",
+    "since": "In effect since {date}. Earlier days are not recalculated.",
+    "reminderTitle": "Reminders",
+    "reminderLabel": "Remind before the due date",
+    "reminderHelp": "We also send one reminder when the fee becomes overdue. Residents who have paid are not reminded.",
+    "days": "{count, plural, one {# day before} other {# days before}}",
+    "save": "Save",
+    "saved": "Changes saved. They were added to the history.",
+    "saveError": "Could not save. Check your connection and try again.",
+    "loading": "Loading",
+    "loadError": "Could not load late interest. Check your connection and try again.",
+    "retry": "Try again",
+    "account": {
+      "title": "Late interest",
+      "running": "{amount} in interest up to {date}",
+      "next": "Not included in today's balance: It is added to the next fee.",
+      "charged": "{fee} fee: {amount} in interest",
+      "linePercent": "{fee}: Balance of {base}, {days, plural, one {# day} other {# days}} at {value, number, ::.###}% per month",
+      "lineFixed": "{fee}: Balance of {base}, {days, plural, one {# day} other {# days}} at {value} per day"
     }
   },
   "multas": {

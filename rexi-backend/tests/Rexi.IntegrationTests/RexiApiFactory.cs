@@ -32,6 +32,7 @@ public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("Hangfire:Enabled", "false");
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("RateLimit:AuthPerMinute", "1000");
+        builder.UseSetting("LateInterest:MaxMonthlyPercent", "2");
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<SqlCounter>();
@@ -41,7 +42,7 @@ public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifet
 
     public async Task InitializeAsync()
     {
-        var options = new DbContextOptionsBuilder<RexiDbContext>().UseNpgsql(Connection).UseSnakeCaseNamingConvention().Options;
+        var options = new DbContextOptionsBuilder<RexiDbContext>().UseNpgsql(Connection, o => o.UseVector()).UseSnakeCaseNamingConvention().Options;
         await using (var db = new RexiDbContext(options)) await db.Database.EnsureDeletedAsync();
         await DevSeeder.MigrateAndSeedAsync(Services, development: true);
     }

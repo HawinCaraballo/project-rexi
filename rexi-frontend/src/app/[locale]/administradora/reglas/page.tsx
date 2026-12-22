@@ -1,5 +1,7 @@
 import { Suspense } from "react";
-import { ClockCounterClockwise } from "@phosphor-icons/react/ssr";
+import { ClockCounterClockwise, Percent } from "@phosphor-icons/react/ssr";
+import { getTranslations } from "next-intl/server";
+import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, errorAccion, param, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
@@ -13,6 +15,7 @@ const path = "/administradora/reglas";
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const estado = param(await searchParams, "estado") ?? "normal";
+  const t = await getTranslations("interesMora");
   return (
     <Shell
       surface="administradora"
@@ -23,9 +26,14 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         title="Reglas del conjunto"
         description="Las reglas con riesgo legal vienen apagadas. Cada cambio queda en el historial."
         aside={
-          <ButtonLink href="/administradora/reglas/historial" variant="secondary" icon={ClockCounterClockwise}>
-            Historial
-          </ButtonLink>
+          <ButtonGroup align="end">
+            <ButtonLink href="/administradora/reglas/interes-de-mora" variant="secondary" icon={Percent} block>
+              {t("title")}
+            </ButtonLink>
+            <ButtonLink href="/administradora/reglas/historial" variant="secondary" icon={ClockCounterClockwise} block>
+              Historial
+            </ButtonLink>
+          </ButtonGroup>
         }
       />
       {USE_DEMO_DATA ? <Reglas key={estado} estado={estado} /> : <ReglasApi />}

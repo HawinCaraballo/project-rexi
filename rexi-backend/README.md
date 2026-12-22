@@ -12,16 +12,21 @@ API de Rexi en .NET 10 con arquitectura limpia (monolito modular), EF Core + Pos
 | `tests/` | Unitarias (NSubstitute), de integración (WebApplicationFactory + PostgreSQL) y de arquitectura (NetArchTest) | |
 
 ## Correr en local (sin Docker)
-Requisitos: .NET 10 y PostgreSQL 17. En Mac: `brew install dotnet@10 postgresql@17`.
+Requisitos: .NET 10 y PostgreSQL 17 con [pgvector](https://github.com/pgvector/pgvector) 0.8 o superior. En Mac: `brew install dotnet@10 postgresql@17 pgvector`.
 
 ```bash
 # Base y usuario de desarrollo (una vez)
 psql -d postgres -c "CREATE ROLE rexi_dev LOGIN PASSWORD 'rexi_dev' CREATEDB;"
+# pgvector lo instala un superusuario; en template1 queda para esta base y para las de pruebas, que se crean de cero
+psql -d template1 -c "CREATE EXTENSION IF NOT EXISTS vector;"
 psql -d postgres -c "CREATE DATABASE rexi OWNER rexi_dev;"
+# Si la base rexi ya existía: psql -d rexi -c "CREATE EXTENSION IF NOT EXISTS vector;"
 
 # Secretos solo en variables de entorno (nunca en el repositorio)
 export Jwt__Secret="$(openssl rand -base64 48)"
 export Seed__DevPassword="una-clave-local"   # opcional: crea un usuario de ejemplo por rol
+
+export Gemini__ApiKey="…"                   # opcional: bot del reglamento (https://aistudio.google.com/apikey)
 
 dotnet tool restore
 dotnet run --project src/Rexi.API --launch-profile http

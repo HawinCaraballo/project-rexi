@@ -13,6 +13,8 @@ export type NotificationType =
   | "visitOverdue"
   | "tenantAccess"
   | "feeReceipt"
+  | "feeDueSoon"
+  | "feeOverdue"
   | "arrearsBlock"
   | "accountSecurity";
 

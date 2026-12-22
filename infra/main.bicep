@@ -41,6 +41,10 @@ param supabaseServiceKey string = ''
 @description('Bucket privado de Supabase Storage.')
 param supabaseBucket string = 'rexi-files'
 
+@secure()
+@description('Llave de la API de Gemini para el bot del reglamento. Vacía: el bot no responde y lo demás funciona igual.')
+param geminiApiKey string = ''
+
 @description('Correo del SuperAdmin inicial. Si va vacío, no se crea ninguno.')
 param seedAdminEmail string = ''
 
@@ -68,6 +72,7 @@ param webApiUrl string = ''
 @description('Ids de objeto de Entra ID (usuarios), separados por coma, que pueden ver los secretos del Key Vault.')
 param keyVaultReaders string = ''
 
+var assistant = !empty(geminiApiKey)
 var seedAdmin = !empty(seedAdminEmail) && !empty(seedAdminPassword)
 var emailOn = !empty(sendGridApiKey) && !empty(emailFrom)
 var pushOn = !empty(firebaseServiceAccount)
@@ -178,6 +183,12 @@ resource kvSupabase 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(
   properties: { value: supabaseServiceKey }
 }
 
+resource kvGemini 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (assistant) {
+  parent: kv
+  name: 'gemini-key'
+  properties: { value: geminiApiKey }
+}
+
 resource kvSeedAdmin 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (seedAdmin) {
   parent: kv
   name: 'seed-admin-password'
@@ -249,7 +260,9 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
         { name: 'jwt-secret', keyVaultUrl: '${kvSecretUrl}jwt-secret', identity: identity.id }
         { name: 'supabase-key', keyVaultUrl: '${kvSecretUrl}supabase-key', identity: identity.id }
         { name: 'appinsights', keyVaultUrl: '${kvSecretUrl}appinsights', identity: identity.id }
-      ], seedAdmin ? [
+      ], assistant ? [
+        { name: 'gemini-key', keyVaultUrl: '${kvSecretUrl}gemini-key', identity: identity.id }
+      ] : [], seedAdmin ? [
         { name: 'seed-admin-password', keyVaultUrl: '${kvSecretUrl}seed-admin-password', identity: identity.id }
       ] : [], emailOn ? [
         { name: 'sendgrid-key', keyVaultUrl: '${kvSecretUrl}sendgrid-key', identity: identity.id }
@@ -281,7 +294,10 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             // Telemetría: sin esta variable la API no envía nada a Application Insights.
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights' }
             { name: 'OTEL_SERVICE_NAME', value: apiName }
-          ], seedAdmin ? [
+          ], assistant ? [
+            // Bot del reglamento (Gemini).
+            { name: 'Gemini__ApiKey', secretRef: 'gemini-key' }
+          ] : [], seedAdmin ? [
             // SuperAdmin inicial (opcional): se crea al arrancar si el correo aún no existe.
             { name: 'Seed__AdminEmail', value: seedAdminEmail }
             { name: 'Seed__AdminPassword', secretRef: 'seed-admin-password' }
@@ -310,7 +326,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
       scale: { minReplicas: 1, maxReplicas: 1 }
     }
   }
-  dependsOn: [acrPull, kvSecretsUser, kvDb, kvJwt, kvSupabase, kvSeedAdmin, kvSendGrid, kvFirebase, kvAppInsights]
+  dependsOn: [acrPull, kvSecretsUser, kvDb, kvJwt, kvSupabase, kvGemini, kvSeedAdmin, kvSendGrid, kvFirebase, kvAppInsights]
 }
 
 // Frontend: la única puerta pública. Reenvía /api/v1 a la API interna (rewrite de Next.js).

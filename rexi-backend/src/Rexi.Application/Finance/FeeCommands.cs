@@ -31,7 +31,7 @@ public sealed class GenerateFeesValidator : AbstractValidator<GenerateFeesComman
     }
 }
 
-public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, ICurrentUser user, TimeProvider clock)
+public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, ILateInterestLimits limits, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<GenerateFeesCommand, Result<GenerateFeesResultDto>>
 {
     public async Task<Result<GenerateFeesResultDto>> Handle(GenerateFeesCommand request, CancellationToken ct)
@@ -56,12 +56,16 @@ public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRep
         var fineLines = await Rexi.Application.Fines.FineBilling.ForComplexAsync(fines, complex.Id, now, settle: true, ct);
         // Canon de reservas realizadas sin cobrar: también se liga a la cuota de su unidad.
         var zoneLines = await Rexi.Application.Bookings.ZoneFeeBilling.ForComplexAsync(bookings, complex.Id, now, ct);
+        // Interés de mora corrido hasta hoy y sin cobrar: cada tramo queda ligado a la cuota que lo cobra.
+        var interest = await LateInterestBilling.ForComplexAsync(finance, complex.Id, ColombiaDate.Of(now), limits.MaxMonthlyPercent, ct);
+        var interestLines = new List<LateInterestLine>();
         var created = units.Where(x => !generated.Contains(x.Unit.Id)).Select(x =>
         {
             var unitFines = fineLines[x.Unit.Id].ToList();
             var unitBookings = zoneLines[x.Unit.Id].ToList();
             var unitShares = pending[x.Unit.Id].Select(p => p.Share).ToList();
-            var a = FeeCalculator.For(complex, x.Unit, unitShares.Sum(s => s.Amount), unitFines.Sum(fn => fn.Amount ?? 0), unitBookings.Sum(b => b.FeeAmount));
+            var unitInterest = interest.GetValueOrDefault(x.Unit.Id, []);
+            var a = FeeCalculator.For(complex, x.Unit, unitShares.Sum(s => s.Amount), unitFines.Sum(fn => fn.Amount ?? 0), unitBookings.Sum(b => b.FeeAmount), unitInterest.Sum(i => i.Segment.Amount));
             var adjustment = adjustments.GetValueOrDefault(x.Unit.Id);
             var fee = new Fee
             {
@@ -86,12 +90,14 @@ public sealed class GenerateFeesHandler(IResidentialRepository repo, IFinanceRep
             foreach (var share in unitShares) share.FeeId = fee.Id;
             foreach (var fine in unitFines) fine.Attach(fee.Id);
             foreach (var booking in unitBookings) booking.FeeId = fee.Id;
+            interestLines.AddRange(unitInterest.Select(i => LateInterestBilling.Line(fee, i.Source, i.Segment)));
             return fee;
         }).ToList();
 
         if (created.Count > 0)
         {
             finance.AddFees(created);
+            finance.AddLateInterestLines(interestLines);
             await finance.SaveChangesAsync(ct);
         }
 
@@ -124,6 +130,7 @@ public sealed class VoidFeeDraftHandler(IResidentialRepository repo, IFinanceRep
         foreach (var (share, _) in await finance.GetSharesByFeeIdsAsync(drafts.Select(f => f.Id), ct)) share.FeeId = null;
         await Rexi.Application.Fines.FineBilling.ReleaseAsync(fines, drafts.Select(f => f.Id), now, ct);
         await Rexi.Application.Bookings.ZoneFeeBilling.ReleaseAsync(bookings, drafts.Select(f => f.Id), ct);
+        await finance.ReleaseLateInterestAsync(drafts.Select(f => f.Id), ct);
         foreach (var f in drafts)
         {
             f.Status = FeeStatus.Voided;

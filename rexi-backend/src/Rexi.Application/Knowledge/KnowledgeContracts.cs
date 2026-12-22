@@ -23,9 +23,9 @@ public interface IKnowledgeRepository
 }
 
 public sealed record DocumentRowDto(
-    Guid Id, string Title, DocumentKind Kind, string Version, DateOnly EffectiveFrom, string FileName, long SizeBytes, DateTimeOffset UploadedAt, bool Retired, int Versions);
+    Guid Id, string Title, DocumentKind Kind, string Version, DateOnly EffectiveFrom, string FileName, long SizeBytes, DateTimeOffset UploadedAt, bool Retired, int Versions, IndexStatus Index);
 
-public sealed record DocumentVersionDto(Guid Id, string Version, DateOnly EffectiveFrom, string FileName, long SizeBytes, DateTimeOffset UploadedAt, string UploadedBy, bool Current);
+public sealed record DocumentVersionDto(Guid Id, string Version, DateOnly EffectiveFrom, string FileName, long SizeBytes, DateTimeOffset UploadedAt, string UploadedBy, bool Current, IndexStatus Index);
 
 public sealed record DocumentDetailDto(DocumentRowDto Document, IReadOnlyList<DocumentVersionDto> Versions);
 

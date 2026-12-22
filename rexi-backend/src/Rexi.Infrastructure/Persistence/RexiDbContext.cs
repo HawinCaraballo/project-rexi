@@ -29,6 +29,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public const string NotificationsSchema = "notifications";
     public const string IncidentsSchema = "incidents";
     public const string KnowledgeSchema = "knowledge";
+    /// <summary>Tamaño de los vectores del bot. Cambiarlo exige una migración.</summary>
+    public const int EmbeddingSize = 768;
+    public const string EmbeddingColumn = "Embedding";
     public const string RulesSchema = "rules";
     public const string VehiclesSchema = "vehicles";
     public const string VisitorsSchema = "visitors";
@@ -65,6 +68,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Maintenance.PreventiveTask> PreventiveTasks => Set<Rexi.Domain.Maintenance.PreventiveTask>();
     public DbSet<Rexi.Domain.Knowledge.KnowledgeDocument> KnowledgeDocuments => Set<Rexi.Domain.Knowledge.KnowledgeDocument>();
     public DbSet<Rexi.Domain.Knowledge.DocumentVersion> DocumentVersions => Set<Rexi.Domain.Knowledge.DocumentVersion>();
+    public DbSet<Rexi.Domain.Knowledge.DocumentChunk> DocumentChunks => Set<Rexi.Domain.Knowledge.DocumentChunk>();
+    public DbSet<Rexi.Domain.Knowledge.UnansweredQuestion> UnansweredQuestions => Set<Rexi.Domain.Knowledge.UnansweredQuestion>();
+    public DbSet<Rexi.Domain.Knowledge.AssistantUsage> AssistantUsages => Set<Rexi.Domain.Knowledge.AssistantUsage>();
     public DbSet<Rexi.Domain.Incidents.Incident> Incidents => Set<Rexi.Domain.Incidents.Incident>();
     public DbSet<Rexi.Domain.Incidents.IncidentEvent> IncidentEvents => Set<Rexi.Domain.Incidents.IncidentEvent>();
     public DbSet<Rexi.Domain.Notifications.Notification> Notifications => Set<Rexi.Domain.Notifications.Notification>();
@@ -81,6 +87,9 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Rules.RuleChange> RuleChanges => Set<Rexi.Domain.Rules.RuleChange>();
     public DbSet<Rexi.Domain.Rules.ArrearsNotice> ArrearsNotices => Set<Rexi.Domain.Rules.ArrearsNotice>();
     public DbSet<Rexi.Domain.Pqrs.PqrsEvent> PqrsEvents => Set<Rexi.Domain.Pqrs.PqrsEvent>();
+    public DbSet<Rexi.Domain.Finance.LateInterestSetting> LateInterestSettings => Set<Rexi.Domain.Finance.LateInterestSetting>();
+    public DbSet<Rexi.Domain.Finance.LateInterestLine> LateInterestLines => Set<Rexi.Domain.Finance.LateInterestLine>();
+    public DbSet<Rexi.Domain.Finance.PaymentReminder> PaymentReminders => Set<Rexi.Domain.Finance.PaymentReminder>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
     public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
@@ -89,6 +98,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.HasPostgresExtension("vector");
 
         builder.Entity<AppUser>(b =>
         {
@@ -437,6 +447,44 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(x => x.RuleId).HasMaxLength(40);
         });
 
+        builder.Entity<Rexi.Domain.Finance.LateInterestSetting>(b =>
+        {
+            b.ToTable("late_interest_settings", FinanceSchema);
+            b.HasKey(s => s.Id);
+            b.Property(s => s.Id).ValueGeneratedNever();
+            b.Property(s => s.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(s => s.Value).HasPrecision(14, 3);
+            b.Property(s => s.MaxMonthlyPercent).HasPrecision(7, 3);
+            b.Property(s => s.ByName).HasMaxLength(120);
+            b.HasOne<Complex>().WithMany().HasForeignKey(s => s.ComplexId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(s => new { s.ComplexId, s.StartsOn });
+        });
+        builder.Entity<Rexi.Domain.Finance.LateInterestLine>(b =>
+        {
+            b.ToTable("late_interest_lines", FinanceSchema);
+            b.HasKey(l => l.Id);
+            b.Property(l => l.Id).ValueGeneratedNever();
+            b.Property(l => l.Kind).HasConversion<string>().HasMaxLength(20);
+            b.Property(l => l.Value).HasPrecision(14, 3);
+            b.Property(l => l.From).HasColumnName("from_date");
+            b.Property(l => l.To).HasColumnName("to_date");
+            b.Property(l => l.Base).HasColumnName("base_amount").HasPrecision(14, 0);
+            b.Property(l => l.Amount).HasPrecision(14, 0);
+            b.HasOne<Rexi.Domain.Finance.Fee>().WithMany().HasForeignKey(l => l.FeeId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<Rexi.Domain.Finance.Fee>().WithMany().HasForeignKey(l => l.SourceFeeId).OnDelete(DeleteBehavior.Cascade);
+            // Dos «Generar» a la vez no cobran los mismos días.
+            b.HasIndex(l => new { l.SourceFeeId, l.From }).IsUnique();
+            b.HasIndex(l => l.FeeId);
+            b.HasIndex(l => new { l.ComplexId, l.UnitId });
+        });
+        builder.Entity<Rexi.Domain.Finance.PaymentReminder>(b =>
+        {
+            b.ToTable("payment_reminders", FinanceSchema);
+            b.HasKey(r => new { r.FeeId, r.Kind });
+            b.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
+            b.HasOne<Rexi.Domain.Finance.Fee>().WithMany().HasForeignKey(r => r.FeeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<Rexi.Domain.Finance.Fee>(b =>
         {
             b.ToTable("fees", FinanceSchema);
@@ -571,6 +619,33 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(v => v.FileName).HasMaxLength(150);
             b.Property(v => v.UploadedBy).HasMaxLength(120);
             b.HasIndex(v => v.DocumentId);
+            b.Property(v => v.Index).HasConversion<string>().HasMaxLength(10).HasDefaultValue(Rexi.Domain.Knowledge.IndexStatus.Pending).HasSentinel(Rexi.Domain.Knowledge.IndexStatus.Pending).HasColumnName("index_status");
+            b.Property(v => v.IndexedWith).HasMaxLength(60);
+        });
+        builder.Entity<Rexi.Domain.Knowledge.DocumentChunk>(b =>
+        {
+            b.ToTable("document_chunks", KnowledgeSchema);
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Section).HasMaxLength(20);
+            // El vector es un detalle de la base: el dominio no lo conoce.
+            b.Property<Pgvector.Vector>(EmbeddingColumn).HasColumnType($"vector({EmbeddingSize})").IsRequired();
+            b.HasIndex(EmbeddingColumn).HasMethod("hnsw").HasOperators("vector_cosine_ops");
+            b.HasIndex(c => c.ComplexId);
+            b.HasOne<Rexi.Domain.Knowledge.KnowledgeDocument>().WithMany().HasForeignKey(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<Rexi.Domain.Knowledge.DocumentVersion>().WithMany().HasForeignKey(c => c.VersionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Rexi.Domain.Knowledge.UnansweredQuestion>(b =>
+        {
+            b.ToTable("unanswered_questions", KnowledgeSchema);
+            b.HasKey(q => q.Id);
+            b.Property(q => q.Text).HasMaxLength(800);
+            b.HasOne<Complex>().WithMany().HasForeignKey(q => q.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(q => new { q.ComplexId, q.AskedOn });
+        });
+        builder.Entity<Rexi.Domain.Knowledge.AssistantUsage>(b =>
+        {
+            b.ToTable("assistant_usage", KnowledgeSchema);
+            b.HasKey(u => new { u.UserId, u.Day });
         });
         builder.Entity<Rexi.Domain.Incidents.Incident>(b =>
         {

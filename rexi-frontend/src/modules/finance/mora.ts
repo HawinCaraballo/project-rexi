@@ -34,17 +34,18 @@ export function textoAvisoPrevio(a: AccountArrears, dias: number): string {
   return `${cuando}, ya no podrás ${acciones(a.upcoming)}. Ponte al día antes para evitarlo.`;
 }
 
-/** Segunda línea del aviso «Tienes N cuotas vencidas» de Mi cuenta. */
-export function textoMora(a: AccountArrears | null | undefined): string {
-  if (!a || a.rules.length === 0) return `Generan interés de mora simple. ${ACCESO}`;
+/** Segunda línea del aviso «Tienes N cuotas vencidas» de Mi cuenta. `conInteres`: el conjunto lo cobra y ya corre. */
+export function textoMora(a: AccountArrears | null | undefined, conInteres: boolean): string {
+  const interes = conInteres ? "Generan interés de mora simple. " : "";
+  if (!a || a.rules.length === 0) return `${interes}${ACCESO}`;
   const desde = a.upcoming.length > 0 && a.appliesFrom ? fechaCorta(a.appliesFrom) : null;
   if (a.blocked.length > 0) {
     const luego = desde ? ` Desde el ${desde} tampoco podrás ${acciones(a.upcoming)}.` : "";
     return `Mientras te pones al día, no puedes ${acciones(a.blocked)}.${luego} ${ACCESO}`;
   }
-  if (desde) return `Generan interés de mora simple. Desde el ${desde} no podrás ${acciones(a.upcoming)}. Ponte al día antes para evitarlo. ${ACCESO}`;
+  if (desde) return `${interes}Desde el ${desde} no podrás ${acciones(a.upcoming)}. Ponte al día antes para evitarlo. ${ACCESO}`;
   const verbo = a.rules.length === 1 && a.rules[0] === "bloquear-visitantes" ? "se bloquea" : "se bloquean";
-  return `Generan interés de mora simple. Si llegas a ${cuotasVencidas(a.overdueToBlock)}, ${verbo} ${a.rules.map((r) => cosa[r]).join(" y ")}; te avisamos ${a.noticeDays} días antes.`;
+  return `${interes}Si llegas a ${cuotasVencidas(a.overdueToBlock)}, ${verbo} ${a.rules.map((r) => cosa[r]).join(" y ")}; te avisamos ${a.noticeDays} días antes.`;
 }
 
 /** Lo que bloquea cada regla en el estado de cuenta de la administradora (el prototipo trae «Reservas de zonas comunes»). */

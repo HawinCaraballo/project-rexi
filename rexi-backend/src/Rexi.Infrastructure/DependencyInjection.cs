@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Infrastructure.Identity;
+using Rexi.Infrastructure.Knowledge;
 using Rexi.Application.Residential;
 using Rexi.Infrastructure.Persistence;
 using Rexi.Infrastructure.Residential;
@@ -20,7 +21,7 @@ public static class DependencyInjection
 
         services.AddDbContext<RexiDbContext>((sp, o) => o
             .AddInterceptors(new AuditInterceptor(sp.GetRequiredService<TimeProvider>(), sp.GetService<ICurrentUser>()))
-            .UseNpgsql(connection, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", RexiDbContext.IdentitySchema))
+            .UseNpgsql(connection, npgsql => npgsql.UseVector().MigrationsHistoryTable("__ef_migrations_history", RexiDbContext.IdentitySchema))
             .UseSnakeCaseNamingConvention());
 
         services
@@ -84,6 +85,7 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Surveys.ISurveyNotifier, Rexi.Infrastructure.Surveys.LogSurveyNotifier>();
         services.AddHostedService<Rexi.Infrastructure.Surveys.SurveyClosingWorker>();
         services.AddScoped<Rexi.Application.Knowledge.IKnowledgeRepository, Rexi.Infrastructure.Knowledge.KnowledgeRepository>();
+        services.AddAssistant(config);
         services.AddScoped<Rexi.Application.Incidents.IIncidentRepository, Rexi.Infrastructure.Incidents.IncidentRepository>();
         services.AddScoped<Rexi.Application.Incidents.IIncidentNotifier, Rexi.Infrastructure.Incidents.IncidentNotificationAdapter>();
         // El triage con IA espera al proveedor (*Dato pendiente*): por defecto clasifican las reglas; "Triage:Provider" = "none" las apaga.
@@ -113,6 +115,9 @@ public static class DependencyInjection
         services.AddSingleton<Rexi.Infrastructure.Finance.ReceiptDispatcher>();
         services.AddSingleton<Rexi.Application.Finance.IReceiptDispatcher>(sp => sp.GetRequiredService<Rexi.Infrastructure.Finance.ReceiptDispatcher>());
         services.AddHostedService<Rexi.Infrastructure.Finance.ReceiptDispatchWorker>();
+        services.AddSingleton<Rexi.Application.Finance.ILateInterestLimits, Rexi.Infrastructure.Finance.ConfiguredLateInterestLimits>();
+        services.AddScoped<Rexi.Application.Finance.IPaymentReminderNotifier, Rexi.Infrastructure.Notifications.PaymentReminderAdapter>();
+        services.AddHostedService<Rexi.Infrastructure.Finance.PaymentRemindersWorker>();
         services.AddScoped<Rexi.Application.Finance.IReceiptSender, Rexi.Infrastructure.Notifications.ReceiptNotificationAdapter>();
         services.AddScoped<Rexi.Application.Residential.Imports.IStructureFileReader, StructureFileReader>();
         services.AddSingleton<Rexi.Application.Residential.Imports.IStructureTemplateWriter, StructureTemplateWriter>();
