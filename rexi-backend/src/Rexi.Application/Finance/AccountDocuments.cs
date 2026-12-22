@@ -61,7 +61,7 @@ public sealed class GetPaymentReceiptPdfHandler(IResidentialRepository repo, IFi
             ("Unidad", DocumentFormat.Unit(a.Account.TowerName, a.Account.Number)),
             ("Propietario", a.OwnerName ?? "Sin nombre"),
             ("Fecha de pago", DocumentFormat.Date(p.PaidOn)),
-            ("Medio", DocumentFormat.Method(p.Method)),
+            ("Medio", p.Origin == PaymentOrigin.Gateway ? "Pago en línea" : DocumentFormat.Method(p.Method)),
             ("Referencia", p.Reference ?? "Sin referencia"),
             ("Aplicado a", row.Periods.Count > 0 ? string.Join(", ", row.Periods.Select(DocumentFormat.Period)) : "Saldo de la unidad"),
             ("Monto", DocumentFormat.Money(p.Amount)),

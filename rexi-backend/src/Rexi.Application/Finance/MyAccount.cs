@@ -44,12 +44,15 @@ public sealed record AccountArrearsDto(
     int OverdueToBlock, int NoticeDays, IReadOnlyList<string> Rules, IReadOnlyList<string> Blocked,
     IReadOnlyList<string> Suspended, IReadOnlyList<string> Upcoming, DateOnly? AppliesFrom);
 
-/// <summary>C2 Mi cuenta (CU-1.02.06). Solo cuotas enviadas: los borradores no los ve el residente.</summary>
+/// <summary>
+/// C2 Mi cuenta (CU-1.02.06). Solo cuotas enviadas: los borradores no los ve el residente.
+/// <c>OnlinePayment</c>: hay una pasarela activa y el residente puede pagar en línea.
+/// </summary>
 public sealed record AccountDto(
     Guid UnitId, string TowerName, string Number, ResidentRelation Relation,
     AccountStatus Status, decimal BalanceDue, int OverdueCount, IReadOnlyList<AccountFeeDto> Fees,
     decimal ValidatingAmount, RejectedReceiptDto? LastRejected, decimal CreditBalance = 0, VoidedPaymentDto? LastVoided = null,
-    AccountArrearsDto? Arrears = null, PendingLateInterestDto? PendingLateInterest = null);
+    AccountArrearsDto? Arrears = null, PendingLateInterestDto? PendingLateInterest = null, bool OnlinePayment = false);
 
 /// <summary>
 /// Cuenta de una unidad a partir de sus cuotas enviadas y sus pagos. Lo aplicado se reparte de la cuota más antigua
@@ -103,7 +106,8 @@ public static class AccountErrors
 public sealed record GetMyAccountQuery : IRequest<Result<AccountDto>>;
 
 public sealed class GetMyAccountHandler(
-    IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, IRuleRepository rules, ILateInterestLimits limits, ICurrentUser user, TimeProvider clock)
+    IResidentialRepository repo, IFinanceRepository finance, Rexi.Application.Fines.IFineRepository fines, Rexi.Application.Bookings.IBookingRepository bookings, IRuleRepository rules, ILateInterestLimits limits, ICurrentUser user, TimeProvider clock,
+    IPaymentGateway? gateway = null)
     : IRequestHandler<GetMyAccountQuery, Result<AccountDto>>
 {
     /// <summary>Las fechas límite son días de Colombia (UTC−5, sin horario de verano).</summary>
@@ -123,7 +127,7 @@ public sealed class GetMyAccountHandler(
         account = await Rexi.Application.Bookings.ZoneFeeBilling.AttachAsync(bookings, account, ct);
         account = await LateInterestBilling.AttachAsync(finance, home.ComplexId, account, sent, payments, today, limits.MaxMonthlyPercent, ct);
         var arrears = await ArrearsBlocks.ForResidentAsync(rules, home.ComplexId, home.UnitId, account, today, ct);
-        return Result.Success(account with { Arrears = arrears });
+        return Result.Success(account with { Arrears = arrears, OnlinePayment = gateway is not null });
     }
 }
 

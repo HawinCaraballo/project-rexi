@@ -28,6 +28,7 @@ export Seed__DevPassword="una-clave-local"   # opcional: crea un usuario de ejem
 
 export Gemini__ApiKey="…"                   # opcional: bot del reglamento (https://aistudio.google.com/apikey)
 export Triage__Provider="gemini"            # opcional: clasifica las novedades con IA (usa la llave de Gemini); por defecto, reglas
+export Payments__Provider="fake"           # opcional: pago en línea con la pasarela de prueba; vacío, apagado
 
 dotnet tool restore
 dotnet run --project src/Rexi.API --launch-profile http
@@ -39,6 +40,12 @@ dotnet run --project src/Rexi.API --launch-profile http
 - Correo (SendGrid): `Email__ApiKey` y `Email__From`. Push (Firebase): `Push__ServiceAccount`, el JSON de la cuenta de servicio. Sin ellos el aviso llega a la app y el envío externo queda en el log.
 - Hangfire los envía (`entregar-notificaciones` en `/jobs`). Con `Hangfire__Enabled=false` quedan pendientes en `notifications.notification_deliveries`.
 - Portería escucha `/api/v1/hubs/gate` (SignalR, solo *long polling*); la lista sale de `GET /api/v1/gate/alerts`.
+
+## Pago en línea
+- Apagado por defecto. `Payments__Provider=fake` usa la pasarela de prueba: no mueve dinero, tiene su propia página para aprobar, rechazar o no responder, y **no arranca fuera de desarrollo**.
+- Webhook: `POST /api/v1/payments/gateway/{provider}` con la firma en `X-Signature` (HMAC-SHA256 del cuerpo con `Payments__WebhookSecret`; en la de prueba, sin ese valor se usa uno al azar por arranque). Límite: 300 por minuto e IP (`RateLimit__GatewayPerMinute`).
+- `OnlinePaymentReconciliationWorker` le pregunta al proveedor por los pagos que llevan 30 minutos sin respuesta.
+- Para sumar un proveedor (Wompi o PayU): implementa `IPaymentGateway` y agrégalo en `AddOnlinePayments` (`src/Rexi.Infrastructure/Finance/OnlinePaymentServices.cs`).
 
 ## Con Docker
 Desde la raíz del repo: `cp .env.example .env`, completa los valores y `docker compose up --build`.

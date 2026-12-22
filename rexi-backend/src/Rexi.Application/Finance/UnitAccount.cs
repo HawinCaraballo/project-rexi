@@ -117,6 +117,23 @@ public sealed class RegisterPaymentValidator : AbstractValidator<RegisterPayment
     }
 }
 
+/// <summary>
+/// Deja un pago aplicado con su recibo. Lo usan el registro directo de la administradora y la pasarela, para que las reglas sean las mismas.
+/// No guarda: quien llama guarda todo junto.
+/// </summary>
+public static class PaymentApplication
+{
+    public static async Task ApplyAsync(IFinanceRepository finance, Payment payment, AccountDto account, DateTimeOffset now, CancellationToken ct)
+    {
+        payment.Status = PaymentStatus.Applied;
+        payment.FeeIds = account.Fees.Where(f => f.Pending > 0).OrderBy(f => f.Period).Select(f => f.Id).ToList();
+        payment.ReceiptNumber = await finance.NextReceiptNumberAsync(payment.ComplexId, ct);
+        payment.CreatedAt = now;
+        payment.ResolvedAt = now;
+        finance.AddPayment(payment);
+    }
+}
+
 public sealed class RegisterPaymentHandler(
     IFinanceRepository finance, IIdentityService identity, ICurrentUser user, TimeProvider clock, ISender sender, ILogger<RegisterPaymentHandler> log)
     : IRequestHandler<RegisterPaymentCommand, Result<RegisterPaymentResultDto>>
@@ -131,23 +148,18 @@ public sealed class RegisterPaymentHandler(
 
         var me = user.UserId is { } id ? await identity.FindByIdAsync(id, ct) : null;
         var now = clock.GetUtcNow();
-        finance.AddPayment(new Payment
+        await PaymentApplication.ApplyAsync(finance, new Payment
         {
             ComplexId = request.ComplexId,
             UnitId = request.UnitId,
             Amount = amount,
             PaidOn = request.PaidOn!.Value,
             Origin = PaymentOrigin.Direct,
-            Status = PaymentStatus.Applied,
-            ReceiptNumber = await finance.NextReceiptNumberAsync(request.ComplexId, ct),
             Method = request.Method,
             Reference = string.IsNullOrWhiteSpace(request.Reference) ? null : request.Reference.Trim(),
-            FeeIds = account.Fees.Where(f => f.Pending > 0).OrderBy(f => f.Period).Select(f => f.Id).ToList(),
             ReportedByUserId = me?.Id ?? Guid.Empty,
             ReportedByName = me?.FullName ?? "",
-            CreatedAt = now,
-            ResolvedAt = now,
-        });
+        }, account, now, ct);
         await finance.SaveChangesAsync(ct);
         // *Dato pendiente:* recibo en PDF al residente (app y correo, aunque no haya activado su cuenta).
         log.LogInformation("Pago directo de {Amount} en la unidad {Unit}: recibo al residente pendiente", amount, request.UnitId);

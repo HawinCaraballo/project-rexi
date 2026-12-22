@@ -8,11 +8,13 @@ using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using OpenTelemetry.Instrumentation.AspNetCore;
 using OpenTelemetry.Trace;
+using Rexi.API.Controllers;
 using Rexi.API.Hubs;
 using Rexi.API.Infrastructure;
 using Rexi.Application;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Infrastructure;
+using Rexi.Infrastructure.Finance;
 using Rexi.Infrastructure.Identity;
 using Rexi.Infrastructure.Persistence;
 using Scalar.AspNetCore;
@@ -38,6 +40,7 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNEC
 // 2–6. Casos de uso (MediatR, FluentValidation) y persistencia (EF Core, Identity, servicios)
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddOnlinePayments(builder.Configuration, builder.Environment);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
@@ -63,12 +66,17 @@ builder.Services.AddAuthorization(Policies.Add);
 
 // Límite de intentos en ingreso y recuperación: 10 por minuto por IP (configurable).
 var authPerMinute = builder.Configuration.GetValue("RateLimit:AuthPerMinute", 10);
+var gatewayPerMinute = builder.Configuration.GetValue("RateLimit:GatewayPerMinute", 300);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "anon",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    // Webhook de la pasarela: el proveedor avisa desde pocas IP, así que el límite es más alto (*Supuesto*).
+    o.AddPolicy(PaymentGatewayController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = gatewayPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 
 // Detrás de un proxy (Azure Container Apps y el reenvío de Next.js) la IP del cliente llega en

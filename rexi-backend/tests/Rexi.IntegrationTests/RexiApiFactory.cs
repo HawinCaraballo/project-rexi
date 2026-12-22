@@ -33,6 +33,8 @@ public sealed class RexiApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("RateLimit:AuthPerMinute", "1000");
         builder.UseSetting("LateInterest:MaxMonthlyPercent", "2");
+        builder.UseSetting("Payments:Provider", "fake");
+        builder.UseSetting("RateLimit:GatewayPerMinute", "1000");
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<SqlCounter>();

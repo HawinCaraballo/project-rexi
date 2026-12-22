@@ -90,6 +90,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Finance.LateInterestSetting> LateInterestSettings => Set<Rexi.Domain.Finance.LateInterestSetting>();
     public DbSet<Rexi.Domain.Finance.LateInterestLine> LateInterestLines => Set<Rexi.Domain.Finance.LateInterestLine>();
     public DbSet<Rexi.Domain.Finance.PaymentReminder> PaymentReminders => Set<Rexi.Domain.Finance.PaymentReminder>();
+    public DbSet<Rexi.Domain.Finance.PaymentIntent> PaymentIntents => Set<Rexi.Domain.Finance.PaymentIntent>();
     public DbSet<Rexi.Domain.Finance.Payment> Payments => Set<Rexi.Domain.Finance.Payment>();
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
     public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
@@ -241,6 +242,26 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasOne<Unit>().WithMany().HasForeignKey(p => p.UnitId).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(p => new { p.ComplexId, p.Status });
             b.HasIndex(p => p.UnitId);
+        });
+
+        builder.Entity<Rexi.Domain.Finance.PaymentIntent>(b =>
+        {
+            b.ToTable("payment_intents", FinanceSchema);
+            b.HasKey(i => i.Id);
+            b.Property(i => i.Amount).HasPrecision(14, 0);
+            b.Property(i => i.Status).HasConversion<string>().HasMaxLength(20);
+            b.Property(i => i.PayerName).HasMaxLength(150);
+            b.Property(i => i.Provider).HasMaxLength(20);
+            b.Property(i => i.Reference).HasMaxLength(60);
+            b.Property(i => i.CheckoutUrl).HasMaxLength(2000);
+            b.Property(i => i.TransactionId).HasMaxLength(100);
+            b.HasIndex(i => i.Reference).IsUnique();
+            b.HasIndex(i => new { i.UnitId, i.UserId });
+            b.HasIndex(i => i.NextCheckAt).HasFilter("next_check_at IS NOT NULL");
+            b.HasOne<Unit>().WithMany().HasForeignKey(i => i.UnitId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Rexi.Domain.Finance.Payment>().WithMany().HasForeignKey(i => i.PaymentId).OnDelete(DeleteBehavior.Restrict);
+            // xmin de PostgreSQL: dos confirmaciones del mismo pago al mismo tiempo no lo aplican dos veces.
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
         });
 
         builder.Entity<Rexi.Domain.Vehicles.Vehicle>(b =>

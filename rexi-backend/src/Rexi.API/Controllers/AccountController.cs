@@ -11,7 +11,7 @@ namespace Rexi.API.Controllers;
 [ApiController]
 [Route("api/v1/me/account")]
 [Authorize(Policy = Policies.Resident)]
-public sealed class AccountController(ISender sender) : ControllerBase
+public sealed class AccountController(ISender sender, IConfiguration config) : ControllerBase
 {
     /// <summary>Peso máximo del comprobante: 10 MB (*Supuesto*).</summary>
     private const long MaxReceiptBytes = 10 * 1024 * 1024;
@@ -54,6 +54,36 @@ public sealed class AccountController(ISender sender) : ControllerBase
 
         await using var stream = file.OpenReadStream();
         var result = await sender.Send(new SubmitReceiptCommand(stream, ext.ToLowerInvariant(), file.FileName, Allowed[ext], amount, paidOn, feeId), ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
+    /// <param name="Language">«en» vuelve a la interfaz en inglés; cualquier otro valor, a la de español.</param>
+    public sealed record StartOnlinePaymentRequest(string? Language);
+
+    /// <summary>
+    /// Inicia un pago en línea por el saldo completo y devuelve en <c>checkoutUrl</c> la página del proveedor. 409 «Estás al día» sin saldo;
+    /// 503 si el pago en línea está apagado o el proveedor no responde.
+    /// </summary>
+    [HttpPost("online-payments")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<OnlinePaymentDto>> StartOnlinePayment(StartOnlinePaymentRequest body, CancellationToken ct)
+    {
+        var site = (config["App:FrontendUrl"] ?? "http://localhost:3000").TrimEnd('/');
+        var result = await sender.Send(new StartOnlinePaymentCommand($"{site}{(body.Language == "en" ? "/en" : "")}/residente/mi-cuenta/pago"), ct);
+        return result.IsSuccess
+            ? CreatedAtAction(nameof(GetOnlinePayment), new { reference = result.Value!.Reference }, result.Value)
+            : this.ToProblem(result.Error!);
+    }
+
+    /// <summary>Cómo va un pago en línea propio: pendiente, aprobado o fallido.</summary>
+    [HttpGet("online-payments/{reference}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<OnlinePaymentDto>> GetOnlinePayment(string reference, CancellationToken ct)
+    {
+        var result = await sender.Send(new GetOnlinePaymentQuery(reference), ct);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 }
