@@ -4,7 +4,7 @@
 
 `agent.md` pide una opción para **reportar novedades en el conjunto** (daños, ruidos, fugas, seguridad) en la que la IA **categorice la prioridad** para informar a la administración, y también reportes manuales. Hoy no existe nada parecido: PQRS (#41) es para peticiones formales con plazo legal, no para novedades.
 
-> **Bloqueado por una decisión externa:** el triage usa un modelo de lenguaje (Azure OpenAI en `agent.md`); la contratación, la región y el tratamiento de datos personales no están decididos. El **reporte manual con prioridad elegida por una persona** no depende de IA y puede ir primero. No se implementa hasta que se apruebe el alcance.
+> **Proveedor decidido, activación pendiente:** el triage usa Gemini (decisión de ingeniería, 2026-12-22; `agent.md` proponía Azure OpenAI). El contrato, la región y el tratamiento de datos personales no están decididos, así que la IA queda apagada por configuración. El **reporte manual con prioridad elegida por una persona** no depende de IA y puede ir primero. No se implementa hasta que se apruebe el alcance.
 
 ## What Changes
 

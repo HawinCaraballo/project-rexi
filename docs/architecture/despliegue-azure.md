@@ -62,6 +62,11 @@ Decisiones y por qué:
 - La migración `KnowledgeAssistant` instala la extensión `vector` en la base (en Supabase está disponible).
 - Ajustes opcionales de la API: `Gemini__AnswerModel`, `Gemini__EmbeddingModel` (al cambiarlo se vuelven a indexar los documentos), `Assistant__DailyLimit` y `Assistant__MinSimilarity`.
 
+### Clasificar las novedades con IA (opcional)
+
+- Crea la variable de GitHub `TRIAGE_PROVIDER` con `gemini` y vuelve a desplegar. Usa la misma llave `GEMINI_API_KEY`; sin ella siguen clasificando las reglas. Con `rules` (por defecto) o `none` no sale nada a Google.
+- **Antes de activarla:** el texto de los reportes sale a un tercero. Falta el visto bueno del abogado sobre datos personales (Ley 1581) y el aviso a los residentes (*Dato pendiente*).
+
 No pongas `SEED_DEV_PASSWORD` en producción: sin esa variable no se crean usuarios de ejemplo (solo roles). El primer usuario administrador de producción **aún no tiene un camino definido** (*Dato pendiente*).
 
 ### Llaves de Supabase para los archivos

@@ -69,6 +69,7 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TRIAGE_PROVIDER: ${{ vars.TRIAGE_PROVIDER || 'rules' }}
           SEED_ADMIN_EMAIL: ${{ vars.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
           SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
@@ -82,7 +83,7 @@ jobs:
             -p deployApps=true apiImage="rexi-api:$TAG" webImage="rexi-web:$TAG" \
                dbConnectionString="$DB_CONNECTION" jwtSecret="$JWT_SECRET" \
                supabaseUrl="$SUPABASE_URL" supabaseServiceKey="$SUPABASE_SERVICE_KEY" \
-               geminiApiKey="$GEMINI_API_KEY" \
+               geminiApiKey="$GEMINI_API_KEY" triageProvider="$TRIAGE_PROVIDER" \
                seedAdminEmail="$SEED_ADMIN_EMAIL" seedAdminPassword="$SEED_ADMIN_PASSWORD" \
                sendGridApiKey="$SENDGRID_API_KEY" emailFrom="$EMAIL_FROM" firebaseServiceAccount="$FIREBASE_SERVICE_ACCOUNT" \
                alertEmail="$ALERT_EMAIL" keyVaultReaders="$KEY_VAULT_READERS" webApiUrl="$WEB_API_URL"

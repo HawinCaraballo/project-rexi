@@ -88,11 +88,7 @@ public static class DependencyInjection
         services.AddAssistant(config);
         services.AddScoped<Rexi.Application.Incidents.IIncidentRepository, Rexi.Infrastructure.Incidents.IncidentRepository>();
         services.AddScoped<Rexi.Application.Incidents.IIncidentNotifier, Rexi.Infrastructure.Incidents.IncidentNotificationAdapter>();
-        // El triage con IA espera al proveedor (*Dato pendiente*): por defecto clasifican las reglas; "Triage:Provider" = "none" las apaga.
-        if (string.Equals(config["Triage:Provider"], "none", StringComparison.OrdinalIgnoreCase))
-            services.AddSingleton<Rexi.Application.Incidents.ITriageService, Rexi.Application.Incidents.NoTriageService>();
-        else
-            services.AddSingleton<Rexi.Application.Incidents.ITriageService, Rexi.Application.Incidents.KeywordTriageService>();
+        Rexi.Infrastructure.Incidents.TriageServices.AddTriage(services, config);
         services.AddScoped<Rexi.Application.Notifications.INotificationRepository, Rexi.Infrastructure.Notifications.NotificationRepository>();
         services.AddScoped<Rexi.Application.Notifications.INotificationService, Rexi.Application.Notifications.NotificationService>();
         Rexi.Infrastructure.Notifications.ExternalChannels.AddExternalNotificationChannels(services, config);

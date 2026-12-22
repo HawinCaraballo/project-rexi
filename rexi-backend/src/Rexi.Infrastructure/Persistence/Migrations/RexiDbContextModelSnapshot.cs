@@ -1646,6 +1646,14 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(15)")
                         .HasColumnName("suggested_priority");
 
+                    b.Property<int>("TriageAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("triage_attempts");
+
+                    b.Property<DateTimeOffset?>("TriageRetryAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("triage_retry_at");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1665,6 +1673,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ReportedByUserId")
                         .HasDatabaseName("ix_incidents_reported_by_user_id");
+
+                    b.HasIndex("TriageRetryAt")
+                        .HasDatabaseName("ix_incidents_triage_retry_at")
+                        .HasFilter("triage_retry_at IS NOT NULL");
 
                     b.HasIndex("ComplexId", "Number")
                         .IsUnique()

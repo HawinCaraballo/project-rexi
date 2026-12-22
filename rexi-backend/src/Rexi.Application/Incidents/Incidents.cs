@@ -1,6 +1,5 @@
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Exceptions;
 using Rexi.Application.Common.Interfaces;
@@ -19,9 +18,6 @@ namespace Rexi.Application.Incidents;
 
 internal static class IncidentView
 {
-    /// <summary>Tiempo máximo del triage: pasado esto, la novedad se crea sin clasificar para no bloquear el reporte.</summary>
-    public static readonly TimeSpan TriageTimeout = TimeSpan.FromSeconds(10);
-
     public static async Task<string> ActorAsync(IIdentityService identity, ICurrentUser user, CancellationToken ct) =>
         user.UserId is { } id ? (await identity.FindByIdAsync(id, ct))?.FullName ?? "" : "";
 
@@ -44,9 +40,9 @@ internal static class IncidentView
         return i is null || i.ComplexId != complexId ? Result.Failure<Incident>(IncidentErrors.NotFound) : Result.Success(i);
     }
 
-    /// <summary>Crea la novedad y la clasifica. Si el triage falla, tarda o no está, queda «Sin clasificar» y no se bloquea el reporte.</summary>
+    /// <summary>Crea la novedad y la clasifica. Que falle la clasificación no bloquea el reporte (<see cref="IncidentTriage"/>).</summary>
     public static async Task<Incident> NewAsync(
-        IIncidentRepository repo, IStorageService storage, ITriageService triage, ILogger logger, Guid complexId, string location, string description,
+        IIncidentRepository repo, IStorageService storage, IncidentTriage triage, Guid complexId, string location, string description,
         Stream? photo, string? ext, Guid? userId, string by, ReporterKind from, DateTimeOffset now, CancellationToken ct)
     {
         var key = photo is null ? null : await storage.SaveAsync(photo, "novedades", ext ?? "", ct);
@@ -55,18 +51,7 @@ internal static class IncidentView
             ComplexId = complexId, Number = await repo.NextNumberAsync(complexId, ct), Location = location.Trim(), Description = description.Trim(),
             PhotoKey = key, ReportedByUserId = userId, ReportedByName = by, ReportedFrom = from, CreatedAt = now, UpdatedAt = now, CreatedBy = userId,
         };
-        try
-        {
-            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            limit.CancelAfter(TriageTimeout);
-            // Solo el texto sin datos personales y la ubicación sale al servicio de clasificación.
-            var result = await triage.ClassifyAsync(PersonalDataFilter.Clean(incident.Description), PersonalDataFilter.Clean(incident.Location), limit.Token);
-            if (result is not null) incident.ApplySuggestion(result.Category, result.Priority, result.Explanation, result.Source);
-        }
-        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            logger.LogWarning(e, "No se pudo clasificar la novedad {Number}; queda sin clasificar", incident.Number);
-        }
+        await triage.ClassifyAsync(incident, ct);
         repo.Add(incident);
         repo.Add(incident.Reported(by, now));
         return incident;
@@ -107,8 +92,8 @@ public sealed record ReportMyIncidentCommand(Guid? ComplexId, string? Location, 
 public sealed class ReportMyIncidentValidator : IncidentInputValidator<ReportMyIncidentCommand>;
 
 public sealed class ReportMyIncidentHandler(
-    IIncidentRepository repo, IResidentRepository residents, IIdentityService identity, IStorageService storage, ITriageService triage, IIncidentNotifier notifier,
-    ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<ReportMyIncidentHandler> logger) : IRequestHandler<ReportMyIncidentCommand, Result<MyIncidentDto>>
+    IIncidentRepository repo, IResidentRepository residents, IIdentityService identity, IStorageService storage, IncidentTriage triage, IIncidentNotifier notifier,
+    ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts) : IRequestHandler<ReportMyIncidentCommand, Result<MyIncidentDto>>
 {
     public async Task<Result<MyIncidentDto>> Handle(ReportMyIncidentCommand r, CancellationToken ct)
     {
@@ -123,7 +108,7 @@ public sealed class ReportMyIncidentHandler(
         else if (complexIds.Count == 1) complexId = complexIds[0];
         else throw new ValidationException(new Dictionary<string, string[]> { ["complexId"] = ["Elige el conjunto"] });
         var incident = await IncidentView.NewAsync(
-            repo, storage, triage, logger, complexId, r.Location!, r.Description!, r.Photo, r.PhotoExtension, user.UserId,
+            repo, storage, triage, complexId, r.Location!, r.Description!, r.Photo, r.PhotoExtension, user.UserId,
             await IncidentView.ActorAsync(identity, user, ct), ReporterKind.Resident, clock.GetUtcNow(), ct);
         await repo.SaveChangesAsync(ct);
         if (incident.Priority == IncidentPriority.Urgent)
@@ -142,14 +127,14 @@ public sealed record ReportGateIncidentCommand(string? Location, string? Descrip
 public sealed class ReportGateIncidentValidator : IncidentInputValidator<ReportGateIncidentCommand>;
 
 public sealed class ReportGateIncidentHandler(
-    IIncidentRepository repo, IIdentityService identity, IStorageService storage, ITriageService triage, IIncidentNotifier notifier,
-    ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<ReportGateIncidentHandler> logger) : IRequestHandler<ReportGateIncidentCommand, Result<MyIncidentDto>>
+    IIncidentRepository repo, IIdentityService identity, IStorageService storage, IncidentTriage triage, IIncidentNotifier notifier,
+    ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts) : IRequestHandler<ReportGateIncidentCommand, Result<MyIncidentDto>>
 {
     public async Task<Result<MyIncidentDto>> Handle(ReportGateIncidentCommand r, CancellationToken ct)
     {
         if (user.ComplexId is not { } complexId) return Result.Failure<MyIncidentDto>(IncidentErrors.NoComplex);
         var incident = await IncidentView.NewAsync(
-            repo, storage, triage, logger, complexId, r.Location!, r.Description!, r.Photo, r.PhotoExtension, user.UserId,
+            repo, storage, triage, complexId, r.Location!, r.Description!, r.Photo, r.PhotoExtension, user.UserId,
             await IncidentView.ActorAsync(identity, user, ct), ReporterKind.Gate, clock.GetUtcNow(), ct);
         await repo.SaveChangesAsync(ct);
         if (incident.Priority == IncidentPriority.Urgent)

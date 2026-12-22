@@ -1,6 +1,6 @@
 # Tasks
 
-> El reporte manual puede ir primero; **el triage de IA espera la decisión del proveedor** (ver `proposal.md`). Cada grupo incluye sus pruebas; `dotnet build` sin NU1903 y `dotnet test` en verde antes de cada PR. Antes de programar, invocar las skills de `.claude/skills/` que indica `CLAUDE.md`.
+> El reporte manual puede ir primero; **el triage de IA está implementado y apagado** hasta resolver los datos personales (ver `proposal.md`). Cada grupo incluye sus pruebas; `dotnet build` sin NU1903 y `dotnet test` en verde antes de cada PR. Antes de programar, invocar las skills de `.claude/skills/` que indica `CLAUDE.md`.
 
 ## 1. Reporte manual
 
@@ -11,7 +11,7 @@
 ## 2. Triage
 
 - [x] 2.1 `ITriageService` con implementaciones de reglas y `None`, y el filtro que quita datos personales. Verificar con pruebas unitarias de «Novedad con riesgo», «Novedad menor» y «IA sin configurar».
-- [ ] 2.2 Implementación con Azure OpenAI y salida estructurada validada, con tiempo límite y reintento (bloqueada por el proveedor). Verificar con «Falla el servicio» usando un doble de prueba.
+- [x] 2.2 Implementación con Gemini y salida estructurada validada, con tiempo límite y reintento; migración `IncidentAiTriage`. Verificar con «Falla el servicio» usando un doble de prueba.
 - [x] 2.3 Aviso inmediato de lo urgente. Verificar con «Urgente».
 
 ## 3. Frontend
@@ -24,4 +24,4 @@
 
 ## Workflow follow-up
 
-- [ ] Decidir proveedor y región de IA y revisar el tratamiento de datos personales (Ley 1581).
+- [ ] Revisar el tratamiento de datos personales con el abogado (Ley 1581: contrato, región y aviso en el formulario) y, con su visto bueno, activar `TRIAGE_PROVIDER=gemini`.

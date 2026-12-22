@@ -30,6 +30,12 @@ public sealed class IncidentRepository(RexiDbContext db) : IIncidentRepository
     public async Task<IReadOnlyList<Incident>> ListOfUserAsync(Guid userId, CancellationToken ct) =>
         await db.Incidents.AsNoTracking().Include(i => i.Events).Where(i => i.ReportedByUserId == userId).OrderByDescending(i => i.CreatedAt).ToListAsync(ct);
 
+    public Task<int> CountOfUserSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct) =>
+        db.Incidents.CountAsync(i => i.ReportedByUserId == userId && i.CreatedAt >= since, ct);
+
+    public Task<Incident?> NextTriageRetryAsync(DateTimeOffset now, CancellationToken ct) =>
+        db.Incidents.Where(i => i.TriageRetryAt != null && i.TriageRetryAt <= now).OrderBy(i => i.TriageRetryAt).FirstOrDefaultAsync(ct);
+
     public async Task<int> NextNumberAsync(Guid complexId, CancellationToken ct) =>
         (await db.Incidents.Where(i => i.ComplexId == complexId).MaxAsync(i => (int?)i.Number, ct) ?? 0) + 1;
 

@@ -3,7 +3,7 @@ using Rexi.Domain.Common;
 namespace Rexi.Domain.Incidents;
 
 // Reporte de novedades del conjunto (openspec/changes/reportes-novedades-ia; *Supuesto* hasta que el CEO apruebe el alcance).
-// El triage con IA espera al proveedor (*Dato pendiente*); hoy clasifican las reglas por palabras clave o la administración.
+// Clasifican las reglas por palabras clave, la IA si está activada (Triage:Provider) o la administración, que siempre manda.
 
 public enum IncidentStatus
 {
@@ -32,7 +32,7 @@ public enum IncidentPriority
     Urgent,
 }
 
-/// <summary>Quién fijó la prioridad actual: nadie todavía, las reglas por palabras clave (o la IA, cuando exista) o una persona.</summary>
+/// <summary>Quién fijó la prioridad actual: nadie todavía, las reglas por palabras clave, la IA o una persona.</summary>
 public enum PrioritySource
 {
     None,
@@ -92,6 +92,10 @@ public sealed class Incident : AuditableEntity
     public IncidentCategory? SuggestedCategory { get; private set; }
     public string? Explanation { get; private set; }
     public string? PriorityChangedBy { get; private set; }
+    /// <summary>Veces que se le ha pedido a la IA sin que respondiera.</summary>
+    public int TriageAttempts { get; private set; }
+    /// <summary>Cuándo volver a pedirle la clasificación a la IA; null si no hay nada pendiente.</summary>
+    public DateTimeOffset? TriageRetryAt { get; private set; }
     public Guid? ReportedByUserId { get; init; }
     public required string ReportedByName { get; init; }
     public ReporterKind ReportedFrom { get; init; }
@@ -122,6 +126,28 @@ public sealed class Incident : AuditableEntity
         Explanation = explanation;
     }
 
+    /// <summary>Intentos con la IA antes de quedarse con la clasificación de respaldo (cerca de una hora en total).</summary>
+    public const int MaxTriageAttempts = 6;
+
+    /// <summary>
+    /// Cuenta un intento y deja programado el siguiente, cada vez más espaciado (1, 2, 4… minutos). En los reintentos se llama antes de pedirle
+    /// a la IA, para que otra instancia no tome la misma novedad.
+    /// </summary>
+    public void ScheduleTriageRetry(DateTimeOffset now)
+    {
+        TriageAttempts++;
+        TriageRetryAt = TriageAttempts >= MaxTriageAttempts ? null : now.AddMinutes(1 << (TriageAttempts - 1));
+    }
+
+    /// <summary>Aplica lo que la IA respondió en un reintento. Devuelve false, sin cambiar nada, si una persona ya la clasificó o la cerró.</summary>
+    public bool ApplyRetry(IncidentCategory category, IncidentPriority priority, string explanation, PrioritySource source)
+    {
+        TriageRetryAt = null;
+        if (Final || PrioritySource == PrioritySource.Person) return false;
+        ApplySuggestion(category, priority, explanation, source);
+        return true;
+    }
+
     /// <summary>La administración corrige la prioridad (y la categoría si la manda). Guarda quién; la sugerencia original queda aparte.</summary>
     public IncidentEvent? ChangePriority(IncidentPriority priority, IncidentCategory? category, string by, DateTimeOffset now)
     {
@@ -131,6 +157,7 @@ public sealed class Incident : AuditableEntity
         PriorityRank = Rank(priority);
         PrioritySource = PrioritySource.Person;
         PriorityChangedBy = by;
+        TriageRetryAt = null;
         if (category is { } c && c != IncidentCategory.Unclassified) Category = c;
         UpdatedAt = now;
         return Log(IncidentEventKind.PriorityChanged, by, now, $"De «{Label(from)}» a «{Label(priority)}»");
@@ -172,6 +199,7 @@ public sealed class Incident : AuditableEntity
     {
         Status = to;
         UpdatedAt = now;
+        if (Final) TriageRetryAt = null;
         return Log(kind, by, now, string.IsNullOrWhiteSpace(note) ? null : note.Trim());
     }
 

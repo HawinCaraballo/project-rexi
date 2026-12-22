@@ -44,6 +44,9 @@ param supabaseBucket string = 'rexi-files'
 @secure()
 @description('Llave de la API de Gemini para el bot del reglamento. Vacía: el bot no responde y lo demás funciona igual.')
 param geminiApiKey string = ''
+@description('Quién clasifica las novedades: rules (palabras clave), none o gemini (IA con las reglas de respaldo; usa geminiApiKey). Con gemini sale a Google el texto de los reportes.')
+@allowed(['rules', 'none', 'gemini'])
+param triageProvider string = 'rules'
 
 @description('Correo del SuperAdmin inicial. Si va vacío, no se crea ninguno.')
 param seedAdminEmail string = ''
@@ -295,8 +298,9 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights' }
             { name: 'OTEL_SERVICE_NAME', value: apiName }
           ], assistant ? [
-            // Bot del reglamento (Gemini).
+            // Bot del reglamento y, si triageProvider es gemini, clasificación de novedades.
             { name: 'Gemini__ApiKey', secretRef: 'gemini-key' }
+            { name: 'Triage__Provider', value: triageProvider }
           ] : [], seedAdmin ? [
             // SuperAdmin inicial (opcional): se crea al arrancar si el correo aún no existe.
             { name: 'Seed__AdminEmail', value: seedAdminEmail }

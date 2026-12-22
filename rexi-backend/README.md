@@ -27,6 +27,7 @@ export Jwt__Secret="$(openssl rand -base64 48)"
 export Seed__DevPassword="una-clave-local"   # opcional: crea un usuario de ejemplo por rol
 
 export Gemini__ApiKey="…"                   # opcional: bot del reglamento (https://aistudio.google.com/apikey)
+export Triage__Provider="gemini"            # opcional: clasifica las novedades con IA (usa la llave de Gemini); por defecto, reglas
 
 dotnet tool restore
 dotnet run --project src/Rexi.API --launch-profile http
