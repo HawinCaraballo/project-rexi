@@ -713,9 +713,9 @@
     },
     "offHelp": "Overdue fees do not accrue interest.",
     "percentLabel": "Monthly percentage",
-    "percentHelp": "Simple interest, never interest on interest. The legal maximum rate is {max}%.",
+    "percentHelp": "Simple interest, never interest on interest. The legal maximum rate is {max, number, ::.###}%.",
     "fixedLabel": "Amount per day overdue",
-    "fixedHelp": "Never more than the legal maximum rate, {max}% per month.",
+    "fixedHelp": "Never more than the legal maximum rate, {max, number, ::.###}% per month.",
     "valueRequired": "Enter a value greater than zero",
     "noLimit": "Late interest can't be turned on yet: The current legal maximum rate has not been set.",
     "example": "Example: A {base} fee {days} days overdue accrues {amount}.",
@@ -735,7 +735,7 @@
       "running": "{amount} in interest up to {date}",
       "next": "Not included in today's balance: It is added to the next fee.",
       "charged": "{fee} fee: {amount} in interest",
-      "linePercent": "{fee}: Balance of {base}, {days, plural, one {# day} other {# days}} at {value}% per month",
+      "linePercent": "{fee}: Balance of {base}, {days, plural, one {# day} other {# days}} at {value, number, ::.###}% per month",
       "lineFixed": "{fee}: Balance of {base}, {days, plural, one {# day} other {# days}} at {value} per day"
     }
   },

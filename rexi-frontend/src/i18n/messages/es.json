@@ -713,9 +713,9 @@
     },
     "offHelp": "Las cuotas vencidas no generan interés.",
     "percentLabel": "Porcentaje mensual",
-    "percentHelp": "Interés simple, sin interés sobre interés. La tasa máxima legal es {max} %.",
+    "percentHelp": "Interés simple, sin interés sobre interés. La tasa máxima legal es {max, number, ::.###} %.",
     "fixedLabel": "Valor por cada día de mora",
-    "fixedHelp": "Nunca se cobra más que la tasa máxima legal, {max} % mensual.",
+    "fixedHelp": "Nunca se cobra más que la tasa máxima legal, {max, number, ::.###} % mensual.",
     "valueRequired": "Escribe un valor mayor a cero",
     "noLimit": "Aún no se puede activar el interés de mora: Falta definir la tasa máxima legal vigente.",
     "example": "Ejemplo: Una cuota de {base} con {days} días de mora genera {amount}.",
@@ -735,7 +735,7 @@
       "running": "{amount} de interés hasta el {date}",
       "next": "No está en el saldo de hoy: Se suma a la próxima cuota.",
       "charged": "Cuota de {fee}: {amount} de interés",
-      "linePercent": "{fee}: Saldo de {base}, {days, plural, one {# día} other {# días}} al {value} % mensual",
+      "linePercent": "{fee}: Saldo de {base}, {days, plural, one {# día} other {# días}} al {value, number, ::.###} % mensual",
       "lineFixed": "{fee}: Saldo de {base}, {days, plural, one {# día} other {# días}} a {value} por día"
     }
   },

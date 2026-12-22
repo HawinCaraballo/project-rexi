@@ -178,7 +178,7 @@ export function MiCuentaApi() {
       {c.status === "overdue" && (
         <Banner tone="error">
           <p className="font-semibold">Tienes {cuotasVencidas(c.overdueCount)}</p>
-          <p>{textoMora(c.arrears)}</p>
+          <p>{textoMora(c.arrears, Boolean(c.pendingLateInterest))}</p>
         </Banner>
       )}
       {favor > 0 && c.fees[0] && (
