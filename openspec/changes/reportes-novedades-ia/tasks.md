@@ -20,7 +20,7 @@
 
 ## 4. Cierre
 
-- [ ] 4.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md`.
+- [x] 4.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md`.
 
 ## Workflow follow-up
 
