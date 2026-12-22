@@ -48,6 +48,17 @@ param seedAdminEmail string = ''
 @description('Contraseña del SuperAdmin inicial. Solo se usa si el correo aún no existe.')
 param seedAdminPassword string = ''
 
+@secure()
+@description('Llave de SendGrid para los avisos por correo. Vacía: los avisos solo llegan a la app.')
+param sendGridApiKey string = ''
+
+@description('Remitente de los avisos por correo, verificado en SendGrid.')
+param emailFrom string = ''
+
+@secure()
+@description('JSON de la cuenta de servicio de Firebase para los avisos push. Vacío: sin push.')
+param firebaseServiceAccount string = ''
+
 @description('Correo que recibe las alertas. Vacío: las alertas se ven en Azure Monitor, pero no avisan.')
 param alertEmail string = ''
 
@@ -58,6 +69,8 @@ param webApiUrl string = ''
 param keyVaultReaders string = ''
 
 var seedAdmin = !empty(seedAdminEmail) && !empty(seedAdminPassword)
+var emailOn = !empty(sendGridApiKey) && !empty(emailFrom)
+var pushOn = !empty(firebaseServiceAccount)
 var apiUrlForWeb = empty(webApiUrl) ? 'http://${prefix}-api' : webApiUrl
 var kvReaderIds = filter(map(split(keyVaultReaders, ','), id => trim(id)), id => !empty(id))
 var apiName = '${prefix}-api'
@@ -171,6 +184,18 @@ resource kvSeedAdmin 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (seedAd
   properties: { value: seedAdminPassword }
 }
 
+resource kvSendGrid 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (emailOn) {
+  parent: kv
+  name: 'sendgrid-key'
+  properties: { value: sendGridApiKey }
+}
+
+resource kvFirebase 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (pushOn) {
+  parent: kv
+  name: 'firebase-account'
+  properties: { value: firebaseServiceAccount }
+}
+
 resource kvAppInsights 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   parent: kv
   name: 'appinsights'
@@ -197,6 +222,7 @@ var webUrl = 'https://${webName}.${env.properties.defaultDomain}'
 
 // API: solo accesible desde dentro del entorno (la llama el frontend). Una sola réplica fija:
 // la cola de recibos está en memoria y los 4 trabajadores en segundo plano no deben duplicarse.
+// El tiempo real de portería (SignalR) también lo supone: con varias réplicas necesita sesiones fijas y un canal común.
 resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
   name: apiName
   location: location
@@ -225,6 +251,10 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
         { name: 'appinsights', keyVaultUrl: '${kvSecretUrl}appinsights', identity: identity.id }
       ], seedAdmin ? [
         { name: 'seed-admin-password', keyVaultUrl: '${kvSecretUrl}seed-admin-password', identity: identity.id }
+      ] : [], emailOn ? [
+        { name: 'sendgrid-key', keyVaultUrl: '${kvSecretUrl}sendgrid-key', identity: identity.id }
+      ] : [], pushOn ? [
+        { name: 'firebase-account', keyVaultUrl: '${kvSecretUrl}firebase-account', identity: identity.id }
       ] : [])
     }
     template: {
@@ -255,6 +285,11 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
             // SuperAdmin inicial (opcional): se crea al arrancar si el correo aún no existe.
             { name: 'Seed__AdminEmail', value: seedAdminEmail }
             { name: 'Seed__AdminPassword', secretRef: 'seed-admin-password' }
+          ] : [], emailOn ? [
+            { name: 'Email__ApiKey', secretRef: 'sendgrid-key' }
+            { name: 'Email__From', value: emailFrom }
+          ] : [], pushOn ? [
+            { name: 'Push__ServiceAccount', secretRef: 'firebase-account' }
           ] : [])
           probes: [
             {
@@ -275,7 +310,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
       scale: { minReplicas: 1, maxReplicas: 1 }
     }
   }
-  dependsOn: [acrPull, kvSecretsUser, kvDb, kvJwt, kvSupabase, kvSeedAdmin, kvAppInsights]
+  dependsOn: [acrPull, kvSecretsUser, kvDb, kvJwt, kvSupabase, kvSeedAdmin, kvSendGrid, kvFirebase, kvAppInsights]
 }
 
 // Frontend: la única puerta pública. Reenvía /api/v1 a la API interna (rewrite de Next.js).

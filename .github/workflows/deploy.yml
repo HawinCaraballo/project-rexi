@@ -70,6 +70,9 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SEED_ADMIN_EMAIL: ${{ vars.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
           KEY_VAULT_READERS: ${{ vars.KEY_VAULT_READERS }}
           WEB_API_URL: ${{ vars.WEB_API_URL }}
@@ -79,6 +82,7 @@ jobs:
                dbConnectionString="$DB_CONNECTION" jwtSecret="$JWT_SECRET" \
                supabaseUrl="$SUPABASE_URL" supabaseServiceKey="$SUPABASE_SERVICE_KEY" \
                seedAdminEmail="$SEED_ADMIN_EMAIL" seedAdminPassword="$SEED_ADMIN_PASSWORD" \
+               sendGridApiKey="$SENDGRID_API_KEY" emailFrom="$EMAIL_FROM" firebaseServiceAccount="$FIREBASE_SERVICE_ACCOUNT" \
                alertEmail="$ALERT_EMAIL" keyVaultReaders="$KEY_VAULT_READERS" webApiUrl="$WEB_API_URL"
           url=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs.webUrl.value -o tsv)
           echo "WEB_URL=$url" >> "$GITHUB_ENV"
