@@ -10,7 +10,7 @@ namespace Rexi.Infrastructure.Knowledge;
 public sealed record GeminiOptions(string ApiKey, string BaseUrl, string AnswerModel, string EmbeddingModel);
 
 /// <summary>
-/// Embeddings y respuestas con la API de Gemini (https://ai.google.dev/api). Solo recibe la pregunta y los fragmentos de los documentos del
+/// Embeddings y respuestas con la API de Gemini (https://ai.google.dev/api). Para el bot solo recibe la pregunta y los fragmentos de los documentos del
 /// conjunto: nunca el nombre, la unidad ni la cuenta de quien pregunta.
 /// </summary>
 public sealed class GeminiClient(HttpClient http, GeminiOptions options) : IEmbeddingService, IAnswerService
@@ -73,34 +73,17 @@ public sealed class GeminiClient(HttpClient http, GeminiOptions options) : IEmbe
             fragmentos = fragments.Select((f, i) => new { id = i + 1, documento = $"{f.Title} {f.Version}", seccion = f.Section, pagina = f.Page, texto = f.Text }),
             pregunta = question,
         });
-        var body = new
+        var json = await GenerateAsync(Rules, data, new
         {
-            systemInstruction = new { parts = new[] { new { text = Rules } } },
-            contents = new[] { new { role = "user", parts = new[] { new { text = data } } } },
-            generationConfig = new
+            type = "object",
+            properties = new
             {
-                maxOutputTokens = 4096, // Incluye lo que el modelo gasta pensando.
-                responseFormat = new
-                {
-                    text = new
-                    {
-                        mimeType = "APPLICATION_JSON",
-                        schema = new
-                        {
-                            type = "object",
-                            properties = new
-                            {
-                                result = new { type = "string", @enum = new[] { "answered", "not_found", "personal_data" } },
-                                answer = new { type = "string" },
-                                sources = new { type = "array", items = new { type = "integer" } },
-                            },
-                            required = new[] { "result", "answer", "sources" },
-                        },
-                    },
-                },
+                result = new { type = "string", @enum = new[] { "answered", "not_found", "personal_data" } },
+                answer = new { type = "string" },
+                sources = new { type = "array", items = new { type = "integer" } },
             },
-        };
-        var json = await PostAsync($"models/{options.AnswerModel}:generateContent", body, ct);
+            required = new[] { "result", "answer", "sources" },
+        }, ct);
         try
         {
             var usage = json["usageMetadata"];
@@ -109,9 +92,7 @@ public sealed class GeminiClient(HttpClient http, GeminiOptions options) : IEmbe
             // Los filtros de Google bloquearon la pregunta: no hay respuesta que dar.
             if (json["promptFeedback"]?["blockReason"] is not null) return new ModelAnswer(AnswerKind.NotFound, "", [], input, output);
 
-            var parts = json["candidates"]![0]!["content"]!["parts"]!.AsArray();
-            var text = string.Concat(parts.Where(p => p!["thought"]?.GetValue<bool>() != true).Select(p => p!["text"]?.GetValue<string>()));
-            var reply = JsonNode.Parse(text)!;
+            var reply = Reply(json);
             var kind = reply["result"]!.GetValue<string>() switch
             {
                 "answered" => AnswerKind.Answered,
@@ -122,11 +103,37 @@ public sealed class GeminiClient(HttpClient http, GeminiOptions options) : IEmbe
             var sources = reply["sources"]?.AsArray().Select(s => s!.GetValue<int>() - 1).ToList() ?? [];
             return new ModelAnswer(kind, answer.Length > MaxAnswer ? answer[..MaxAnswer] : answer, sources, input, output);
         }
-        catch (Exception ex) when (ex is NullReferenceException or InvalidOperationException or FormatException or JsonException or ArgumentOutOfRangeException)
+        catch (Exception ex) when (IsBadFormat(ex))
         {
-            throw new AssistantUnavailableException($"Gemini respondió con un formato inesperado (finishReason: {json["candidates"]?.AsArray().FirstOrDefault()?["finishReason"]})", ex);
+            throw BadFormat(json, ex);
         }
     }
+
+    /// <summary>Pide una respuesta en JSON con ese esquema. Las reglas van como instrucción del sistema y los datos aparte.</summary>
+    internal Task<JsonNode> GenerateAsync(string rules, string data, object schema, CancellationToken ct) =>
+        PostAsync($"models/{options.AnswerModel}:generateContent", new
+        {
+            systemInstruction = new { parts = new[] { new { text = rules } } },
+            contents = new[] { new { role = "user", parts = new[] { new { text = data } } } },
+            generationConfig = new
+            {
+                maxOutputTokens = 4096, // Incluye lo que el modelo gasta pensando.
+                responseFormat = new { text = new { mimeType = "APPLICATION_JSON", schema } },
+            },
+        }, ct);
+
+    /// <summary>El JSON que escribió el modelo, sin lo que pensó. Lanza alguna de las excepciones de <see cref="IsBadFormat"/> si no lo hay.</summary>
+    internal static JsonNode Reply(JsonNode json)
+    {
+        var parts = json["candidates"]![0]!["content"]!["parts"]!.AsArray();
+        return JsonNode.Parse(string.Concat(parts.Where(p => p!["thought"]?.GetValue<bool>() != true).Select(p => p!["text"]?.GetValue<string>())))!;
+    }
+
+    internal static bool IsBadFormat(Exception ex) =>
+        ex is NullReferenceException or InvalidOperationException or FormatException or JsonException or ArgumentOutOfRangeException;
+
+    internal static AssistantUnavailableException BadFormat(JsonNode json, Exception? ex = null) =>
+        new($"Gemini respondió con un formato inesperado (finishReason: {(json["candidates"] as JsonArray)?.FirstOrDefault()?["finishReason"]})", ex);
 
     private async Task<JsonNode> PostAsync(string path, object body, CancellationToken ct)
     {

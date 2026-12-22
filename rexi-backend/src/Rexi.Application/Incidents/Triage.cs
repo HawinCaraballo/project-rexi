@@ -5,18 +5,36 @@ using Rexi.Domain.Incidents;
 
 namespace Rexi.Application.Incidents;
 
-/// <summary>Quita lo que no debe salir a un tercero: correos, teléfonos y documentos. *Supuesto:* basta con detectar números largos y correos.</summary>
+/// <summary>
+/// Quita lo que no debe salir a un tercero: correos, teléfonos, documentos, el número de la vivienda y los nombres que se pueden reconocer (el de
+/// quien reporta y los que siguen a «señor», «vecina», «me llamo»…). *Supuesto:* un nombre suelto en medio de una frase no se detecta.
+/// </summary>
 public static partial class PersonalDataFilter
 {
     public const string Mask = "[dato omitido]";
 
-    public static string Clean(string text) => Digits().Replace(Email().Replace(text, Mask), Mask);
+    public static string Clean(string text, string? reporterName = null)
+    {
+        var clean = Digits().Replace(Email().Replace(text, Mask), Mask);
+        clean = Home().Replace(clean, $"$1 {Mask}");
+        clean = Introduced().Replace(clean, $"$1 {Mask}");
+        // Con la mayúscula del nombre: «se fue la luz» no es Luz.
+        foreach (var part in (reporterName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(p => p.Length > 2))
+            clean = Regex.Replace(clean, $@"\b{Regex.Escape(part)}\b", Mask, RegexOptions.CultureInvariant);
+        return clean;
+    }
 
     [GeneratedRegex(@"[\w.+-]+@[\w-]+(\.[\w-]+)+")]
     private static partial Regex Email();
 
     [GeneratedRegex(@"(?<!\d)(?:\d[\s.-]?){7,}(?!\d)")]
     private static partial Regex Digits();
+
+    [GeneratedRegex(@"\b((?i:apto|apartamento|apartaestudio|casa|unidad))\.?\s*(?:#|(?i:no\.?|número|numero))?\s*\d+[A-Za-z]?\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Home();
+
+    [GeneratedRegex(@"\b((?i:señor|señora|señorita|sr\.?|sra\.?|don|doña|vecino|vecina|soy|me llamo|se llama))\s+\p{Lu}\p{Ll}+(?:\s+\p{Lu}\p{Ll}+){0,3}", RegexOptions.CultureInvariant)]
+    private static partial Regex Introduced();
 }
 
 /// <summary>Sin servicio de clasificación: la novedad queda «Sin clasificar» y la administración la clasifica.</summary>

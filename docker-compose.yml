@@ -35,6 +35,8 @@ services:
       Push__ServiceAccount: ${FIREBASE_SERVICE_ACCOUNT:-}
       # Bot del reglamento: sin llave, los documentos se consultan pero el bot no responde.
       Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      # Clasificación de novedades: rules (palabras clave), none o gemini (envía a Google el texto de los reportes; usa la misma llave).
+      Triage__Provider: ${TRIAGE_PROVIDER:-rules}
       # Tasa máxima legal de mora, % mensual (la define el abogado o contador). Vacía: no se puede activar el interés.
       LateInterest__MaxMonthlyPercent: ${LATE_INTEREST_MAX_MONTHLY_PERCENT:-}
     ports: ["5080:8080"]

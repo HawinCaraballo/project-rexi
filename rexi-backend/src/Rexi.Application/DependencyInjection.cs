@@ -16,6 +16,7 @@ public static class DependencyInjection
             cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
+        services.AddScoped<Incidents.IncidentTriage>();
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
         return services;
     }

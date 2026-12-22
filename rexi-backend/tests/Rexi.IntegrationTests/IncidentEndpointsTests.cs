@@ -150,6 +150,111 @@ public class IncidentEndpointsTests(RexiApiFactory factory)
         finally { await Clean(id); }
     }
 
+    /// <summary>La IA de mentira: falla o responde según la prueba, y guarda lo que recibió.</summary>
+    private sealed class FakeAi : IAiTriageService
+    {
+        public Func<TriageResult> Answer = () => throw new InvalidOperationException("La IA no responde");
+        public List<string> Received { get; } = [];
+        public bool Available => true;
+
+        public Task<TriageResult> ClassifyAsync(string text, string location, CancellationToken ct)
+        {
+            Received.Add($"{location} | {text}");
+            return Task.FromResult(Answer());
+        }
+    }
+
+    private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> With(FakeAi ai) => factory.WithWebHostBuilder(b => b.ConfigureServices(s =>
+    {
+        s.Remove(s.Single(d => d.ServiceType == typeof(IAiTriageService)));
+        s.AddSingleton<IAiTriageService>(ai);
+    }));
+
+    private static async Task<HttpClient> Owner(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> app)
+    {
+        var c = app.CreateClient();
+        var login = await c.PostAsJsonAsync("/api/v1/auth/login", new { email = "propietario@ejemplo.test", password = RexiApiFactory.Password });
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString());
+        return c;
+    }
+
+    /// <summary>Adelanta el reintento pendiente y lo ejecuta como lo haría el proceso en segundo plano.</summary>
+    private static async Task<bool> RetryNow(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> app, Guid id)
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+        await db.Incidents.Where(i => i.Id == id && i.TriageRetryAt != null).ExecuteUpdateAsync(u => u.SetProperty(i => i.TriageRetryAt, DateTimeOffset.UtcNow.AddMinutes(-1)));
+        return await scope.ServiceProvider.GetRequiredService<MediatR.ISender>().Send(new RetryIncidentTriageCommand());
+    }
+
+    private async Task<Rexi.Domain.Incidents.Incident> Stored(Guid id)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<RexiDbContext>().Incidents.AsNoTracking().SingleAsync(i => i.Id == id);
+    }
+
+    [Fact]
+    public async Task Si_la_ia_falla_queda_el_respaldo_y_el_reintento_la_clasifica_y_avisa()
+    {
+        var ai = new FakeAi();
+        using var app = With(ai);
+        var owner = await Owner(app);
+        var admin = await As("admin@ejemplo.test");
+        var before = await Unread(admin);
+        var id = (await Created(await owner.PostAsync("/api/v1/me/incidents", Form("Apto 502", "La puerta del ascensor está dañada, llámenme al 300 123 4567")))).GetProperty("id").GetGuid();
+        try
+        {
+            // Se crea con lo que dicen las reglas y queda pendiente. A la IA no le llegó ni el teléfono ni el apartamento.
+            var saved = await Stored(id);
+            Assert.Equal((Rexi.Domain.Incidents.PrioritySource.Rules, 1), (saved.PrioritySource, saved.TriageAttempts));
+            Assert.NotNull(saved.TriageRetryAt);
+            Assert.DoesNotContain("4567", ai.Received.Single());
+            Assert.DoesNotContain("502", ai.Received.Single());
+            Assert.Equal(before, await Unread(admin));
+
+            // Sigue caída: cuenta el intento y lo deja para después.
+            Assert.False(await RetryNow(app, id));
+            saved = await Stored(id);
+            Assert.Equal(2, saved.TriageAttempts);
+            Assert.True(saved.TriageRetryAt > DateTimeOffset.UtcNow);
+
+            // Vuelve: la clasifica y, como quedó urgente, avisa una sola vez.
+            ai.Answer = () => new TriageResult(Rexi.Domain.Incidents.IncidentCategory.Security, Rexi.Domain.Incidents.IncidentPriority.Urgent, "Alguien puede caer al foso.", Rexi.Domain.Incidents.PrioritySource.Ai);
+            Assert.True(await RetryNow(app, id));
+            Assert.Equal(before + 1, await Unread(admin));
+            Assert.False(await RetryNow(app, id));
+            var detail = (await admin.GetFromJsonAsync<JsonElement>($"{Base}/{id}")).GetProperty("incident");
+            Assert.Equal(("urgent", "ai", "Alguien puede caer al foso."), (detail.GetProperty("priority").GetString(), detail.GetProperty("prioritySource").GetString(), detail.GetProperty("explanation").GetString()));
+            Assert.Null((await Stored(id)).TriageRetryAt);
+        }
+        finally { await Clean(id.ToString()); }
+    }
+
+    [Fact]
+    public async Task Lo_que_corrige_la_administracion_mientras_la_ia_responde_no_se_pisa()
+    {
+        var ai = new FakeAi();
+        using var app = With(ai);
+        var owner = await Owner(app);
+        var admin = await As("admin@ejemplo.test");
+        var id = (await Created(await owner.PostAsync("/api/v1/me/incidents", Form("Salón social", "Quisiera comentar algo sobre el salón")))).GetProperty("id").GetGuid();
+        try
+        {
+            Assert.Equal(Rexi.Domain.Incidents.IncidentPriority.Unclassified, (await Stored(id)).Priority);
+            ai.Answer = () =>
+            {
+                var fix = admin.PutAsJsonAsync($"{Base}/{id}/priority", new { priority = "medium" }).GetAwaiter().GetResult();
+                Assert.Equal(HttpStatusCode.OK, fix.StatusCode);
+                return new TriageResult(Rexi.Domain.Incidents.IncidentCategory.Other, Rexi.Domain.Incidents.IncidentPriority.Low, "Es un comentario.", Rexi.Domain.Incidents.PrioritySource.Ai);
+            };
+            Assert.True(await RetryNow(app, id));
+            var saved = await Stored(id);
+            Assert.Equal((Rexi.Domain.Incidents.IncidentPriority.Medium, Rexi.Domain.Incidents.PrioritySource.Person), (saved.Priority, saved.PrioritySource));
+            Assert.Null(saved.TriageRetryAt);
+        }
+        finally { await Clean(id.ToString()); }
+    }
+
     private sealed class FailingTriage : ITriageService
     {
         public Task<TriageResult?> ClassifyAsync(string text, string location, CancellationToken ct) => throw new InvalidOperationException("El servicio no responde");

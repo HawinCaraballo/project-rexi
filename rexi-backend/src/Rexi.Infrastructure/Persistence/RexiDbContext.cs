@@ -672,6 +672,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(x => new { x.ComplexId, x.Number }).IsUnique();
             b.HasIndex(x => new { x.ComplexId, x.Status, x.PriorityRank });
             b.HasIndex(x => x.ReportedByUserId);
+            // Solo las que esperan a la IA: casi siempre está vacío.
+            b.HasIndex(x => x.TriageRetryAt).HasFilter("triage_retry_at IS NOT NULL");
         });
         builder.Entity<Rexi.Domain.Incidents.IncidentEvent>(b =>
         {
