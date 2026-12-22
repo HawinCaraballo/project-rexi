@@ -767,6 +767,41 @@
     "notFound": "No lo encontré en los documentos del conjunto. Escríbele a la administración para resolver tu duda.",
     "personalData": "No puedo compartir información de otras personas."
   },
+  "pagoEnLinea": {
+    "title": "Pago en línea",
+    "pay": "Pagar en línea",
+    "paying": "Abriendo la página de pago",
+    "hint": "{fee} vence el {date}. Paga en línea, o por consignación o transferencia a la cuenta del conjunto y sube el comprobante.",
+    "upToDate": "Estás al día",
+    "startError": "No pudimos abrir la página de pago. Revisa tu conexión e intenta de nuevo.",
+    "loading": "Cargando tu pago",
+    "loadError": "No pudimos cargar tu pago. Revisa tu conexión e intenta de nuevo.",
+    "retry": "Reintentar",
+    "notFoundTitle": "No encontramos ese pago",
+    "notFoundDescription": "El enlace es viejo o está incompleto.",
+    "state": "Estado",
+    "amount": "Valor",
+    "reference": "Referencia",
+    "receipt": "Recibo",
+    "backToAccount": "Ver mi cuenta",
+    "retryPayment": "Volver a intentar",
+    "approved": {
+      "title": "Pago aprobado",
+      "description": "Ya lo aplicamos a tu cuenta.",
+      "state": "Aprobado"
+    },
+    "failed": {
+      "title": "Pago rechazado",
+      "description": "El pago no se completó y tu saldo no cambió. Puedes intentarlo de nuevo.",
+      "state": "Rechazado"
+    },
+    "pending": {
+      "title": "Pago pendiente",
+      "description": "Tu banco aún no confirma el pago. Esta página se actualiza sola.",
+      "state": "Pendiente",
+      "notice": "Tu saldo no cambia hasta que el banco confirme. Si ya pagaste, no pagues otra vez."
+    }
+  },
   "interesMora": {
     "title": "Interés de mora",
     "description": "Define si se cobra interés por las cuotas vencidas y cuándo se avisa a los residentes. Cada cambio queda en el historial.",

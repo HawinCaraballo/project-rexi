@@ -1,16 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle, FilePdf, UploadSimple } from "@phosphor-icons/react";
+import { useLocale, useTranslations } from "next-intl";
+import { CheckCircle, CreditCard, FilePdf, UploadSimple } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
+import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { DataTable, EmptyState, Skeleton, type Column } from "@/components/ui/DataTable";
 import { StatusTip } from "@/components/ui/StatusTip";
 import { Brillo, conBrillo } from "@/components/ui/Brillo";
+import { isApiError } from "@/lib/apiErrors";
 import { cx, formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
-import { useMyAccount, useSubmitReceipt } from "@/modules/finance/hooks/useFees";
+import { useMyAccount, useStartOnlinePayment, useSubmitReceipt } from "@/modules/finance/hooks/useFees";
 import { accountService } from "@/modules/finance/services/feeService";
 import { cuotasVencidas, textoMora } from "@/modules/finance/mora";
 import type { AccountFee, AccountStatus } from "@/modules/finance/types";
@@ -68,6 +71,11 @@ export function MiCuentaApi() {
   const [bajandoPaz, setBajandoPaz] = useState(false);
   const [errorPaz, setErrorPaz] = useState(false);
   const subir = useSubmitReceipt();
+  const t = useTranslations("pagoEnLinea");
+  const idioma = useLocale();
+  const pagar = useStartOnlinePayment();
+  // El botón sigue cargando mientras el navegador abre la página del proveedor.
+  const [saliendo, setSaliendo] = useState(false);
   const c = q.data;
   // La API devuelve de la más reciente a la más antigua; la próxima a pagar es la pendiente más antigua.
   const proxima = useMemo(() => c?.fees.filter((f) => f.pending > 0).at(-1), [c]);
@@ -111,13 +119,41 @@ export function MiCuentaApi() {
         </div>
         {proxima && (
           <p className="type-body-sm text-on-primary">
-            {nombrePeriodo(proxima.period)} vence el {fechaCorta(proxima.dueDate)}. Paga por consignación o transferencia a la cuenta del conjunto y sube el comprobante.
+            {c.onlinePayment ? (
+              t("hint", { fee: nombrePeriodo(proxima.period), date: fechaCorta(proxima.dueDate) })
+            ) : (
+              <>
+                {nombrePeriodo(proxima.period)} vence el {fechaCorta(proxima.dueDate)}. Paga por consignación o transferencia a la cuenta del conjunto y sube el comprobante.
+              </>
+            )}
           </p>
         )}
         {c.balanceDue > 0 && c.status !== "inValidation" && (
-          <Button variant="inverse" icon={UploadSimple} onClick={() => setSubiendo(true)} block>
-            Subir comprobante
-          </Button>
+          <ButtonGroup stretch className="tablet:flex-wrap">
+            {c.onlinePayment && (
+              <Button
+                variant="inverse"
+                icon={CreditCard}
+                loading={pagar.isPending || saliendo}
+                loadingLabel={t("paying")}
+                block
+                onClick={() =>
+                  pagar.mutate(idioma, {
+                    onSuccess: (p) => {
+                      if (!p.checkoutUrl) return;
+                      setSaliendo(true);
+                      window.location.assign(p.checkoutUrl);
+                    },
+                  })
+                }
+              >
+                {t("pay")}
+              </Button>
+            )}
+            <Button variant={c.onlinePayment ? "inverse-quiet" : "inverse"} icon={UploadSimple} onClick={() => setSubiendo(true)} block>
+              Subir comprobante
+            </Button>
+          </ButtonGroup>
         )}
         {c.balanceDue === 0 && !vacia && (
           <div className="flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between">
@@ -149,6 +185,8 @@ export function MiCuentaApi() {
           </div>
         )}
       </section>
+      {pagar.isError &&
+        (isApiError(pagar.error) && pagar.error.status === 409 ? <Banner tone="info" live>{t("upToDate")}</Banner> : <Banner tone="error">{t("startError")}</Banner>)}
       {errorPaz && <Banner tone="error" live>No pudimos descargar tu paz y salvo. Revisa tu conexión e intenta de nuevo.</Banner>}
 
       {enviado && c.status === "inValidation" && (

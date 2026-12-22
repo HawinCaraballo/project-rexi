@@ -1,6 +1,6 @@
 import { apiClient } from "@/services/api";
 import { guardarArchivo } from "@/lib/archivos";
-import type { Account, VoidPaymentResult, RegisterPaymentInput, RegisterPaymentResult, SubmitReceiptInput, UnitAccount, UnitOption, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch, ExtraordinaryFee, ExtraordinaryFeeInput } from "../types";
+import type { Account, OnlinePayment, VoidPaymentResult, RegisterPaymentInput, RegisterPaymentResult, SubmitReceiptInput, UnitAccount, UnitOption, ValidatingReceipt, Fee, FeePreview, FeeRequirements, GenerateFeesInput, GenerateFeesResult, ReceiptDispatch, ExtraordinaryFee, ExtraordinaryFeeInput } from "../types";
 
 /** A5 Generar cuotas (CU-1.02.01 a .04). Endpoints de rexi-backend › FeesController. */
 export const feeService = {
@@ -32,6 +32,9 @@ export const accountService = {
     // Sin esto axios convertiría el FormData a JSON (el cliente manda JSON por defecto).
     return apiClient.post<Account>("/me/account/receipts", form, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data);
   },
+  /** Pago en línea por el saldo completo; se sigue en `checkoutUrl`. */
+  startOnlinePayment: (language: string) => apiClient.post<OnlinePayment>("/me/account/online-payments", { language }).then((r) => r.data),
+  onlinePayment: (reference: string) => apiClient.get<OnlinePayment>(`/me/account/online-payments/${encodeURIComponent(reference)}`).then((r) => r.data),
   /** CU-1.02.11: paz y salvo del propietario con saldo 0. */
   clearance: () => apiClient.get<Blob>("/me/account/clearance", { responseType: "blob" }).then((r) => guardarArchivo(r.data, "paz-y-salvo.pdf")),
 };

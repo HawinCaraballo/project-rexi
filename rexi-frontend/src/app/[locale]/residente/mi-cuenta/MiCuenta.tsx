@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle, FilePdf, UploadSimple } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+import { CheckCircle, CreditCard, FilePdf, UploadSimple } from "@phosphor-icons/react";
 import { ErrorAccion, SinConexion, TiempoAgotado } from "@/components/ui/Estados";
 import { AHORA, conjunto, cuotasDeUnidad, pagos as pagosEjemplo, pagosDeUnidad, residentePrincipal, resumenCuenta, saldoPorCuota, type Pago } from "@/data";
 import { actualizarDemo, idDemo, useDemo } from "@/lib/demo/store";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
+import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable, EmptyState, Skeleton, type Column } from "@/components/ui/DataTable";
 import { Dialog, DialogClose } from "@/components/ui/Dialog";
@@ -18,6 +20,7 @@ import { cx, formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
 import { aStatus } from "@/app/_wireframes/estados";
 import { USE_DEMO_DATA } from "@/lib/constants";
+import { useRouter } from "@/i18n/navigation";
 import { MiCuentaApi } from "./MiCuentaApi";
 import { Datum } from "@/app/_wireframes/Shell";
 import { Brillo, conBrillo } from "@/components/ui/Brillo";
@@ -50,6 +53,8 @@ export function MiCuenta(props: { unidad: string; estado: string; arrendatario?:
 function MiCuentaDemo({ unidad, estado, arrendatario = false }: { unidad: string; estado: string; arrendatario?: boolean }) {
   const [subiendo, setSubiendo] = useState(false);
   const [viendo, setViendo] = useState<Fila | null>(null);
+  const t = useTranslations("pagoEnLinea");
+  const router = useRouter();
   const offline = estado === "sin-conexion";
   const [enviado, setEnviado] = useState<number | null>(null);
   // Almacén de la demo: en «Con datos» (y los estados de interacción) los pagos salen de ahí; los escenarios
@@ -71,6 +76,25 @@ function MiCuentaDemo({ unidad, estado, arrendatario = false }: { unidad: string
   const proxima = filas.find((d) => d.pendiente > 0);
   const estadoVisible = enValidacion ? "en-validacion" : aStatus[r.estado];
   const { reglas } = conjunto;
+
+  /** Sin pasarela en la demo: el pago queda aprobado y se va directo al resultado. */
+  const pagarEnLinea = () => {
+    const referencia = `RX-${idDemo("pago").replace(/\W/g, "").toUpperCase()}`;
+    const pago: Pago = {
+      id: idDemo("pago"),
+      unidadId: unidad,
+      cuotaIds: saldoPorCuota(unidad, lista).filter((c) => c.pendiente > 0).map((c) => c.cuota.id),
+      monto: r.saldoPendiente,
+      fecha: HOY,
+      medio: "transferencia",
+      referencia,
+      origen: "pasarela",
+      estado: "aplicado",
+      reportadoPor: residentePrincipal(unidad).id,
+    };
+    if (guardaEnDemo) actualizarDemo((x) => ({ ...x, pagos: [...x.pagos, pago] }));
+    router.push(`/residente/mi-cuenta/pago?ref=${referencia}`);
+  };
 
   if (estado === "error")
     return <Banner tone="error" action={<ButtonLink href={`/residente/mi-cuenta?unidad=${unidad}`} size="sm" variant="secondary">Reintentar</ButtonLink>}>No pudimos cargar tu cuenta. Revisa tu conexión e intenta de nuevo.</Banner>;
@@ -107,13 +131,18 @@ function MiCuentaDemo({ unidad, estado, arrendatario = false }: { unidad: string
         </div>
         {proxima && estado !== "vacio" && (
           <p className="type-body-sm text-on-primary">
-            {nombrePeriodo(proxima.cuota.periodo)} vence el {fechaCorta(proxima.cuota.fechaLimite)}. Paga por consignación o transferencia a la cuenta del conjunto y sube el comprobante.
+            {t("hint", { fee: nombrePeriodo(proxima.cuota.periodo), date: fechaCorta(proxima.cuota.fechaLimite) })}
           </p>
         )}
         {r.saldoPendiente > 0 && !enValidacion && estado !== "vacio" && (
-          <Button variant="inverse" icon={UploadSimple} onClick={() => setSubiendo(true)} disabled={offline} block>
-            Subir comprobante
-          </Button>
+          <ButtonGroup stretch className="tablet:flex-wrap">
+            <Button variant="inverse" icon={CreditCard} onClick={pagarEnLinea} disabled={offline} block>
+              {t("pay")}
+            </Button>
+            <Button variant="inverse-quiet" icon={UploadSimple} onClick={() => setSubiendo(true)} disabled={offline} block>
+              Subir comprobante
+            </Button>
+          </ButtonGroup>
         )}
         {r.saldoPendiente === 0 && !enValidacion && estado !== "vacio" && (
           <div className="flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between">

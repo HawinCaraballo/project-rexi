@@ -26,6 +26,8 @@ import { AnularPago, ReciboDialog, RegistrarPago } from "./EstadoDeCuenta";
 
 const estadoPago: Record<PaymentStatus, string> = { applied: "Aplicado", inValidation: "En validación", rejected: "Rechazado", voided: "Anulado" };
 const medio: Record<PaymentMethod, string> = { transfer: "Transferencia", consignment: "Consignación", cash: "Efectivo" };
+/** El pago en línea no lo registra nadie a mano: el medio sale de su origen. */
+const medioDe = (p: PaymentRow) => (p.origin === "gateway" ? "Pago en línea" : p.method ? medio[p.method] : "");
 const aMetodo: Record<MedioPago, PaymentMethod> = { transferencia: "transfer", consignacion: "consignment", efectivo: "cash" };
 const aEstado: Record<AccountStatus, "pagado" | "pendiente" | "en-mora" | "en-validacion"> = {
   paid: "pagado",
@@ -50,7 +52,7 @@ const colPagos: Column<PaymentRow>[] = [
   { key: "fecha", header: "Fecha", mobile: "title", render: (p) => fechaCorta(p.paidOn) },
   { key: "estado", header: "Estado", mobile: "status", render: (p) => estadoPago[p.status] },
   // Dato pendiente: el comprobante del residente aún no pide el medio.
-  { key: "medio", header: "Medio", render: (p) => (p.method ? medio[p.method] : "") },
+  { key: "medio", header: "Medio", render: medioDe },
   { key: "ref", header: "Referencia", render: (p) => p.reference || "Sin referencia" },
   { key: "monto", header: "Monto", numeric: true, emphasis: true, render: (p) => <span className={p.status === "voided" ? "line-through" : undefined}>{formatCOP(p.amount)}</span> },
   // El motivo va en su propia columna: cada celda queda de una línea y todas las filas del mismo alto.
@@ -229,7 +231,7 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
               unidad: etiqueta,
               propietario: q.data?.ownerName ?? "Sin nombre",
               fecha: recibo.paidOn,
-              medio: recibo.method ? medio[recibo.method] : "",
+              medio: medioDe(recibo),
               referencia: recibo.reference || "Sin referencia",
               aplicadoA: recibo.periods,
               monto: recibo.amount,

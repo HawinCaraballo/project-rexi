@@ -174,6 +174,21 @@ export interface Account {
   arrears?: AccountArrears | null;
   /** Interés corrido sin cobrar: se suma a la próxima cuota. */
   pendingLateInterest?: { amount: number; cutOff: string; lines: LateInterestLine[] } | null;
+  /** Hay una pasarela activa: se ofrece «Pagar en línea». */
+  onlinePayment?: boolean;
+}
+
+/** Pago en línea. Espejo de rexi-backend › Finance/OnlinePaymentContracts.cs. */
+export type OnlinePaymentStatus = "pending" | "approved" | "failed";
+
+export interface OnlinePayment {
+  reference: string;
+  amount: number;
+  status: OnlinePaymentStatus;
+  /** Página del proveedor donde se paga. */
+  checkoutUrl: string | null;
+  /** Consecutivo del recibo, cuando ya se aplicó. */
+  receiptCode: string | null;
 }
 
 /** Regla de mora que el residente siente (E09). */
@@ -240,7 +255,7 @@ export interface PaymentRow {
   id: string;
   paidOn: string;
   status: PaymentStatus;
-  origin: "residentReceipt" | "direct";
+  origin: "residentReceipt" | "direct" | "gateway";
   method: PaymentMethod | null;
   reference: string | null;
   amount: number;

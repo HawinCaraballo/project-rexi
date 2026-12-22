@@ -145,7 +145,7 @@ export type MedioPago = "transferencia" | "consignacion" | "efectivo";
  */
 export type EstadoPago = "aplicado" | "en_validacion" | "rechazado" | "anulado";
 
-export type OrigenPago = "registro_administradora" | "comprobante_residente";
+export type OrigenPago = "registro_administradora" | "comprobante_residente" | "pasarela";
 
 export interface Pago {
   id: string;

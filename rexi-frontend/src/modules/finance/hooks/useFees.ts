@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isApiError } from "@/lib/apiErrors";
 import { accountService, extraordinaryService, feeService, receiptService, unitAccountService } from "../services/feeService";
 import type { ExtraordinaryFeeInput, GenerateFeesInput, RegisterPaymentInput } from "../types";
 
@@ -84,6 +85,25 @@ export function useSubmitReceipt() {
   return useMutation({
     mutationFn: accountService.submitReceipt,
     onSuccess: (account) => qc.setQueryData(["me", "account"], account),
+  });
+}
+
+/** Abre la página del proveedor. Si resulta que ya no debe nada (409), refresca la cuenta. */
+export function useStartOnlinePayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: accountService.startOnlinePayment,
+    onError: (e) => (isApiError(e) && e.status === 409 ? qc.invalidateQueries({ queryKey: ["me", "account"] }) : undefined),
+  });
+}
+
+/** Resultado de un pago en línea. Mientras esté pendiente se consulta cada 3 s el primer minuto y luego cada 15 s. */
+export function useOnlinePayment(reference: string | null) {
+  return useQuery({
+    queryKey: ["me", "online-payments", reference],
+    queryFn: () => accountService.onlinePayment(reference!),
+    enabled: Boolean(reference),
+    refetchInterval: (q) => (q.state.data?.status === "pending" ? (q.state.dataUpdateCount < 20 ? 3_000 : 15_000) : false),
   });
 }
 
