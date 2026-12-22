@@ -29,6 +29,10 @@ services:
       Storage__Provider: ${STORAGE_PROVIDER:-local}
       Supabase__Url: ${SUPABASE_URL:-}
       Supabase__ServiceKey: ${SUPABASE_SERVICE_KEY:-}
+      # Avisos por correo (SendGrid) y push (Firebase): sin estos valores solo llegan a la app.
+      Email__ApiKey: ${SENDGRID_API_KEY:-}
+      Email__From: ${EMAIL_FROM:-}
+      Push__ServiceAccount: ${FIREBASE_SERVICE_ACCOUNT:-}
       # Bot del reglamento: sin llave, los documentos se consultan pero el bot no responde.
       Gemini__ApiKey: ${GEMINI_API_KEY:-}
       # Tasa máxima legal de mora, % mensual (la define el abogado o contador). Vacía: no se puede activar el interés.

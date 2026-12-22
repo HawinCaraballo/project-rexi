@@ -46,6 +46,23 @@ public sealed class NotificationsController(ISender sender) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<PreferenceRowDto>>> Save(PreferencesRequest body, CancellationToken ct) =>
         Reply(await sender.Send(new SavePreferencesCommand(body.Rows), ct));
 
+    /// <summary>Por dónde se puede avisar además de la app.</summary>
+    [HttpGet("notification-channels")]
+    [ProducesResponseType<NotificationChannelsDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<NotificationChannelsDto>> Channels(CancellationToken ct) => Reply(await sender.Send(new GetChannelsQuery(), ct));
+
+    /// <summary>El token va en el cuerpo, no en la dirección, para que no quede en los registros.</summary>
+    public sealed record PushDeviceRequest(string? Token);
+
+    [HttpPost("push-devices")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> RegisterDevice(PushDeviceRequest body, CancellationToken ct) => Done(await sender.Send(new RegisterPushDeviceCommand(body.Token), ct));
+
+    [HttpDelete("push-devices")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveDevice([FromBody] PushDeviceRequest body, CancellationToken ct) => Done(await sender.Send(new RemovePushDeviceCommand(body.Token), ct));
+
     private ActionResult<T> Reply<T>(Result<T> result) => result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
 
     private IActionResult Done(Result result) => result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);

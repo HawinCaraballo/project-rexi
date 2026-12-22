@@ -51,6 +51,17 @@ export interface GateSummary {
   parcelsPending: number;
 }
 
+/** Lo que pide acción inmediata en portería: novedad urgente, entrada por urgencia o visita por llegar. */
+export interface GateAlert {
+  id: string;
+  kind: "incident" | "emergency" | "visit";
+  text: string;
+  unit: string | null;
+  plate: string | null;
+  /** Cuándo se registró; en una visita, su hora de llegada. */
+  at: string;
+}
+
 export type GateEventKind = "entry" | "exit" | "denied" | "resident" | "correction" | "emergency" | "parcel";
 
 export interface GateEvent {

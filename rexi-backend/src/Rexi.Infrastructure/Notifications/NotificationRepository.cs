@@ -23,6 +23,24 @@ public sealed class NotificationRepository(RexiDbContext db) : INotificationRepo
     public void Add(NotificationDelivery delivery) => db.NotificationDeliveries.Add(delivery);
     public void Add(NotificationPreference preference) => db.NotificationPreferences.Add(preference);
 
+    public async Task<IReadOnlyList<NotificationDelivery>> ClaimPendingAsync(int max, DateTimeOffset now, TimeSpan lease, CancellationToken ct)
+    {
+        var (at, until) = (now.ToUniversalTime(), (now + lease).ToUniversalTime());
+        return await db.NotificationDeliveries.FromSql($"""
+            UPDATE notifications.notification_deliveries SET next_attempt_at = {until}
+            WHERE id IN (
+                SELECT id FROM notifications.notification_deliveries
+                WHERE status = 'Pending' AND next_attempt_at <= {at}
+                ORDER BY next_attempt_at LIMIT {max} FOR UPDATE SKIP LOCKED)
+            RETURNING *
+            """).ToListAsync(ct);
+    }
+
+    public Task<PushDevice?> DeviceAsync(string token, CancellationToken ct) => db.PushDevices.FirstOrDefaultAsync(d => d.Token == token, ct);
+    public async Task<IReadOnlyList<PushDevice>> DevicesAsync(Guid userId, CancellationToken ct) => await db.PushDevices.Where(d => d.UserId == userId).ToListAsync(ct);
+    public void Add(PushDevice device) => db.PushDevices.Add(device);
+    public void Remove(PushDevice device) => db.PushDevices.Remove(device);
+
     public async Task<(IReadOnlyList<Notification> Rows, int Total)> ListAsync(Guid userId, int page, int pageSize, CancellationToken ct)
     {
         var q = db.Notifications.AsNoTracking().Where(n => n.UserId == userId);

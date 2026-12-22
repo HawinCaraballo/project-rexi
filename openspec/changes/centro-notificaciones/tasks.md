@@ -1,6 +1,6 @@
 # Tasks
 
-> El canal «app» no depende de un proveedor; **correo y push esperan la decisión** (ver `proposal.md`). Cada grupo incluye sus pruebas; `dotnet build` sin NU1903 y `dotnet test` en verde antes de cada PR. Antes de programar, invocar las skills de `.claude/skills/` que indica `CLAUDE.md`.
+> El canal «app» no depende de un proveedor; correo y push tienen adaptador (SendGrid y Firebase, como dice `agent.md`) y **se activan por configuración cuando haya cuenta y dominio** (ver `proposal.md`). Cada grupo incluye sus pruebas; `dotnet build` sin NU1903 y `dotnet test` en verde antes de cada PR. Antes de programar, invocar las skills de `.claude/skills/` que indica `CLAUDE.md`.
 
 ## 1. Núcleo
 
@@ -18,13 +18,13 @@
 - [x] 3.2 PQRS, reservas, vehículos y visitas. (Vehículos no tiene notificador ni aprobación de la administración en el backend: no hay nada que migrar.)
 - [x] 3.3 Cuotas, mora, residentes e invitaciones (sin enviar el enlace por correo hasta el canal real).
 
-## 4. Canales externos (bloqueado por el proveedor)
+## 4. Canales externos
 
-- [ ] 4.1 Adaptadores de correo y push con reintentos en Hangfire. Verificar con «Falla el correo» y «Proveedor sin configurar».
+- [x] 4.1 Adaptadores de correo y push con reintentos en Hangfire. Verificar con «Falla el correo» y «Proveedor sin configurar». (Probados contra un proveedor simulado; falta la prueba con cuentas reales. El permiso y el registro del dispositivo en el navegador esperan el proyecto de Firebase; la API ya los recibe.)
 
 ## 5. Tiempo real de portería
 
-- [ ] 5.1 Hub de SignalR para portería con respaldo de consulta. Verificar con «Urgencia registrada» y «Sin conexión en tiempo real».
+- [x] 5.1 Hub de SignalR para portería con respaldo de consulta. Verificar con «Urgencia registrada» y «Sin conexión en tiempo real».
 
 ## 6. Frontend
 
@@ -32,7 +32,7 @@
 
 ## 7. Cierre
 
-- [ ] 7.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md` quitando los *Dato pendiente* que se resuelvan.
+- [x] 7.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md` quitando los *Dato pendiente* que se resuelvan.
 
 ## Workflow follow-up
 

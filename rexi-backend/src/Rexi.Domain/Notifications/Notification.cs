@@ -2,7 +2,7 @@ using Rexi.Domain.Common;
 
 namespace Rexi.Domain.Notifications;
 
-// Centro de notificaciones (openspec/changes/centro-notificaciones). El canal «app» no depende de un proveedor; correo y push esperan la decisión.
+// Centro de notificaciones (openspec/changes/centro-notificaciones). El canal «app» no depende de un proveedor; correo y push se activan por configuración.
 
 public enum NotificationType
 {
@@ -39,9 +39,12 @@ public enum NotificationChannel
 public enum DeliveryStatus
 {
     Sent,
-    /// <summary>El canal no tiene proveedor configurado: queda en el log.</summary>
+    /// <summary>El canal no tiene proveedor configurado, o la persona no tiene a dónde enviarle por ahí.</summary>
     Skipped,
+    /// <summary>Se rechazó o se agotaron los intentos.</summary>
     Failed,
+    /// <summary>Espera su envío o su siguiente intento.</summary>
+    Pending,
 }
 
 public static class NotificationRules
@@ -89,4 +92,55 @@ public sealed class NotificationDelivery : BaseEntity
     public int Attempts { get; set; }
     public string? Error { get; set; }
     public DateTimeOffset At { get; set; }
+
+    /// <summary>Lo que se va a enviar. Solo mientras está pendiente: al terminar se borra.</summary>
+    public string? Title { get; set; }
+    public string? Body { get; set; }
+    public string? Link { get; set; }
+    public DateTimeOffset? NextAttemptAt { get; set; }
+
+    /// <summary>Espera antes de cada nuevo intento: cinco intentos en unas dos horas y media (*Supuesto*).</summary>
+    private static readonly TimeSpan[] Waits = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(30), TimeSpan.FromHours(2)];
+
+    public void Succeed(DateTimeOffset now)
+    {
+        Attempts++;
+        Close(DeliveryStatus.Sent, null, now);
+    }
+
+    public void Skip(DateTimeOffset now) => Close(DeliveryStatus.Skipped, null, now);
+
+    /// <summary>Programa el siguiente intento, o lo da por fallido si ya no tiene caso insistir.</summary>
+    public void Fail(string error, bool permanent, DateTimeOffset now)
+    {
+        Attempts++;
+        var message = error.Length > 300 ? error[..300] : error;
+        if (permanent || Attempts > Waits.Length)
+        {
+            Close(DeliveryStatus.Failed, message, now);
+            return;
+        }
+        Error = message;
+        At = now;
+        NextAttemptAt = now + Waits[Attempts - 1];
+    }
+
+    private void Close(DeliveryStatus status, string? error, DateTimeOffset now)
+    {
+        Status = status;
+        Error = error;
+        At = now;
+        NextAttemptAt = null;
+        Title = Body = Link = null;
+    }
+}
+
+/// <summary>Dispositivo donde la persona aceptó avisos push. El token lo da el proveedor y es único por dispositivo.</summary>
+public sealed class PushDevice : BaseEntity
+{
+    public const int MaxToken = 512;
+
+    public Guid UserId { get; set; }
+    public required string Token { get; init; }
+    public DateTimeOffset SeenAt { get; set; }
 }

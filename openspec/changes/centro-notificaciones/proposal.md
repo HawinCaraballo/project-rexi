@@ -4,7 +4,7 @@
 
 `agent.md` pide notificaciones por correo, por la app o por la web (paquetes, comunicados, vencimientos, visitas) y alertas en tiempo real para portería. Hoy todos los avisos del sistema solo quedan en el log: existen `LogResidentNotifier`, `LogBookingNotifier`, `LogAnnouncementNotifier`, `LogPqrsNotifier`, `LogArrearsNotifier`, `LogEmailService` y similares, y `docs/TRASPASO.md` lo marca como *Dato pendiente* en casi todos los módulos.
 
-> **Bloqueado por una decisión externa:** el proveedor de correo y de push (SendGrid y FCM en `agent.md`) no está elegido. La parte **dentro de la app** no depende de un proveedor y puede ir primero; **el envío por correo y push espera la decisión**.
+> **Bloqueado por una decisión externa:** el proveedor de correo y de push (SendGrid y FCM en `agent.md`) no está elegido. La parte **dentro de la app** no depende de un proveedor y puede ir primero; **el envío por correo y push espera la decisión**. Los adaptadores de SendGrid y FCM ya están escritos y apagados: se activan al configurar las cuentas.
 
 ## What Changes
 

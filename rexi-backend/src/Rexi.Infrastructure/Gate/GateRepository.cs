@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rexi.Application.Gate;
 using Rexi.Domain.Gate;
+using Rexi.Domain.Incidents;
 using Rexi.Domain.Residential;
 using Rexi.Domain.Vehicles;
 using Rexi.Domain.Visitors;
@@ -99,6 +100,20 @@ public sealed class GateRepository(RexiDbContext db) : IGateRepository
 
     public async Task<IReadOnlyList<Visit>> VisitsInsideAsync(Guid complexId, CancellationToken ct) =>
         await db.Visits.AsNoTracking().Where(v => v.ComplexId == complexId && v.EnteredAt != null && v.ExitedAt == null).OrderBy(v => v.EnteredAt).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<GateIncidentRow>> UrgentIncidentsAsync(Guid complexId, int max, CancellationToken ct) =>
+        (await db.Incidents.AsNoTracking()
+            .Where(i => i.ComplexId == complexId && i.Priority == IncidentPriority.Urgent && (i.Status == IncidentStatus.New || i.Status == IncidentStatus.InReview))
+            .OrderBy(i => i.CreatedAt).Take(max).ToListAsync(ct))
+        .Select(i => new GateIncidentRow(i.Id, i.Code, i.Location, i.CreatedAt)).ToList();
+
+    public async Task<IReadOnlyList<Visit>> ArrivingVisitsAsync(Guid complexId, DateTimeOffset now, DateTimeOffset until, int max, CancellationToken ct)
+    {
+        var (from, to) = (now.ToUniversalTime(), until.ToUniversalTime());
+        return await db.Visits.AsNoTracking()
+            .Where(v => v.ComplexId == complexId && v.Kind == VisitKind.OneTime && v.CancelledAt == null && v.EnteredAt == null && v.StartsAt <= to && v.EndsAt > from)
+            .OrderBy(v => v.StartsAt).Take(max).ToListAsync(ct);
+    }
 
     public Task<Rexi.Application.Rules.RuleSet> RulesAsync(Guid complexId, CancellationToken ct) =>
         Rexi.Application.Rules.RuleSet.LoadAsync(new Rexi.Infrastructure.Rules.RuleRepository(db), complexId, ct);

@@ -40,6 +40,10 @@ public interface IGateRepository
     Task<GateEvent?> GetEventAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<GateEvent>> EventsAsync(Guid complexId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct);
     Task<IReadOnlyList<Visit>> VisitsInsideAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Novedades urgentes sin atender ni descartar, lo más antiguo primero.</summary>
+    Task<IReadOnlyList<GateIncidentRow>> UrgentIncidentsAsync(Guid complexId, int max, CancellationToken ct);
+    /// <summary>Visitas puntuales vigentes o que empiezan antes de `until`, que aún no entran.</summary>
+    Task<IReadOnlyList<Visit>> ArrivingVisitsAsync(Guid complexId, DateTimeOffset now, DateTimeOffset until, int max, CancellationToken ct);
     /// <summary>Reglas del conjunto (E09): cupos de visitantes y reglas de mora.</summary>
     Task<Rexi.Application.Rules.RuleSet> RulesAsync(Guid complexId, CancellationToken ct);
     Task<Rexi.Application.Rules.UnitArrears> ArrearsAsync(Guid complexId, Guid unitId, DateOnly today, Rexi.Application.Rules.RuleSet rules, CancellationToken ct);
