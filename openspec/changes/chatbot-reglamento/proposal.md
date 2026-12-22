@@ -2,9 +2,9 @@
 
 ## Why
 
-`agent.md` pide que cada conjunto tenga sus normas de convivencia y otros documentos, y un **bot que responda cualquier pregunta sobre esos documentos** para propietarios y arrendatarios (RAG con Azure OpenAI y pgvector). Hoy el sistema no guarda documentos del conjunto (solo adjuntos sueltos de comunicados) ni tiene búsqueda semántica ni IA.
+`agent.md` pide que cada conjunto tenga sus normas de convivencia y otros documentos, y un **bot que responda cualquier pregunta sobre esos documentos** para propietarios y arrendatarios (`agent.md` proponía Azure OpenAI y pgvector; ingeniería eligió **Gemini** y pgvector el 2026-12-22). Hoy el sistema no guarda documentos del conjunto (solo adjuntos sueltos de comunicados) ni tiene búsqueda semántica ni IA.
 
-> **Bloqueado por una decisión externa:** necesita un modelo de lenguaje y embeddings (Azure OpenAI), la extensión `pgvector` en PostgreSQL y almacenamiento definitivo de archivos (Azure Blob, *Dato pendiente*). La **biblioteca de documentos** no depende de IA y puede ir primero. No se implementa hasta que se apruebe el alcance.
+> **Desbloqueado por ingeniería (2026-12-22):** el bot usa la API de **Gemini** y `pgvector`, que está disponible en la base de producción (Supabase, versión 0.8.2). Se activa solo cuando existe la variable `Gemini__ApiKey`; sin ella la biblioteca sigue igual y el bot aparece como no disponible. El alcance y los textos siguen siendo *Supuesto* hasta que el CEO los apruebe. El almacenamiento definitivo de archivos sigue como *Dato pendiente*.
 
 ## What Changes
 
@@ -27,6 +27,6 @@
 ## Impact
 
 - **Backend:** módulo nuevo `Knowledge` con esquema `knowledge` (migración, extensión `vector`); indexación en segundo plano; interfaces `IEmbeddingService` y `IAnswerService`.
-- **Infraestructura:** PostgreSQL con `pgvector` (verificar en Azure Database for PostgreSQL), almacenamiento de archivos, llaves de IA en Key Vault.
-- **Privacidad:** a la IA solo se envían fragmentos de documentos del conjunto y la pregunta, nunca datos de otros residentes.
+- **Infraestructura:** PostgreSQL con `pgvector` 0.8 o superior (disponible en Supabase; en local y CI, imagen `pgvector/pgvector:pg17`), almacenamiento de archivos, llaves de IA en Key Vault.
+- **Privacidad:** a la IA solo se envían fragmentos de documentos del conjunto y la pregunta, nunca el nombre, la unidad ni datos de otros residentes. En el nivel gratuito de Gemini, Google usa el contenido para mejorar sus productos: en producción hay que usar una llave con facturación.
 - **Frontend:** biblioteca y chat del residente; gestión de documentos de la administradora; textos en `es.json` y `en.json`.

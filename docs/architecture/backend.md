@@ -24,7 +24,7 @@
 | File Storage | Azure Blob Storage SDK | - |
 | Email | SendGrid SDK | - |
 | Push Notifications | Firebase Admin SDK | - |
-| AI / LLM | Azure OpenAI SDK / Semantic Kernel | - |
+| AI / LLM | API de Gemini por REST (decisión de ingeniería, 2026-12-22; antes Azure OpenAI) | - |
 | Caching | IMemoryCache + Redis (Azure Cache) | - |
 | Testing | xUnit + Moq + Testcontainers | - |
 | Containerization | Docker | - |
