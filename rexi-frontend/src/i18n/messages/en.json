@@ -513,7 +513,15 @@
       "arrearsBlock": "Block for arrears",
       "accountSecurity": "Your account security",
       "incidentUrgent": "Urgent incidents",
-      "incidentAttended": "Your incident is attended"
+      "incidentAttended": "Your incident is attended",
+      "pqrsReceived": "A petition or complaint arrives",
+      "pqrsUpdated": "Your petition gets a reply",
+      "pqrsDueSoon": "A petition is about to be due",
+      "bookingRequested": "A booking awaits approval",
+      "bookingDecided": "Your booking changes status",
+      "visitOverdue": "Your visitor is still inside",
+      "tenantAccess": "Access changes in your unit or complex",
+      "feeReceipt": "Your fee receipt is ready"
     },
     "prefs": {
       "title": "What we tell you in the app",

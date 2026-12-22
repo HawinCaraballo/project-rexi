@@ -5,6 +5,14 @@ export type NotificationType =
   | "announcementPublished"
   | "incidentUrgent"
   | "incidentAttended"
+  | "pqrsReceived"
+  | "pqrsUpdated"
+  | "pqrsDueSoon"
+  | "bookingRequested"
+  | "bookingDecided"
+  | "visitOverdue"
+  | "tenantAccess"
+  | "feeReceipt"
   | "arrearsBlock"
   | "accountSecurity";
 
