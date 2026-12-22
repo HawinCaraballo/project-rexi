@@ -33,17 +33,6 @@ public sealed class RuleRepository(RexiDbContext db) : IRuleRepository
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
-/// <summary>Aviso de desarrollo: deja constancia en el log. *Dato pendiente:* aviso por la app y por correo.</summary>
-public sealed class LogArrearsNotifier(ILogger<LogArrearsNotifier> logger) : IArrearsNotifier
-{
-    public Task BlockNoticeAsync(Guid complexId, Guid unitId, IReadOnlyList<string> rules, DateOnly appliesFrom, CancellationToken ct)
-    {
-        logger.LogInformation(
-            "Aviso de bloqueo por mora a la unidad {UnitId}: {Rules} desde {AppliesFrom}", unitId, string.Join(", ", rules), appliesFrom);
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>Revisa los bloqueos por mora una vez al día (CU-1.09.06). *Supuesto:* una sola instancia de la API.</summary>
 public sealed class ArrearsNoticesWorker(IServiceScopeFactory scopes, ILogger<ArrearsNoticesWorker> logger)
     : BackgroundService

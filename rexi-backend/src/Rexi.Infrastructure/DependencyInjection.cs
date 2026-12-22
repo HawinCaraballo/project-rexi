@@ -67,13 +67,13 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Visitors.IVisitRepository, Rexi.Infrastructure.Visitors.VisitRepository>();
         services.AddScoped<Rexi.Application.Residential.Residents.IResidentRepository, Rexi.Infrastructure.Residential.ResidentRepository>();
         services.AddScoped<Rexi.Application.Residential.Residents.IInvitationSender, Rexi.Infrastructure.Residential.LogInvitationSender>();
-        services.AddScoped<Rexi.Application.Visitors.IVisitNotifier, Rexi.Infrastructure.Visitors.LogVisitNotifier>();
+        services.AddScoped<Rexi.Application.Visitors.IVisitNotifier, Rexi.Infrastructure.Notifications.VisitNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Visitors.OverdueVisitsWorker>();
         services.AddScoped<Rexi.Application.Parcels.IParcelRepository, Rexi.Infrastructure.Parcels.ParcelRepository>();
         services.AddScoped<Rexi.Application.Parcels.IParcelNotifier, Rexi.Infrastructure.Notifications.ParcelNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Parcels.ParcelRemindersWorker>();
         services.AddScoped<Rexi.Application.Bookings.IBookingRepository, Rexi.Infrastructure.Bookings.BookingRepository>();
-        services.AddScoped<Rexi.Application.Bookings.IBookingNotifier, Rexi.Infrastructure.Bookings.LogBookingNotifier>();
+        services.AddScoped<Rexi.Application.Bookings.IBookingNotifier, Rexi.Infrastructure.Notifications.BookingNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Bookings.UnansweredBookingsWorker>();
         services.AddScoped<Rexi.Application.Announcements.IAnnouncementRepository, Rexi.Infrastructure.Announcements.AnnouncementRepository>();
         services.AddScoped<Rexi.Application.Announcements.IAnnouncementNotifier, Rexi.Infrastructure.Notifications.AnnouncementNotificationAdapter>();
@@ -101,18 +101,18 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Pqrs.IPqrsRepository, Rexi.Infrastructure.Pqrs.PqrsRepository>();
         services.AddScoped<Rexi.Application.Reports.IAssemblyReportSource, Rexi.Infrastructure.Reports.AssemblyReportSource>();
         services.AddScoped<Rexi.Application.Rules.IRuleRepository, Rexi.Infrastructure.Rules.RuleRepository>();
-        services.AddScoped<Rexi.Application.Rules.IArrearsNotifier, Rexi.Infrastructure.Rules.LogArrearsNotifier>();
+        services.AddScoped<Rexi.Application.Rules.IArrearsNotifier, Rexi.Infrastructure.Notifications.ArrearsNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Rules.ArrearsNoticesWorker>();
-        services.AddScoped<Rexi.Application.Pqrs.IPqrsNotifier, Rexi.Infrastructure.Pqrs.LogPqrsNotifier>();
+        services.AddScoped<Rexi.Application.Pqrs.IPqrsNotifier, Rexi.Infrastructure.Notifications.PqrsNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Pqrs.PqrsDeadlinesWorker>();
-        services.AddScoped<Rexi.Application.Residential.Residents.IResidentNotifier, Rexi.Infrastructure.Residential.LogResidentNotifier>();
+        services.AddScoped<Rexi.Application.Residential.Residents.IResidentNotifier, Rexi.Infrastructure.Notifications.ResidentNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Residential.TenantContractsWorker>();
         services.AddScoped<Rexi.Application.Gate.IGateRepository, Rexi.Infrastructure.Gate.GateRepository>();
         // Envío de recibos (CU-1.02.05): cola en memoria y trabajador en segundo plano.
         services.AddSingleton<Rexi.Infrastructure.Finance.ReceiptDispatcher>();
         services.AddSingleton<Rexi.Application.Finance.IReceiptDispatcher>(sp => sp.GetRequiredService<Rexi.Infrastructure.Finance.ReceiptDispatcher>());
         services.AddHostedService<Rexi.Infrastructure.Finance.ReceiptDispatchWorker>();
-        services.AddScoped<Rexi.Application.Finance.IReceiptSender, Rexi.Infrastructure.Finance.LogReceiptSender>();
+        services.AddScoped<Rexi.Application.Finance.IReceiptSender, Rexi.Infrastructure.Notifications.ReceiptNotificationAdapter>();
         services.AddScoped<Rexi.Application.Residential.Imports.IStructureFileReader, StructureFileReader>();
         services.AddSingleton<Rexi.Application.Residential.Imports.IStructureTemplateWriter, StructureTemplateWriter>();
         return services;

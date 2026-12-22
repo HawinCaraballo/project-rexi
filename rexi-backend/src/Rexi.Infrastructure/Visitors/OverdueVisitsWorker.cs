@@ -27,13 +27,3 @@ public sealed class OverdueVisitsWorker(IServiceScopeFactory scopes, ILogger<Ove
         }
     }
 }
-
-/// <summary>Aviso de desarrollo: deja constancia en el log. *Dato pendiente:* aviso por la app y por correo.</summary>
-public sealed class LogVisitNotifier(ILogger<LogVisitNotifier> logger) : IVisitNotifier
-{
-    public Task OverdueAsync(Visit visit, CancellationToken ct)
-    {
-        logger.LogInformation("Visita {ShortCode} de la unidad {UnitId} vencida y sigue adentro: aviso al residente {UserId}", visit.ShortCode, visit.UnitId, visit.ResidentUserId);
-        return Task.CompletedTask;
-    }
-}

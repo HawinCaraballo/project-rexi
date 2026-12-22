@@ -15,8 +15,8 @@
 ## 3. Migrar notificadores (un PR por módulo)
 
 - [x] 3.1 Encomiendas y comunicados. Verificar que sus pruebas de integración existentes siguen en verde y que aparece la notificación.
-- [ ] 3.2 PQRS, reservas, vehículos y visitas.
-- [ ] 3.3 Cuotas, mora, residentes e invitaciones (sin enviar el enlace por correo hasta el canal real).
+- [x] 3.2 PQRS, reservas, vehículos y visitas. (Vehículos no tiene notificador ni aprobación de la administración en el backend: no hay nada que migrar.)
+- [x] 3.3 Cuotas, mora, residentes e invitaciones (sin enviar el enlace por correo hasta el canal real).
 
 ## 4. Canales externos (bloqueado por el proveedor)
 

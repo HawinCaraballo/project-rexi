@@ -84,28 +84,6 @@ public sealed class BookingRepository(RexiDbContext db) : IBookingRepository
     }
 }
 
-/// <summary>*Dato pendiente*: app y correo. Por ahora los avisos solo quedan en el log, sin datos personales.</summary>
-public sealed class LogBookingNotifier(ILogger<LogBookingNotifier> logger) : IBookingNotifier
-{
-    public Task DecidedAsync(Booking booking, string zone, CancellationToken ct)
-    {
-        logger.LogInformation("Aviso al residente: reserva {Id} de {Zone} quedó {Status} ({Reason})", booking.Id, zone, booking.Status, booking.Reason);
-        return Task.CompletedTask;
-    }
-
-    public Task RequestedAsync(Booking booking, string zone, CancellationToken ct)
-    {
-        logger.LogInformation("Aviso a la administración: reserva {Id} de {Zone} por aprobar ({Date} {Hour}:00)", booking.Id, zone, booking.Date, booking.Hour);
-        return Task.CompletedTask;
-    }
-
-    public Task CancelledByClosureAsync(Booking booking, string zone, string reason, CancellationToken ct)
-    {
-        logger.LogInformation("Aviso al residente: reserva {Id} de {Zone} cancelada por bloqueo de fechas ({Reason})", booking.Id, zone, reason);
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>CU-1.07.11: cada 5 minutos cancela las pendientes que nadie respondió y empiezan en 24 horas o menos.</summary>
 public sealed class UnansweredBookingsWorker(IServiceScopeFactory scopes, ILogger<UnansweredBookingsWorker> logger) : BackgroundService
 {

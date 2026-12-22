@@ -513,7 +513,15 @@
       "arrearsBlock": "Bloqueo por mora",
       "accountSecurity": "Seguridad de tu cuenta",
       "incidentUrgent": "Novedades urgentes",
-      "incidentAttended": "Atienden tu novedad"
+      "incidentAttended": "Atienden tu novedad",
+      "pqrsReceived": "Llega una PQRS",
+      "pqrsUpdated": "Responden tu PQRS",
+      "pqrsDueSoon": "Una PQRS está por vencer",
+      "bookingRequested": "Hay una reserva por aprobar",
+      "bookingDecided": "Cambia el estado de tu reserva",
+      "visitOverdue": "Tu visita sigue adentro",
+      "tenantAccess": "Cambios de acceso en tu unidad o conjunto",
+      "feeReceipt": "Está tu recibo de administración"
     },
     "prefs": {
       "title": "Qué te avisamos en la app",

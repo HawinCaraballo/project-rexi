@@ -120,16 +120,3 @@ public sealed class ReceiptDispatchWorker(ReceiptDispatcher dispatcher, IService
         }
     }
 }
-
-/// <summary>
-/// Recibo de desarrollo: deja constancia en el log. *Dato pendiente:* generar el PDF y enviar el aviso por la app
-/// y por correo (proveedor de correo por definir; docs/architecture propone SendGrid).
-/// </summary>
-public sealed class LogReceiptSender(ILogger<LogReceiptSender> logger) : IReceiptSender
-{
-    public Task SendAsync(Fee fee, CancellationToken ct)
-    {
-        logger.LogInformation("Recibo de {Period} enviado a la unidad {UnitId} por {Total}", fee.Period, fee.UnitId, fee.Total);
-        return Task.CompletedTask;
-    }
-}
