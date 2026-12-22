@@ -644,7 +644,6 @@
     "history": "Versiones",
     "emptyTitle": "Aún no hay documentos",
     "emptyDescription": "Sube el reglamento, el manual de convivencia o las actas para que los residentes los consulten.",
-    "botPending": "Las respuestas automáticas sobre los documentos llegarán más adelante. Por ahora, los residentes pueden consultarlos y descargarlos.",
     "admin": {
       "title": "Documentos",
       "description": "Reglamento, manual de convivencia y actas del conjunto."
@@ -653,7 +652,8 @@
       "title": "Documentos del conjunto",
       "description": "Reglamento, manual de convivencia y actas vigentes.",
       "emptyTitle": "Aún no hay documentos",
-      "emptyDescription": "Cuando la administración suba el reglamento o las actas, los verás aquí."
+      "emptyDescription": "Cuando la administración suba el reglamento o las actas, los verás aquí.",
+      "ask": "Preguntar por el reglamento"
     },
     "cols": {
       "title": "Título",
@@ -661,7 +661,8 @@
       "version": "Versión",
       "status": "Estado",
       "effective": "Vigente desde",
-      "size": "Tamaño"
+      "size": "Tamaño",
+      "bot": "Bot del reglamento"
     },
     "kind": {
       "regulation": "Reglamento",
@@ -696,7 +697,52 @@
       "fileHelp": "Solo PDF, de hasta 20 MB.",
       "fileRequired": "Sube el documento en PDF",
       "failed": "No pudimos subir el documento. Inténtalo de nuevo."
+    },
+    "botOff": "El bot del reglamento aún no está activo. Los residentes pueden consultar y descargar los documentos.",
+    "bot": {
+      "pending": "Pendiente",
+      "ready": "Listo para consultar",
+      "unreadable": "Con error: no se pudo leer el texto",
+      "unused": "No lo usa",
+      "unreadableHelp": "El PDF parece escaneado y el bot no lo puede leer. Sube una versión con texto que se pueda seleccionar."
+    },
+    "unanswered": {
+      "title": "Preguntas sin respuesta",
+      "description": "Lo que los residentes preguntaron y los documentos no responden. No se muestra quién preguntó.",
+      "question": "Pregunta",
+      "askedOn": "Fecha",
+      "search": "Buscar pregunta",
+      "loadError": "No pudimos cargar las preguntas.",
+      "emptyTitle": "No hay preguntas sin respuesta",
+      "emptyDescription": "Cuando un residente pregunte algo que no está en los documentos, lo verás aquí.",
+      "noResults": "Ninguna pregunta coincide",
+      "noResultsDescription": "Prueba con otra palabra."
     }
+  },
+  "asistente": {
+    "title": "Pregunta por el reglamento",
+    "description": "Respuestas con base en los documentos de tu conjunto.",
+    "retry": "Reintentar",
+    "loadError": "No pudimos cargar el bot.",
+    "notice": "El bot responde solo con los documentos del conjunto y puede equivocarse: revisa la fuente. No da asesoría legal. Tu pregunta la procesa un servicio externo de inteligencia artificial, así que no escribas datos personales.",
+    "library": "Ver documentos",
+    "unavailable": "El bot aún no está disponible. Puedes consultar los documentos del conjunto.",
+    "down": "Por ahora no puedo responder. Puedes consultar los documentos del conjunto.",
+    "limit": "Llegaste al límite de {limite, number} preguntas por día. Puedes volver a preguntar el {fecha} a las {hora}.",
+    "conversation": "Preguntas y respuestas",
+    "complex": "Conjunto",
+    "question": "Tu pregunta",
+    "questionHelp": "Por ejemplo: ¿hasta qué hora puedo usar el salón social?",
+    "required": "Escribe tu pregunta",
+    "ask": "Preguntar",
+    "remaining": "{n, plural, one {Te queda # pregunta hoy} other {Te quedan # preguntas hoy}}",
+    "open": "Abrir",
+    "youAsked": "Preguntaste:",
+    "sources": "De dónde sale",
+    "citation": "{titulo} {version}, {seccion} | Pág. {pagina, number}",
+    "citationPage": "{titulo} {version} | Pág. {pagina, number}",
+    "notFound": "No lo encontré en los documentos del conjunto. Escríbele a la administración para resolver tu duda.",
+    "personalData": "No puedo compartir información de otras personas."
   },
   "multas": {
     "title": "Multas",

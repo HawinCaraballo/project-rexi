@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
-import { Car, CaretRight, ChatCircleText, Files, Gavel, HouseLine, ListChecks, Megaphone, Warning, Wrench } from "@phosphor-icons/react/ssr";
+import { Car, CaretRight, ChatCircleText, ChatsCircle, Files, Gavel, HouseLine, ListChecks, Megaphone, Warning, Wrench } from "@phosphor-icons/react/ssr";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
 import { Idioma } from "@/components/ui/Idioma";
@@ -21,6 +21,7 @@ const destinos = [
   { href: "/residente/mantenimiento", label: "Mantenimiento", icon: Wrench, vive: false },
   { href: "/residente/novedades", label: "Novedades", icon: Warning, vive: false },
   { href: "/residente/documentos", label: "Documentos", icon: Files, vive: false },
+  { href: "/residente/asistente", label: "Pregunta por el reglamento", icon: ChatsCircle, vive: false },
 ];
 
 async function Contenido({ searchParams }: { searchParams: SearchParams }) {

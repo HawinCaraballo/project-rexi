@@ -8,8 +8,14 @@ function useRefresh() {
   return () => void qc.invalidateQueries({ queryKey: clave });
 }
 
-export function useDocuments(complexId: string | null) {
-  return useQuery({ queryKey: [...clave, "list", complexId], queryFn: () => documentService.list(complexId!), enabled: Boolean(complexId) });
+/** Con el bot activo, vuelve a consultar mientras algún documento se esté preparando. */
+export function useDocuments(complexId: string | null, botActivo = false) {
+  return useQuery({
+    queryKey: [...clave, "list", complexId],
+    queryFn: () => documentService.list(complexId!),
+    enabled: Boolean(complexId),
+    refetchInterval: (q) => (botActivo && q.state.data?.some((d) => !d.retired && d.index === "pending") ? 15_000 : false),
+  });
 }
 
 export function useDocument(complexId: string | null, id: string | null) {

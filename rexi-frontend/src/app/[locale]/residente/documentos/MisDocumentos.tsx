@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { fechaCorta } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
@@ -31,18 +32,23 @@ export function MisDocumentos() {
     );
 
   return (
-    <DataTable
-      caption={t("mine.title")}
-      columns={columnas}
-      rows={q.data ?? []}
-      rowKey={(r) => r.id}
-      loading={!q.data}
-      actions={(r) => (
-        <Button size="sm" variant="secondary" onClick={() => void myDocumentService.open(r.id)}>
-          {t("download")} <span className="sr-only">{r.title}</span>
-        </Button>
-      )}
-      empty={<EmptyState title={t("mine.emptyTitle")} description={t("mine.emptyDescription")} />}
-    />
+    <>
+      <div>
+        <ButtonLink href="/residente/asistente">{t("mine.ask")}</ButtonLink>
+      </div>
+      <DataTable
+        caption={t("mine.title")}
+        columns={columnas}
+        rows={q.data ?? []}
+        rowKey={(r) => r.id}
+        loading={!q.data}
+        actions={(r) => (
+          <Button size="sm" variant="secondary" onClick={() => void myDocumentService.open(r.id)}>
+            {t("download")} <span className="sr-only">{r.title}</span>
+          </Button>
+        )}
+        empty={<EmptyState title={t("mine.emptyTitle")} description={t("mine.emptyDescription")} />}
+      />
+    </>
   );
 }
