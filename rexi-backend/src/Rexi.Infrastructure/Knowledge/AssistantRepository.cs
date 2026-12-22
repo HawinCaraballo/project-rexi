@@ -62,10 +62,6 @@ public sealed class AssistantRepository(RexiDbContext db) : IAssistantRepository
     public async Task<IReadOnlyList<FoundChunk>> SearchAsync(Guid complexId, float[] question, string model, int take, CancellationToken ct)
     {
         var q = new Vector(question);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        // El índice HNSW busca entre todos los conjuntos y filtra después: sin esto podría devolver menos fragmentos de los que hay
-        // (o ninguno) para un conjunto pequeño. Requiere pgvector 0.8 o superior.
-        await db.Database.ExecuteSqlRawAsync("SET LOCAL hnsw.iterative_scan = strict_order", ct);
         var found = await (
             from c in db.DocumentChunks.AsNoTracking()
             join v in db.DocumentVersions on c.VersionId equals v.Id
@@ -74,7 +70,6 @@ public sealed class AssistantRepository(RexiDbContext db) : IAssistantRepository
             orderby EF.Property<Vector>(c, RexiDbContext.EmbeddingColumn).CosineDistance(q)
             select new { c.DocumentId, d.Title, v.Label, c.Section, c.Page, c.Text, Distance = EF.Property<Vector>(c, RexiDbContext.EmbeddingColumn).CosineDistance(q) })
             .Take(take).ToListAsync(ct);
-        await tx.CommitAsync(ct);
         return found.Select(f => new FoundChunk(f.DocumentId, f.Title, f.Label, f.Section, f.Page, f.Text, 1 - f.Distance)).ToList();
     }
 

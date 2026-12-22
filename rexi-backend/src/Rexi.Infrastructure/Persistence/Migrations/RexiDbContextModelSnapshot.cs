@@ -1920,12 +1920,6 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_document_chunks_document_id");
 
-                    b.HasIndex("Embedding")
-                        .HasDatabaseName("ix_document_chunks_embedding");
-
-                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
-                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "vector_cosine_ops" });
-
                     b.HasIndex("VersionId")
                         .HasDatabaseName("ix_document_chunks_version_id");
 

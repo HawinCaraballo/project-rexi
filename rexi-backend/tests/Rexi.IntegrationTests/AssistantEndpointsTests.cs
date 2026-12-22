@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 using Rexi.Application.Knowledge;
 using Rexi.Infrastructure.Persistence;
 using Rexi.UnitTests.Knowledge;
@@ -274,36 +273,30 @@ public class AssistantEndpointsTests(RexiApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task La_busqueda_usa_el_indice_y_no_pierde_a_un_conjunto_pequeno()
+    public async Task La_busqueda_no_pierde_a_un_conjunto_pequeno_entre_miles_de_fragmentos_ajenos()
     {
         var admin = await As("admin@ejemplo.test");
         var id = Guid.Parse(await Upload(admin, Base, "Reglamento", "v3", V3));
-        await Index();
+        Assert.Equal(1, await Index());
         await using var scope = _app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
-        await db.Database.OpenConnectionAsync();
-        var con = (NpgsqlConnection)db.Database.GetDbConnection();
-        await using var tx = await con.BeginTransactionAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
 
-        async Task Run(string sql) { await using var c = new NpgsqlCommand(sql, con, tx); await c.ExecuteNonQueryAsync(); }
         // 3.000 fragmentos de otro conjunto, todos más parecidos a la pregunta que los del conjunto pequeño.
-        await Run($"""
+        await db.Database.ExecuteSqlAsync($"""
             INSERT INTO knowledge.document_chunks (id, complex_id, document_id, version_id, position, page, text, embedding)
-            SELECT gen_random_uuid(), '{Guid.NewGuid()}', c.document_id, c.version_id, 9, 1, 'ajeno', ('[1' || repeat(',0.001', 766) || ',' || (n * 0.00001)::text || ']')::vector
-            FROM generate_series(1, 3000) n, (SELECT * FROM knowledge.document_chunks WHERE document_id = '{id}' LIMIT 1) c
+            SELECT gen_random_uuid(), {Guid.NewGuid()}, c.document_id, c.version_id, 9, 1, 'ajeno', ('[1' || repeat(',0.001', 766) || ',' || (n * 0.00001)::text || ']')::vector
+            FROM generate_series(1, 3000) n, (SELECT * FROM knowledge.document_chunks WHERE document_id = {id} LIMIT 1) c
             """);
-        await Run("SET LOCAL hnsw.iterative_scan = strict_order; SET LOCAL enable_seqscan = off; SET LOCAL enable_bitmapscan = off; SET LOCAL enable_sort = off");
-        var query = $"SELECT text FROM knowledge.document_chunks WHERE complex_id = '{DevSeeder.DemoComplexId}' ORDER BY embedding <=> ('[1' || repeat(',0', 767) || ']')::vector LIMIT 5";
-        var plan = "";
-        await using (var c = new NpgsqlCommand("EXPLAIN " + query, con, tx))
-        await using (var reader = await c.ExecuteReaderAsync())
-            while (await reader.ReadAsync()) plan += reader.GetString(0) + "\n";
-        Assert.Contains("ix_document_chunks_embedding", plan);
-        var rows = 0;
-        await using (var c = new NpgsqlCommand(query, con, tx))
-        await using (var reader = await c.ExecuteReaderAsync())
-            while (await reader.ReadAsync()) rows++;
-        Assert.Equal(2, rows);
-        await tx.RollbackAsync();
+        var question = new float[RexiDbContext.EmbeddingSize];
+        question[0] = 1;
+        var found = await scope.ServiceProvider.GetRequiredService<IAssistantRepository>().SearchAsync(DevSeeder.DemoComplexId, question, _ai.Model, 5, default);
+        Assert.Equal(2, found.Count);
+        Assert.DoesNotContain(found, f => f.Text == "ajeno");
+
+        // Un índice aproximado (hnsw, ivfflat) filtra por conjunto después de buscar y pierde fragmentos: esta tabla no debe tener uno.
+        var indexes = await db.Database.SqlQuery<string>($"SELECT indexdef AS \"Value\" FROM pg_indexes WHERE schemaname = 'knowledge' AND tablename = 'document_chunks'").ToListAsync();
+        Assert.NotEmpty(indexes);
+        Assert.DoesNotContain(indexes, x => x.Contains("USING hnsw") || x.Contains("USING ivfflat"));
     }
 }

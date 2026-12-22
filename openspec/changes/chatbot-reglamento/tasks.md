@@ -11,7 +11,7 @@
 ## 2. Indexación
 
 - [x] 2.1 Extracción de texto y partición en fragmentos con página y sección. Verificar con pruebas unitarias con PDF de ejemplo y con «PDF escaneado».
-- [x] 2.2 Embeddings en segundo plano con estado por documento; migración `KnowledgeAssistant` con extensión `vector` e índice HNSW. Verificar con «Indexado correcto» y con el plan de la consulta usando el índice.
+- [x] 2.2 Embeddings en segundo plano con estado por documento; migración `KnowledgeAssistant` con extensión `vector`. Verificar con «Indexado correcto» y con que un conjunto pequeño no pierda fragmentos (el índice HNSW se quitó en `ExactKnowledgeSearch`, ver `design.md`).
 
 ## 3. Bot
 
