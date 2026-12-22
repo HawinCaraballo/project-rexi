@@ -119,6 +119,38 @@ export interface AccountFee {
   /** Canon de zonas comunes de las reservas realizadas que esta cuota cobra. */
   zoneFee?: number;
   zoneFeeItems?: { zone: string; date: string; amount: number }[];
+  /** Cómo se calculó el interés de mora que cobra esta cuota. */
+  lateInterestItems?: LateInterestLine[] | null;
+}
+
+/** Espejo de rexi-backend › Finance/LateInterest.cs. */
+export type LateInterestKind = "off" | "monthlyPercent" | "fixedPerDay";
+
+export interface LateInterest {
+  kind: LateInterestKind;
+  value: number;
+  startsOn: string | null;
+  reminderDays: number;
+  /** Tasa máxima legal mensual; null si aún no está definida. */
+  maxMonthlyPercent: number | null;
+}
+
+export interface SaveLateInterestInput {
+  kind: LateInterestKind;
+  value?: number;
+  reminderDays?: number;
+}
+
+export interface LateInterestLine {
+  sourceFeeId: string;
+  period: string;
+  from: string;
+  to: string;
+  days: number;
+  base: number;
+  kind: LateInterestKind;
+  value: number;
+  amount: number;
 }
 
 export interface Account {
@@ -140,6 +172,8 @@ export interface Account {
   lastVoided: { amount: number; paidOn: string; reason: string } | null;
   /** Reglas de mora que afectan a la unidad (Mi cuenta y el estado de cuenta de la administradora). */
   arrears?: AccountArrears | null;
+  /** Interés corrido sin cobrar: se suma a la próxima cuota. */
+  pendingLateInterest?: { amount: number; cutOff: string; lines: LateInterestLine[] } | null;
 }
 
 /** Regla de mora que el residente siente (E09). */

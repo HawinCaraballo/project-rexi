@@ -13,6 +13,7 @@ import { Datum, PageTitle, Panel } from "@/app/_wireframes/Shell";
 import type { MedioPago } from "@/data";
 import { formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
+import { InteresDeMora } from "@/modules/finance/components/InteresDeMora";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useActiveComplexId, useComplex } from "@/modules/residential/hooks/useResidential";
 import { unitAccountService } from "@/modules/finance/services/feeService";
@@ -182,6 +183,8 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
             empty={<EmptyState title="Esta unidad aún no tiene cuotas" description="Aparecen cuando se generen las del próximo mes." />}
           />
         </section>
+
+        {c && <InteresDeMora account={c} />}
 
         <section className="flex flex-col gap-4">
           <h2 className="type-title-3">Pagos</h2>

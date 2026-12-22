@@ -114,6 +114,9 @@ public static class DependencyInjection
         services.AddSingleton<Rexi.Infrastructure.Finance.ReceiptDispatcher>();
         services.AddSingleton<Rexi.Application.Finance.IReceiptDispatcher>(sp => sp.GetRequiredService<Rexi.Infrastructure.Finance.ReceiptDispatcher>());
         services.AddHostedService<Rexi.Infrastructure.Finance.ReceiptDispatchWorker>();
+        services.AddSingleton<Rexi.Application.Finance.ILateInterestLimits, Rexi.Infrastructure.Finance.ConfiguredLateInterestLimits>();
+        services.AddScoped<Rexi.Application.Finance.IPaymentReminderNotifier, Rexi.Infrastructure.Notifications.PaymentReminderAdapter>();
+        services.AddHostedService<Rexi.Infrastructure.Finance.PaymentRemindersWorker>();
         services.AddScoped<Rexi.Application.Finance.IReceiptSender, Rexi.Infrastructure.Notifications.ReceiptNotificationAdapter>();
         services.AddScoped<Rexi.Application.Residential.Imports.IStructureFileReader, StructureFileReader>();
         services.AddSingleton<Rexi.Application.Residential.Imports.IStructureTemplateWriter, StructureTemplateWriter>();
