@@ -67,6 +67,11 @@ Decisiones y por qué:
 - Crea la variable de GitHub `TRIAGE_PROVIDER` con `gemini` y vuelve a desplegar. Usa la misma llave `GEMINI_API_KEY`; sin ella siguen clasificando las reglas. Con `rules` (por defecto) o `none` no sale nada a Google.
 - **Antes de activarla:** el texto de los reportes sale a un tercero. Falta el visto bueno del abogado sobre datos personales (Ley 1581) y el aviso a los residentes (*Dato pendiente*).
 
+### Pago en línea (apagado)
+
+- No hay nada que configurar todavía: sin `Payments__Provider` la API no ofrece ni recibe pagos en línea. La pasarela de prueba (`fake`) hace fallar el arranque en producción a propósito.
+- *Dato pendiente:* proveedor (Wompi o PayU), quién asume la comisión, sus llaves (van al Key Vault) y la dirección pública del webhook. El reenvío del sitio web ya deja pasar `/api/v1/payments/gateway/{proveedor}`.
+
 No pongas `SEED_DEV_PASSWORD` en producción: sin esa variable no se crean usuarios de ejemplo (solo roles). El primer usuario administrador de producción **aún no tiene un camino definido** (*Dato pendiente*).
 
 ### Llaves de Supabase para los archivos
