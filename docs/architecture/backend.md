@@ -304,6 +304,7 @@ public interface IUnitOfWork
 | `VisitorExpiryJob` | Daily 00:00 | Mark expired visitors as inactive |
 | `LateInterestCalculationJob` | Daily 00:01 | Add late interest to overdue fees |
 | `DocumentIndexingJob` | On upload | Index documents for AI bot RAG |
+| `NotificationDeliveryJob` | On publish + every minute | Send pending emails and push notifications, with retries |
 
 ---
 

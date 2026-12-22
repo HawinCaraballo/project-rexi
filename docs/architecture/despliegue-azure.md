@@ -29,7 +29,7 @@ Registro de imágenes (ACR Basic) ◀── GitHub Actions    Logs ──▶ Log
 
 Decisiones y por qué:
 - **La API no es pública.** El navegador llama a `/api/v1` en el mismo sitio del frontend y Next lo reenvía. Así la cookie de refresco (`SameSite=Strict`) funciona sin dominio propio y no hay CORS. Con dominio propio podría exponerse la API aparte (`api.dominio`); mientras tanto no hace falta.
-- **API con 1 réplica fija** (`min=max=1`): la cola de recibos está en memoria y los 4 trabajadores (`ReceiptDispatchWorker`, `OverdueVisitsWorker`, `ParcelRemindersWorker`, `TenantContractsWorker`) no deben duplicarse. Durante un despliegue conviven dos réplicas unos segundos (*Supuesto* aceptado). Para varias réplicas, antes hay que pasar la cola a Hangfire o a una tabla.
+- **API con 1 réplica fija** (`min=max=1`): la cola de recibos está en memoria y los 4 trabajadores (`ReceiptDispatchWorker`, `OverdueVisitsWorker`, `ParcelRemindersWorker`, `TenantContractsWorker`) no deben duplicarse. Durante un despliegue conviven dos réplicas unos segundos (*Supuesto* aceptado). Para varias réplicas, antes hay que pasar la cola a Hangfire o a una tabla, y el tiempo real de portería (SignalR) necesita sesiones fijas y un canal común.
 - **Migraciones al arrancar** (`Database__MigrateOnStartup=true`). La sonda de arranque espera hasta 3 minutos.
 - **Supabase por Session pooler (puerto 5432)**: compatible con IPv4 y con las migraciones de EF Core. Hangfire usa la misma cadena.
 - **IP real del cliente.** Se activa `ForwardedHeaders__Enabled` con 2 saltos (ingreso de Container Apps y proxy de Next). Sin esto, el límite de 10 intentos por minuto de ingreso contaría a todos los usuarios como una sola IP.
@@ -51,7 +51,7 @@ Decisiones y por qué:
    `Host=aws-0-<región>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<clave>;SSL Mode=Require;Trust Server Certificate=true`
    Elige un proyecto en una región cercana a East US 2.
 2. **Azure (OIDC con GitHub):** crea una aplicación de Entra ID con credencial federada para el repositorio y el entorno `production`, y dale el rol **Contributor** sobre la suscripción (o sobre el grupo `rexi-prod-rg`, creado antes) más **User Access Administrator** en ese grupo, porque el Bicep asigna el rol AcrPull.
-3. **GitHub → Settings → Secrets:** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `DB_CONNECTION_STRING`, `JWT_SECRET` (`openssl rand -base64 48`) y `SUPABASE_SERVICE_KEY` (ver abajo). Variables: `SUPABASE_URL` (`https://srxionvlwxapvuxoqdhg.supabase.co`) y, opcionales, `AZURE_RESOURCE_GROUP` (por defecto `rexi-prod-rg`), `AZURE_LOCATION` (por defecto `eastus2`).
+3. **GitHub → Settings → Secrets:** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `DB_CONNECTION_STRING`, `JWT_SECRET` (`openssl rand -base64 48`) y `SUPABASE_SERVICE_KEY` (ver abajo). Variables: `SUPABASE_URL` (`https://srxionvlwxapvuxoqdhg.supabase.co`) y, opcionales, `AZURE_RESOURCE_GROUP` (por defecto `rexi-prod-rg`), `AZURE_LOCATION` (por defecto `eastus2`). Opcionales, para avisos fuera de la app: secreto `SENDGRID_API_KEY` y variable `EMAIL_FROM` (remitente verificado en SendGrid), y secreto `FIREBASE_SERVICE_ACCOUNT` (JSON de la cuenta de servicio). Sin ellos los avisos solo llegan a la app.
 4. Crea el entorno `production` en GitHub (puedes exigir aprobación).
 5. Ejecuta *Actions → Desplegar en Azure → Run workflow*. Al terminar, la URL del sitio sale en el último paso.
 
