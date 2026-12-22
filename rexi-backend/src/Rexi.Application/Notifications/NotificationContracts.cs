@@ -16,13 +16,29 @@ public interface INotificationService
     Task PublishAsync(NotificationEvent e, CancellationToken ct);
 }
 
-/// <summary>Canal externo (correo, push). *Dato pendiente:* ninguno tiene proveedor todavía, así que no hay implementaciones registradas.</summary>
+public enum ChannelResult
+{
+    Sent,
+    /// <summary>La persona no tiene correo activo o dispositivos: no hay a quién enviar.</summary>
+    NoRecipient,
+}
+
+/// <summary>El proveedor rechazó el envío y repetirlo no lo arregla (por ejemplo, un correo inválido).</summary>
+public sealed class ChannelRejectedException(string message) : Exception(message);
+
+/// <summary>Pide que lo pendiente salga ya, sin esperar la siguiente pasada.</summary>
+public interface IDeliveryTrigger
+{
+    void Deliver();
+}
+
+/// <summary>Canal externo (correo, push). Solo se registra si tiene proveedor configurado.</summary>
 public interface IExternalNotificationChannel
 {
     NotificationChannel Channel { get; }
 
-    /// <summary>Envía; si falla, lanza la excepción y el servicio deja el intento como fallido.</summary>
-    Task SendAsync(Guid userId, string title, string body, string? link, CancellationToken ct);
+    /// <summary>Envía una vez. Si falla, lanza la excepción y el envío queda para otro intento, salvo <see cref="ChannelRejectedException"/>.</summary>
+    Task<ChannelResult> SendAsync(Guid userId, string title, string body, string? link, CancellationToken ct);
 }
 
 public interface INotificationRepository
@@ -36,6 +52,14 @@ public interface INotificationRepository
     void Add(Notification notification);
     void Add(NotificationDelivery delivery);
     void Add(NotificationPreference preference);
+
+    /// <summary>Toma envíos pendientes que ya toca hacer y los aparta: dos procesos no toman el mismo.</summary>
+    Task<IReadOnlyList<NotificationDelivery>> ClaimPendingAsync(int max, DateTimeOffset now, TimeSpan lease, CancellationToken ct);
+
+    Task<PushDevice?> DeviceAsync(string token, CancellationToken ct);
+    Task<IReadOnlyList<PushDevice>> DevicesAsync(Guid userId, CancellationToken ct);
+    void Add(PushDevice device);
+    void Remove(PushDevice device);
 
     Task<(IReadOnlyList<Notification> Rows, int Total)> ListAsync(Guid userId, int page, int pageSize, CancellationToken ct);
     Task<int> UnreadAsync(Guid userId, CancellationToken ct);

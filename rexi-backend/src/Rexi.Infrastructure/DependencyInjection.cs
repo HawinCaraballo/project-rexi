@@ -93,6 +93,7 @@ public static class DependencyInjection
             services.AddSingleton<Rexi.Application.Incidents.ITriageService, Rexi.Application.Incidents.KeywordTriageService>();
         services.AddScoped<Rexi.Application.Notifications.INotificationRepository, Rexi.Infrastructure.Notifications.NotificationRepository>();
         services.AddScoped<Rexi.Application.Notifications.INotificationService, Rexi.Application.Notifications.NotificationService>();
+        Rexi.Infrastructure.Notifications.ExternalChannels.AddExternalNotificationChannels(services, config);
         services.AddScoped<Rexi.Application.Maintenance.IMaintenanceRepository, Rexi.Infrastructure.Maintenance.MaintenanceRepository>();
         services.AddScoped<Rexi.Application.Maintenance.IMaintenanceNotifier, Rexi.Infrastructure.Maintenance.LogMaintenanceNotifier>();
         services.AddHostedService<Rexi.Infrastructure.Maintenance.PreventiveMaintenanceWorker>();

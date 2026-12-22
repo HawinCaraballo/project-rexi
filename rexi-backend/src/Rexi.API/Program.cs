@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using OpenTelemetry.Instrumentation.AspNetCore;
 using OpenTelemetry.Trace;
+using Rexi.API.Hubs;
 using Rexi.API.Infrastructure;
 using Rexi.Application;
 using Rexi.Application.Common.Interfaces;
@@ -29,9 +30,9 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNEC
     builder.Services.AddOpenTelemetry()
         .UseAzureMonitor()
         .WithTracing(t => t.AddNpgsql().AddProcessor(new TelemetryNoiseFilter()));
-    // La sonda /health corre cada pocos segundos: no se registra como petición.
+    // La sonda /health corre cada pocos segundos y el tiempo real de portería deja peticiones abiertas: no se registran.
     builder.Services.Configure<AspNetCoreTraceInstrumentationOptions>(o =>
-        o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health"));
+        o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health") && !ctx.Request.Path.StartsWithSegments(GateHub.Path));
 }
 
 // 2–6. Casos de uso (MediatR, FluentValidation) y persistencia (EF Core, Identity, servicios)
@@ -93,7 +94,13 @@ if (hangfire)
     builder.Services.AddHangfire(c => c.UsePostgreSqlStorage(o =>
         o.UseNpgsqlConnection(builder.Configuration.GetConnectionString("DefaultConnection"))));
     builder.Services.AddHangfireServer();
+    // Correo y push: salen al publicar y se reintentan cada minuto.
+    builder.Services.AddScoped<Rexi.Application.Notifications.IDeliveryTrigger, Rexi.Infrastructure.Notifications.HangfireDeliveryTrigger>();
 }
+
+// 9b. Tiempo real de portería
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<Rexi.Application.Gate.IGateAlertSignal, SignalRGateAlertSignal>();
 
 // 10. OpenAPI + Scalar
 builder.Services.AddControllers().AddJsonOptions(o =>
@@ -137,7 +144,13 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+// Solo «long polling»: pasa por el reenvío de Next.js y lleva el token en la cabecera. WebSockets y SSE lo pondrían en la dirección, que queda en los registros.
+app.MapHub<GateHub>(GateHub.Path, o => o.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling);
 app.MapHealthChecks("/health");
+
+if (hangfire)
+    app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<Rexi.Infrastructure.Notifications.NotificationDeliveryJob>(
+        Rexi.Infrastructure.Notifications.NotificationDeliveryJob.Id, j => j.RunAsync(CancellationToken.None), Cron.Minutely());
 
 app.Run();
 

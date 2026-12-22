@@ -5,11 +5,12 @@ using Rexi.Domain.Notifications;
 namespace Rexi.Application.Notifications;
 
 /// <summary>
-/// Servicio único de notificaciones. La app siempre está disponible; correo y push se entregan solo si hay un canal
-/// configurado, y si no queda en el log. El evento no se duplica: la llave (evento, usuario, canal) es única.
+/// Servicio único de notificaciones. La app siempre está disponible y se entrega aquí mismo. Correo y push quedan pendientes y los envía
+/// <see cref="DeliverPendingNotificationsCommand"/> con reintentos, solo si hay un canal configurado; si no, queda en el log.
+/// El evento no se duplica: la llave (evento, usuario, canal) es única.
 /// </summary>
 public sealed class NotificationService(
-    INotificationRepository repo, IEnumerable<IExternalNotificationChannel> channels, ILogger<NotificationService> logger, TimeProvider clock) : INotificationService
+    INotificationRepository repo, IEnumerable<IExternalNotificationChannel> channels, IDeliveryTrigger trigger, ILogger<NotificationService> logger, TimeProvider clock) : INotificationService
 {
     private static readonly NotificationChannel[] External = [NotificationChannel.Email, NotificationChannel.Push];
 
@@ -25,7 +26,8 @@ public sealed class NotificationService(
         var prefs = (await repo.PreferencesAsync(users, e.Type, ct)).ToDictionary(p => (p.UserId, p.Channel), p => p.Enabled);
         var critical = NotificationRules.IsCritical(e.Type);
         var now = clock.GetUtcNow();
-        var external = new List<(Guid User, NotificationChannel Channel, NotificationDelivery Delivery)>();
+        var active = channels.Select(c => c.Channel).ToHashSet();
+        var pending = false;
 
         foreach (var user in users)
         {
@@ -38,32 +40,17 @@ public sealed class NotificationService(
             }
             foreach (var channel in External.Where(c => On(c) && !done.Contains((user, c))))
             {
-                var delivery = new NotificationDelivery { EventKey = e.Key, UserId = user, Channel = channel, Status = DeliveryStatus.Skipped, At = now };
-                repo.Add(delivery);
-                external.Add((user, channel, delivery));
-            }
-        }
-
-        foreach (var (user, channel, delivery) in external)
-        {
-            var adapter = channels.FirstOrDefault(c => c.Channel == channel);
-            if (adapter is null)
-            {
-                // *Dato pendiente:* sin proveedor de correo o push, la app ya avisó y el envío externo queda en el log.
+                if (active.Contains(channel))
+                {
+                    repo.Add(new NotificationDelivery
+                    {
+                        EventKey = e.Key, UserId = user, Channel = channel, Status = DeliveryStatus.Pending, At = now, NextAttemptAt = now, Title = e.Title, Body = e.Body, Link = e.Link,
+                    });
+                    pending = true;
+                    continue;
+                }
                 logger.LogInformation("Notificación {Key}: el canal {Channel} no tiene proveedor configurado; no se envía a {User}", e.Key, channel, user);
-                continue;
-            }
-            delivery.Attempts = 1;
-            try
-            {
-                await adapter.SendAsync(user, e.Title, e.Body, e.Link, ct);
-                delivery.Status = DeliveryStatus.Sent;
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                delivery.Status = DeliveryStatus.Failed;
-                delivery.Error = ex.Message.Length > 300 ? ex.Message[..300] : ex.Message;
-                logger.LogWarning(ex, "Notificación {Key}: falló el canal {Channel} para {User}", e.Key, channel, user);
+                repo.Add(new NotificationDelivery { EventKey = e.Key, UserId = user, Channel = channel, Status = DeliveryStatus.Skipped, At = now });
             }
         }
 
@@ -75,6 +62,8 @@ public sealed class NotificationService(
         {
             // Otro proceso entregó el mismo evento al mismo tiempo: la llave única evitó el duplicado.
             logger.LogInformation("Notificación {Key}: ya la estaba entregando otro proceso", e.Key);
+            return;
         }
+        if (pending) trigger.Deliver();
     }
 }

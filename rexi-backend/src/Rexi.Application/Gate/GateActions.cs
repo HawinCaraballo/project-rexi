@@ -16,7 +16,7 @@ namespace Rexi.Application.Gate;
 /// </summary>
 public sealed record RegisterGateMoveCommand(GateMatchType Type, Guid Id, bool Entry) : IRequest<Result<GateEventDto>>;
 
-public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, ILogger<RegisterGateMoveHandler> log)
+public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<RegisterGateMoveHandler> log)
     : IRequestHandler<RegisterGateMoveCommand, Result<GateEventDto>>
 {
     public async Task<Result<GateEventDto>> Handle(RegisterGateMoveCommand r, CancellationToken ct)
@@ -69,6 +69,8 @@ public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser u
         }
         repo.Add(e);
         await repo.SaveChangesAsync(ct);
+        // La visita ya no está «por llegar» en las otras pantallas de portería.
+        if (r.Type == GateMatchType.Visit) await alerts.ChangedAsync(ctx.ComplexId, ct);
         return Result.Success(e.ToDto());
     }
 
@@ -113,7 +115,7 @@ public sealed class EmergencyGateEntryValidator : AbstractValidator<EmergencyGat
     }
 }
 
-public sealed class EmergencyGateEntryHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, ILogger<EmergencyGateEntryHandler> log)
+public sealed class EmergencyGateEntryHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<EmergencyGateEntryHandler> log)
     : IRequestHandler<EmergencyGateEntryCommand, Result<GateEventDto>>
 {
     public async Task<Result<GateEventDto>> Handle(EmergencyGateEntryCommand r, CancellationToken ct)
@@ -128,6 +130,7 @@ public sealed class EmergencyGateEntryHandler(IGateRepository repo, ICurrentUser
         await repo.SaveChangesAsync(ct);
         // Dato pendiente: aviso a la administración por la app y por correo.
         log.LogInformation("Entrada por urgencia ({Reason}) a {Unit}: aviso a la administración", r.Reason, unit.Label);
+        await alerts.ChangedAsync(ctx.ComplexId, ct);
         return Result.Success(e.ToDto());
     }
 }

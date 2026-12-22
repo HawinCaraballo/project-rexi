@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Exceptions;
 using Rexi.Application.Common.Interfaces;
+using Rexi.Application.Gate;
 using Rexi.Application.Finance;
 using Rexi.Application.Pqrs;
 using Rexi.Application.Residential;
@@ -107,7 +108,7 @@ public sealed class ReportMyIncidentValidator : IncidentInputValidator<ReportMyI
 
 public sealed class ReportMyIncidentHandler(
     IIncidentRepository repo, IResidentRepository residents, IIdentityService identity, IStorageService storage, ITriageService triage, IIncidentNotifier notifier,
-    ICurrentUser user, TimeProvider clock, ILogger<ReportMyIncidentHandler> logger) : IRequestHandler<ReportMyIncidentCommand, Result<MyIncidentDto>>
+    ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<ReportMyIncidentHandler> logger) : IRequestHandler<ReportMyIncidentCommand, Result<MyIncidentDto>>
 {
     public async Task<Result<MyIncidentDto>> Handle(ReportMyIncidentCommand r, CancellationToken ct)
     {
@@ -125,7 +126,11 @@ public sealed class ReportMyIncidentHandler(
             repo, storage, triage, logger, complexId, r.Location!, r.Description!, r.Photo, r.PhotoExtension, user.UserId,
             await IncidentView.ActorAsync(identity, user, ct), ReporterKind.Resident, clock.GetUtcNow(), ct);
         await repo.SaveChangesAsync(ct);
-        if (incident.Priority == IncidentPriority.Urgent) await notifier.UrgentAsync(incident, ct);
+        if (incident.Priority == IncidentPriority.Urgent)
+        {
+            await notifier.UrgentAsync(incident, ct);
+            await alerts.ChangedAsync(complexId, ct);
+        }
         return Result.Success(IncidentView.Mine(await repo.GetAsync(incident.Id, ct) ?? incident));
     }
 }
@@ -138,7 +143,7 @@ public sealed class ReportGateIncidentValidator : IncidentInputValidator<ReportG
 
 public sealed class ReportGateIncidentHandler(
     IIncidentRepository repo, IIdentityService identity, IStorageService storage, ITriageService triage, IIncidentNotifier notifier,
-    ICurrentUser user, TimeProvider clock, ILogger<ReportGateIncidentHandler> logger) : IRequestHandler<ReportGateIncidentCommand, Result<MyIncidentDto>>
+    ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<ReportGateIncidentHandler> logger) : IRequestHandler<ReportGateIncidentCommand, Result<MyIncidentDto>>
 {
     public async Task<Result<MyIncidentDto>> Handle(ReportGateIncidentCommand r, CancellationToken ct)
     {
@@ -147,7 +152,11 @@ public sealed class ReportGateIncidentHandler(
             repo, storage, triage, logger, complexId, r.Location!, r.Description!, r.Photo, r.PhotoExtension, user.UserId,
             await IncidentView.ActorAsync(identity, user, ct), ReporterKind.Gate, clock.GetUtcNow(), ct);
         await repo.SaveChangesAsync(ct);
-        if (incident.Priority == IncidentPriority.Urgent) await notifier.UrgentAsync(incident, ct);
+        if (incident.Priority == IncidentPriority.Urgent)
+        {
+            await notifier.UrgentAsync(incident, ct);
+            await alerts.ChangedAsync(complexId, ct);
+        }
         return Result.Success(IncidentView.Mine(await repo.GetAsync(incident.Id, ct) ?? incident));
     }
 }
@@ -208,7 +217,7 @@ public sealed class ChangeIncidentStatusValidator : AbstractValidator<ChangeInci
 }
 
 public sealed class ChangeIncidentStatusHandler(
-    IIncidentRepository repo, IResidentialRepository complexes, IIdentityService identity, IIncidentNotifier notifier, ICurrentUser user, TimeProvider clock)
+    IIncidentRepository repo, IResidentialRepository complexes, IIdentityService identity, IIncidentNotifier notifier, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts)
     : IRequestHandler<ChangeIncidentStatusCommand, Result<IncidentDetailDto>>
 {
     public async Task<Result<IncidentDetailDto>> Handle(ChangeIncidentStatusCommand r, CancellationToken ct)
@@ -230,6 +239,7 @@ public sealed class ChangeIncidentStatusHandler(
         repo.Add(e);
         await repo.SaveChangesAsync(ct);
         if (r.Target == IncidentStatus.Attended) await notifier.AttendedAsync(i, e.Detail, ct);
+        if (i.Priority == IncidentPriority.Urgent) await alerts.ChangedAsync(i.ComplexId, ct);
         return Result.Success(await IncidentView.DetailAsync(repo, i, ct));
     }
 }
@@ -246,7 +256,7 @@ public sealed class ChangeIncidentPriorityValidator : AbstractValidator<ChangeIn
 }
 
 public sealed class ChangeIncidentPriorityHandler(
-    IIncidentRepository repo, IResidentialRepository complexes, IIdentityService identity, IIncidentNotifier notifier, ICurrentUser user, TimeProvider clock)
+    IIncidentRepository repo, IResidentialRepository complexes, IIdentityService identity, IIncidentNotifier notifier, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts)
     : IRequestHandler<ChangeIncidentPriorityCommand, Result<IncidentDetailDto>>
 {
     public async Task<Result<IncidentDetailDto>> Handle(ChangeIncidentPriorityCommand r, CancellationToken ct)
@@ -260,6 +270,7 @@ public sealed class ChangeIncidentPriorityHandler(
         repo.Add(e);
         await repo.SaveChangesAsync(ct);
         if (i.Priority == IncidentPriority.Urgent && before != IncidentPriority.Urgent) await notifier.UrgentAsync(i, ct);
+        if ((i.Priority == IncidentPriority.Urgent) != (before == IncidentPriority.Urgent)) await alerts.ChangedAsync(i.ComplexId, ct);
         return Result.Success(await IncidentView.DetailAsync(repo, i, ct));
     }
 }

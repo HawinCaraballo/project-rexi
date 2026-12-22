@@ -44,6 +44,11 @@ public sealed class GateController(ISender sender) : ControllerBase
     [HttpGet("summary")]
     public async Task<ActionResult<GateSummaryDto>> Summary(CancellationToken ct) => Reply(await sender.Send(new GetGateSummaryQuery(), ct));
 
+    /// <summary>Urgencias y visitas por llegar. El tiempo real (`GateHub`) solo avisa que esta lista cambió.</summary>
+    [HttpGet("alerts")]
+    [ProducesResponseType<IReadOnlyList<GateAlertDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<GateAlertDto>>> Alerts(CancellationToken ct) => Reply(await sender.Send(new GetGateAlertsQuery(), ct));
+
     /// <summary>Bitácora de hoy, lo más reciente primero.</summary>
     [HttpGet("log")]
     public async Task<ActionResult<IReadOnlyList<GateEventDto>>> Log(CancellationToken ct) => Reply(await sender.Send(new GetGateLogQuery(), ct));

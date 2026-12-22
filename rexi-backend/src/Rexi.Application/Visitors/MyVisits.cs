@@ -5,6 +5,7 @@ using MediatR;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Finance;
+using Rexi.Application.Gate;
 using Rexi.Application.Residential;
 using Rexi.Application.Rules;
 using Rexi.Domain.Pqrs;
@@ -137,7 +138,8 @@ public sealed class CreateVisitValidator : AbstractValidator<CreateVisitCommand>
 }
 
 public sealed class CreateVisitHandler(
-    IResidentialRepository repo, IVisitRepository visits, IResidentRepository residents, IRuleRepository rules, IFinanceRepository finance, ICurrentUser user, TimeProvider clock)
+    IResidentialRepository repo, IVisitRepository visits, IResidentRepository residents, IRuleRepository rules, IFinanceRepository finance, ICurrentUser user, TimeProvider clock,
+    IGateAlertSignal alerts)
     : IRequestHandler<CreateVisitCommand, Result<VisitDto>>
 {
     private static ValidationException Field(string key, string message) => new(new Dictionary<string, string[]> { [key] = [message] });
@@ -185,6 +187,7 @@ public sealed class CreateVisitHandler(
         };
         visits.Add(visit);
         await visits.SaveChangesAsync(ct);
+        if (visit.Kind == VisitKind.OneTime) await alerts.ChangedAsync(visit.ComplexId, ct);
         return Result.Success(visit.ToDto(now, set.VisitMaxHours));
     }
 
@@ -201,7 +204,7 @@ public sealed class CreateVisitHandler(
 /// <summary>CU-1.04.05: el QR deja de servir al instante.</summary>
 public sealed record CancelVisitCommand(Guid Id) : IRequest<Result<VisitDto>>;
 
-public sealed class CancelVisitHandler(IResidentialRepository repo, IVisitRepository visits, IRuleRepository rules, ICurrentUser user, TimeProvider clock)
+public sealed class CancelVisitHandler(IResidentialRepository repo, IVisitRepository visits, IRuleRepository rules, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts)
     : IRequestHandler<CancelVisitCommand, Result<VisitDto>>
 {
     public async Task<Result<VisitDto>> Handle(CancelVisitCommand request, CancellationToken ct)
@@ -213,6 +216,7 @@ public sealed class CancelVisitHandler(IResidentialRepository repo, IVisitReposi
         v.UpdatedAt = now;
         v.UpdatedBy = user.UserId;
         await visits.SaveChangesAsync(ct);
+        if (v.Kind == VisitKind.OneTime) await alerts.ChangedAsync(v.ComplexId, ct);
         return Result.Success(v.ToDto(now, (await RuleSet.LoadAsync(rules, v.ComplexId, ct)).VisitMaxHours));
     }
 }

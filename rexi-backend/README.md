@@ -29,13 +29,18 @@ dotnet run --project src/Rexi.API --launch-profile http
 - API: `http://localhost:5080` (el 5000 lo ocupa AirPlay en macOS). Documentación: `/scalar`. Tareas: `/jobs`. Salud: `/health`.
 - Al arrancar aplica las migraciones y crea los roles. Con `Seed__DevPassword` crea `admin@`, `propietario@`, `arrendatario@`, `porteria@` y `plataforma@ejemplo.test`.
 
+## Avisos por correo, push y tiempo real
+- Correo (SendGrid): `Email__ApiKey` y `Email__From`. Push (Firebase): `Push__ServiceAccount`, el JSON de la cuenta de servicio. Sin ellos el aviso llega a la app y el envío externo queda en el log.
+- Hangfire los envía (`entregar-notificaciones` en `/jobs`). Con `Hangfire__Enabled=false` quedan pendientes en `notifications.notification_deliveries`.
+- Portería escucha `/api/v1/hubs/gate` (SignalR, solo *long polling*); la lista sale de `GET /api/v1/gate/alerts`.
+
 ## Con Docker
 Desde la raíz del repo: `cp .env.example .env`, completa los valores y `docker compose up --build`.
 
 ## Logs y telemetría
 - Serilog escribe a la consola (en Azure, Container Apps la guarda en el workspace `rexi-prod-logs`).
 - Con `APPLICATIONINSIGHTS_CONNECTION_STRING` la API envía a Application Insights (`rexi-prod-ai`), vía OpenTelemetry: peticiones, consultas a PostgreSQL dentro de cada petición, llamadas HTTP salientes, excepciones y logs. Sin esa variable (local y pruebas) no se activa.
-- No se registran la sonda `/health` ni las consultas sin petición (sondeo de Hangfire, trabajadores, migraciones): ver `TelemetryNoiseFilter`.
+- No se registran la sonda `/health`, el tiempo real de portería (`/api/v1/hubs/gate`, peticiones que quedan abiertas) ni las consultas sin petición (sondeo de Hangfire, trabajadores, migraciones): ver `TelemetryNoiseFilter`.
 
 ## Alertas en Azure
 | Alerta | Condición | Severidad |
