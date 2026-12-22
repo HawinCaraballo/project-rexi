@@ -68,6 +68,7 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SEED_ADMIN_EMAIL: ${{ vars.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
           ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
@@ -78,6 +79,7 @@ jobs:
             -p deployApps=true apiImage="rexi-api:$TAG" webImage="rexi-web:$TAG" \
                dbConnectionString="$DB_CONNECTION" jwtSecret="$JWT_SECRET" \
                supabaseUrl="$SUPABASE_URL" supabaseServiceKey="$SUPABASE_SERVICE_KEY" \
+               geminiApiKey="$GEMINI_API_KEY" \
                seedAdminEmail="$SEED_ADMIN_EMAIL" seedAdminPassword="$SEED_ADMIN_PASSWORD" \
                alertEmail="$ALERT_EMAIL" keyVaultReaders="$KEY_VAULT_READERS" webApiUrl="$WEB_API_URL"
           url=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs.webUrl.value -o tsv)
