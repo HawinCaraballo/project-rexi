@@ -4,16 +4,18 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Choice";
+import { Checkbox, ChoiceGroup } from "@/components/ui/Choice";
 import { Estado } from "@/components/ui/Estado";
 import { Pagination } from "@/components/ui/Pagination";
 import { useRouter } from "@/i18n/navigation";
 import { fechaCorta, horaCorta } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
-import { useNotifications, usePreferences, useReadAll, useReadNotification, useSavePreferences } from "../hooks/useNotifications";
+import { useChannels, useNotifications, usePreferences, useReadAll, useReadNotification, useSavePreferences } from "../hooks/useNotifications";
 import type { Notificacion, Preferencia } from "../types";
 
 const POR_PAGINA = 20;
+
+type Canal = "inApp" | "email" | "push";
 
 /** Bandeja de notificaciones y preferencias de aviso (openspec/changes/centro-notificaciones; *Supuesto* hasta que el CEO apruebe los textos). */
 export function Bandeja() {
@@ -88,37 +90,56 @@ export function Bandeja() {
 function Preferencias({ enabled }: { enabled: boolean }) {
   const t = useTranslations("notificaciones");
   const q = usePreferences(enabled);
+  const canales = useChannels(enabled).data;
   const guardar = useSavePreferences();
   const [aviso, setAviso] = useState("");
 
-  function cambiar(rows: Preferencia[], type: Preferencia["type"], inApp: boolean) {
+  function cambiar(rows: Preferencia[], type: Preferencia["type"], cambio: Partial<Pick<Preferencia, Canal>>) {
     setAviso("");
     guardar.mutate(
-      rows.map((r) => ({ type: r.type, inApp: r.type === type ? inApp : r.inApp, email: r.email, push: r.push })),
+      rows.map((r) => ({ type: r.type, inApp: r.inApp, email: r.email, push: r.push, ...(r.type === type ? cambio : {}) })),
       { onSuccess: () => setAviso(t("prefs.saved")) },
     );
   }
 
   if (!q.data) return null;
   const rows = q.data;
+  // Solo se ofrecen los canales que de verdad avisan: con proveedor y, en push, con un dispositivo registrado.
+  const otros: Canal[] = [...(canales?.email ? (["email"] as const) : []), ...(canales?.push && canales.devices > 0 ? (["push"] as const) : [])];
   return (
     <section aria-labelledby="prefs-titulo" className="flex flex-col gap-3">
       <h2 id="prefs-titulo" className="type-title">
-        {t("prefs.title")}
+        {t(otros.length ? "prefs.titleChannels" : "prefs.title")}
       </h2>
-      <p className="type-body text-text-secondary">{t("prefs.description")}</p>
+      <p className="type-body text-text-secondary">{t(otros.length ? "prefs.descriptionChannels" : "prefs.description")}</p>
       {guardar.isError && <Banner tone="error">{t("prefs.error")}</Banner>}
       {aviso && <p role="status" className="type-body">{aviso}</p>}
       <ul className="flex flex-col rounded-lg bg-surface px-card shadow-card">
         {rows.map((r) => (
-          <li key={r.type} className="border-b-2 border-divider last:border-0">
-            <Checkbox
-              label={t(`types.${r.type}`)}
-              help={r.critical ? t("prefs.critical") : undefined}
-              checked={r.inApp}
-              disabled={r.critical || guardar.isPending}
-              onChange={(e) => cambiar(rows, r.type, e.target.checked)}
-            />
+          <li key={r.type} className={`border-b-2 border-divider last:border-0 ${otros.length > 0 ? "pt-4 pb-2" : ""}`}>
+            {otros.length === 0 ? (
+              <Checkbox
+                label={t(`types.${r.type}`)}
+                help={r.critical ? t("prefs.critical") : undefined}
+                checked={r.inApp}
+                disabled={r.critical || guardar.isPending}
+                onChange={(e) => cambiar(rows, r.type, { inApp: e.target.checked })}
+              />
+            ) : (
+              <ChoiceGroup legend={t(`types.${r.type}`)} help={r.critical ? t("prefs.critical") : undefined}>
+                <div className="flex flex-wrap gap-x-6">
+                  {(["inApp", ...otros] as const).map((c) => (
+                    <Checkbox
+                      key={c}
+                      label={t(`prefs.channels.${c}`)}
+                      checked={r[c]}
+                      disabled={(c === "inApp" && r.critical) || guardar.isPending}
+                      onChange={(e) => cambiar(rows, r.type, { [c]: e.target.checked })}
+                    />
+                  ))}
+                </div>
+              </ChoiceGroup>
+            )}
           </li>
         ))}
       </ul>

@@ -43,6 +43,15 @@ export function refreshSession(): Promise<RefreshedSession | null> {
   return refreshing;
 }
 
+/** Token para conexiones que no pasan por `apiClient` (tiempo real): lo renueva si está por vencer. Sin sesión, cadena vacía. */
+export async function currentToken(): Promise<string> {
+  const token = useAuthStore.getState().accessToken;
+  if (!token) return "";
+  const { exp } = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as { exp: number };
+  if (exp * 1000 - Date.now() > 30_000) return token;
+  return (await refreshSession())?.accessToken ?? "";
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiError>) => {

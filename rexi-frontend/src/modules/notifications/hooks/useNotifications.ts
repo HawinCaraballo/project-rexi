@@ -39,6 +39,10 @@ export function usePreferences(enabled: boolean) {
   return useQuery({ queryKey: [...clave, "preferences"], queryFn: notificationService.preferences, enabled });
 }
 
+export function useChannels(enabled: boolean) {
+  return useQuery({ queryKey: [...clave, "channels"], queryFn: notificationService.channels, enabled });
+}
+
 export function useSavePreferences() {
   const qc = useQueryClient();
   return useMutation({

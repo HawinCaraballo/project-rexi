@@ -7,6 +7,11 @@ export function useGateSummary(enabled: boolean) {
   return useQuery({ queryKey: [...clave, "summary"], queryFn: gateService.summary, enabled });
 }
 
+/** Urgencias y visitas por llegar. Con tiempo real basta revisar de vez en cuando (una visita entra en la lista al acercarse su hora); sin él, cada minuto. */
+export function useGateAlerts(enabled: boolean, enVivo: boolean) {
+  return useQuery({ queryKey: [...clave, "alerts"], queryFn: gateService.alerts, enabled, refetchInterval: enVivo ? 5 * 60_000 : 60_000 });
+}
+
 export function useGateUnits(enabled: boolean) {
   return useQuery({ queryKey: [...clave, "units"], queryFn: gateService.units, enabled, staleTime: 5 * 60_000 });
 }
@@ -31,6 +36,7 @@ export function useGateRefresh() {
     void qc.invalidateQueries({ queryKey: [...clave, "log"] });
     void qc.invalidateQueries({ queryKey: [...clave, "unit"] });
     void qc.invalidateQueries({ queryKey: [...clave, "inside"] });
+    void qc.invalidateQueries({ queryKey: [...clave, "alerts"] });
   };
 }
 

@@ -31,3 +31,6 @@ export type NotificacionesPage = { items: Notificacion[]; total: number; unread:
 
 /** Un renglón por tipo de aviso. `critical`: la app no se puede apagar. */
 export type Preferencia = { type: NotificationType; critical: boolean; inApp: boolean; email: boolean; push: boolean };
+
+/** Por dónde se puede avisar además de la app. `devices`: dispositivos de la persona registrados para push. */
+export type Canales = { email: boolean; push: boolean; devices: number };

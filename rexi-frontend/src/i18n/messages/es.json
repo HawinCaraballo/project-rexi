@@ -528,9 +528,30 @@
       "description": "Elige de qué quieres recibir aviso dentro de la app.",
       "critical": "Siempre te avisamos de esto en la app.",
       "saved": "Guardamos tus preferencias.",
-      "error": "No pudimos guardar tus preferencias. Inténtalo de nuevo."
+      "error": "No pudimos guardar tus preferencias. Inténtalo de nuevo.",
+      "titleChannels": "Qué te avisamos y por dónde",
+      "descriptionChannels": "Elige por dónde quieres recibir cada aviso.",
+      "channels": {
+        "inApp": "En la app",
+        "email": "Por correo",
+        "push": "En tu dispositivo"
+      }
     },
     "markAllRest": "como leídas"
+  },
+  "avisosPorteria": {
+    "title": "Avisos",
+    "refresh": "Actualizar",
+    "offline": "Sin conexión en tiempo real. Los avisos se revisan cada minuto o con «Actualizar».",
+    "loadError": "No pudimos cargar los avisos.",
+    "loading": "Cargando los avisos…",
+    "empty": "No hay urgencias ni visitas por llegar.",
+    "incident": "Novedad urgente",
+    "emergency": "Entrada por urgencia",
+    "visit": "Por llegar",
+    "unit": "Unidad {unidad}",
+    "plate": "Placa {placa}",
+    "arrives": "Llega a las {hora}"
   },
   "novedades": {
     "title": "Novedades",

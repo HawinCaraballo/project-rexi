@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
+import { Avisos } from "./Avisos";
 import { Buscar, ResumenTurno } from "./Buscar";
 
 export const metadata = { title: "Portería | Rexi" };
@@ -34,6 +35,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
     >
       <h1 className="sr-only">Buscar en portería</h1>
       <Buscar key={estado} estado={estado} />
+      <Avisos />
       {/* Dirección B: lectura rápida del turno en una sola franja (sin tarjetas iguales en fila). */}
       <ResumenTurno />
     </Shell>

@@ -528,9 +528,30 @@
       "description": "Choose what you want to be notified about inside the app.",
       "critical": "We always notify you of this in the app.",
       "saved": "Your preferences were saved.",
-      "error": "We could not save your preferences. Try again."
+      "error": "We could not save your preferences. Try again.",
+      "titleChannels": "What we notify you about and where",
+      "descriptionChannels": "Choose where you want to receive each notification.",
+      "channels": {
+        "inApp": "In the app",
+        "email": "By email",
+        "push": "On your device"
+      }
     },
     "markAllRest": "as read"
+  },
+  "avisosPorteria": {
+    "title": "Alerts",
+    "refresh": "Refresh",
+    "offline": "No real-time connection. Alerts are checked every minute or with “Refresh”.",
+    "loadError": "We couldn't load the alerts.",
+    "loading": "Loading alerts…",
+    "empty": "There are no emergencies or visits on the way.",
+    "incident": "Urgent incident",
+    "emergency": "Emergency entry",
+    "visit": "On the way",
+    "unit": "Unit {unidad}",
+    "plate": "Plate {placa}",
+    "arrives": "Arrives at {hora}"
   },
   "novedades": {
     "title": "Incidents",
