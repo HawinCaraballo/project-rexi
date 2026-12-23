@@ -31,6 +31,12 @@ public sealed record ExtraordinaryFeeDto(
     ExtraordinarySplit Split, decimal Amount, decimal TotalAmount, int Units,
     ExtraordinaryFeeStatus Status, string? CancelReason, bool CanEdit, bool CanCancel);
 
+/// <summary>Lo que pagaría una unidad.</summary>
+public sealed record ExtraordinaryShareDto(Guid UnitId, string TowerName, string Number, decimal Amount);
+
+/// <summary>Reparto de un valor entre las unidades, antes de guardarlo. <c>TotalAmount</c> es la suma exacta de las partes.</summary>
+public sealed record ExtraordinaryPreviewDto(decimal TotalAmount, IReadOnlyList<ExtraordinaryShareDto> Rows);
+
 /// <summary>Lo que se escribe al crear o editar.</summary>
 public sealed record ExtraordinaryFeeInput(string Name, string? Reason, string? ActReference, DateOnly ChargeDate, ExtraordinarySplit Split, decimal Amount);
 
@@ -52,7 +58,7 @@ public sealed class ExtraordinaryFeeInputValidator : AbstractValidator<Extraordi
         RuleFor(x => x.Name).NotEmpty().WithMessage("Escribe el nombre").MaximumLength(120);
         RuleFor(x => x.Reason).MaximumLength(500);
         RuleFor(x => x.ActReference).MaximumLength(120);
-        RuleFor(x => x.Amount).GreaterThan(0).WithMessage("Escribe un valor mayor que cero");
+        RuleFor(x => x.Amount).AtLeastOnePeso();
         RuleFor(x => x.Split).IsInEnum();
     }
 }
@@ -60,6 +66,10 @@ public sealed class ExtraordinaryFeeInputValidator : AbstractValidator<Extraordi
 /// <summary>Reglas que comparten crear y editar: reparto entre las unidades y fecha del mes.</summary>
 internal static class ExtraordinaryRules
 {
+    /// <summary>Se guarda en pesos enteros: menos de medio peso quedaría en $ 0.</summary>
+    public static IRuleBuilderOptions<T, decimal> AtLeastOnePeso<T>(this IRuleBuilder<T, decimal> rule) =>
+        rule.Must(v => FeeCalculator.Pesos(v) > 0).WithMessage("Escribe un valor mayor que cero");
+
     public static DateOnly Today(TimeProvider clock) => ColombiaDate.Of(clock.GetUtcNow());
 
     public static void Validate(ExtraordinaryFeeInput input)
@@ -75,12 +85,12 @@ internal static class ExtraordinaryRules
         new(new Dictionary<string, string[]> { ["chargeDate"] = ["Elige una fecha de hoy en adelante"] });
 
     /// <summary>Partes por unidad según el reparto; falla si no hay unidades o, por coeficiente, si no hay coeficientes.</summary>
-    public static Result<IReadOnlyDictionary<Guid, decimal>> Allocate(ExtraordinaryFeeInput input, IReadOnlyList<Rexi.Domain.Residential.Unit> units)
+    public static Result<IReadOnlyDictionary<Guid, decimal>> Allocate(ExtraordinarySplit split, decimal amount, IReadOnlyList<Rexi.Domain.Residential.Unit> units)
     {
         if (units.Count == 0) return Result.Failure<IReadOnlyDictionary<Guid, decimal>>(ExtraordinaryErrors.NoUnits);
-        if (input.Split == ExtraordinarySplit.FixedPerUnit)
-            return Result.Success(ExtraordinaryDistribution.Fixed(input.Amount, units.Select(u => u.Id).ToList()));
-        var shares = ExtraordinaryDistribution.ByCoefficient(input.Amount, units.Select(u => (u.Id, u.TotalCoefficient)).ToList());
+        if (split == ExtraordinarySplit.FixedPerUnit)
+            return Result.Success(ExtraordinaryDistribution.Fixed(amount, units.Select(u => u.Id).ToList()));
+        var shares = ExtraordinaryDistribution.ByCoefficient(amount, units.Select(u => (u.Id, u.TotalCoefficient)).ToList());
         return shares.Count == 0
             ? Result.Failure<IReadOnlyDictionary<Guid, decimal>>(ExtraordinaryErrors.NoCoefficients)
             : Result.Success(shares);
@@ -110,6 +120,38 @@ internal static class ExtraordinaryRules
         amounts.Select(a => new ExtraordinaryChargeShare { ChargeId = chargeId, UnitId = a.Key, Amount = a.Value, CreatedAt = now });
 }
 
+/// <summary>Cuánto pagaría cada unidad con ese valor y ese reparto. No guarda nada; es el mismo cálculo que al crear.</summary>
+public sealed record PreviewExtraordinaryFeeQuery(Guid ComplexId, ExtraordinarySplit Split, decimal Amount) : IRequest<Result<ExtraordinaryPreviewDto>>;
+
+public sealed class PreviewExtraordinaryFeeValidator : AbstractValidator<PreviewExtraordinaryFeeQuery>
+{
+    public PreviewExtraordinaryFeeValidator()
+    {
+        RuleFor(x => x.Amount).AtLeastOnePeso();
+        RuleFor(x => x.Split).IsInEnum();
+    }
+}
+
+public sealed class PreviewExtraordinaryFeeHandler(IResidentialRepository repo, ICurrentUser user)
+    : IRequestHandler<PreviewExtraordinaryFeeQuery, Result<ExtraordinaryPreviewDto>>
+{
+    public async Task<Result<ExtraordinaryPreviewDto>> Handle(PreviewExtraordinaryFeeQuery request, CancellationToken ct)
+    {
+        var loaded = await ComplexAccess.LoadAsync(repo, user, request.ComplexId, ct);
+        if (loaded.IsFailure) return Result.Failure<ExtraordinaryPreviewDto>(loaded.Error!);
+        var units = await repo.GetUnitEntitiesAsync(request.ComplexId, ct);
+        var allocated = ExtraordinaryRules.Allocate(request.Split, request.Amount, units);
+        if (allocated.IsFailure) return Result.Failure<ExtraordinaryPreviewDto>(allocated.Error!);
+
+        var towers = (await repo.GetTowerEntitiesAsync(request.ComplexId, ct)).ToDictionary(t => t.Id, t => t.Name);
+        var rows = units
+            .Select(u => new ExtraordinaryShareDto(u.Id, towers.GetValueOrDefault(u.TowerId, ""), u.Number, allocated.Value![u.Id]))
+            .OrderBy(r => r.TowerName, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Number.PadLeft(10, '0'))
+            .ToList();
+        return Result.Success(new ExtraordinaryPreviewDto(rows.Sum(r => r.Amount), rows));
+    }
+}
+
 /// <summary>Crea una extraordinaria y guarda la parte de cada unidad. No se puede crear en un mes que ya tiene cuotas.</summary>
 public sealed record CreateExtraordinaryFeeCommand(Guid ComplexId, ExtraordinaryFeeInput Input) : IRequest<Result<ExtraordinaryFeeDto>>;
 
@@ -128,7 +170,7 @@ public sealed class CreateExtraordinaryFeeHandler(IResidentialRepository repo, I
         if ((await finance.GetFeesAsync(request.ComplexId, period.ToString(), false, ct)).Count > 0)
             return Result.Failure<ExtraordinaryFeeDto>(ExtraordinaryErrors.PeriodHasFees);
 
-        var allocated = ExtraordinaryRules.Allocate(input, await repo.GetUnitEntitiesAsync(request.ComplexId, ct));
+        var allocated = ExtraordinaryRules.Allocate(input.Split, input.Amount, await repo.GetUnitEntitiesAsync(request.ComplexId, ct));
         if (allocated.IsFailure) return Result.Failure<ExtraordinaryFeeDto>(allocated.Error!);
 
         var now = clock.GetUtcNow();
@@ -140,7 +182,7 @@ public sealed class CreateExtraordinaryFeeHandler(IResidentialRepository repo, I
             ActReference = string.IsNullOrWhiteSpace(input.ActReference) ? null : input.ActReference.Trim(),
             ChargeDate = input.ChargeDate,
             Split = input.Split,
-            Amount = Math.Round(input.Amount, 0, MidpointRounding.AwayFromZero),
+            Amount = FeeCalculator.Pesos(input.Amount),
             CreatedAt = now,
         };
         var shares = ExtraordinaryRules.NewShares(charge.Id, allocated.Value!, now).ToList();
@@ -182,7 +224,7 @@ public sealed class UpdateExtraordinaryFeeHandler(IResidentialRepository repo, I
                 return Result.Failure<ExtraordinaryFeeDto>(ExtraordinaryErrors.PeriodHasFees);
         }
 
-        var allocated = ExtraordinaryRules.Allocate(input, await repo.GetUnitEntitiesAsync(request.ComplexId, ct));
+        var allocated = ExtraordinaryRules.Allocate(input.Split, input.Amount, await repo.GetUnitEntitiesAsync(request.ComplexId, ct));
         if (allocated.IsFailure) return Result.Failure<ExtraordinaryFeeDto>(allocated.Error!);
 
         var now = clock.GetUtcNow();
@@ -191,7 +233,7 @@ public sealed class UpdateExtraordinaryFeeHandler(IResidentialRepository repo, I
         charge.ActReference = string.IsNullOrWhiteSpace(input.ActReference) ? null : input.ActReference.Trim();
         charge.ChargeDate = input.ChargeDate;
         charge.Split = input.Split;
-        charge.Amount = Math.Round(input.Amount, 0, MidpointRounding.AwayFromZero);
+        charge.Amount = FeeCalculator.Pesos(input.Amount);
         charge.UpdatedAt = now;
         finance.RemoveExtraordinaryShares(oldShares);
         var shares = ExtraordinaryRules.NewShares(charge.Id, allocated.Value!, now).ToList();
@@ -238,6 +280,8 @@ public sealed class CancelExtraordinaryFeeHandler(IResidentialRepository repo, I
             share.FeeId = null;
         }
         var now = clock.GetUtcNow();
+        // Se escriben todas las partes, también las libres: si al mismo tiempo se generan las cuotas, una de las dos responde 409.
+        foreach (var share in shares) share.UpdatedAt = now;
         charge.Cancel(request.Reason, now);
         charge.UpdatedAt = now;
         await finance.SaveChangesAsync(ct);
