@@ -650,7 +650,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.Property(c => c.Section).HasMaxLength(20);
             // El vector es un detalle de la base: el dominio no lo conoce.
             b.Property<Pgvector.Vector>(EmbeddingColumn).HasColumnType($"vector({EmbeddingSize})").IsRequired();
-            b.HasIndex(EmbeddingColumn).HasMethod("hnsw").HasOperators("vector_cosine_ops");
+            // Sin índice vectorial a propósito: hnsw e ivfflat son aproximados y filtran por conjunto después, así que pueden perder
+            // fragmentos. Se compara con todos los del conjunto (unos 7 ms con 2.400).
             b.HasIndex(c => c.ComplexId);
             b.HasOne<Rexi.Domain.Knowledge.KnowledgeDocument>().WithMany().HasForeignKey(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne<Rexi.Domain.Knowledge.DocumentVersion>().WithMany().HasForeignKey(c => c.VersionId).OnDelete(DeleteBehavior.Cascade);
