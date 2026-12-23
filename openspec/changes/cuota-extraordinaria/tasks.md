@@ -19,7 +19,7 @@
 
 ## 4. Cuenta y recibo
 
-- [x] 4.1 `AccountBuilder`, `MyAccount` y el recibo muestran la línea con su nombre. Verificar con pruebas de integración de Mi cuenta. (`ExtraordinaryItems.AttachAsync` en Mi cuenta y el estado de cuenta, con prueba. El recibo de cuota hoy solo va al log y el `RC-` es de pagos: queda para cuando exista el recibo de cuota.)
+- [x] 4.1 `AccountBuilder`, `MyAccount` y el recibo muestran la línea con su nombre. Verificar con pruebas de integración de Mi cuenta. (`ExtraordinaryItems.AttachAsync` en Mi cuenta y el estado de cuenta, con prueba. El recibo de la cuota existe desde el PR #83 y lleva «Extraordinaria: Nombre»; la prueba `Mi_cuenta_muestra_la_extraordinaria_con_su_nombre` lo cubre.)
 
 ## 5. Frontend
 
@@ -29,6 +29,12 @@
 ## 6. Cierre
 
 - [x] 6.1 Correr `dotnet test`, `npx next build` y `npm run check`; actualizar `docs/TRASPASO.md`.
+
+## 7. Ajustes de cierre
+
+- [x] 7.1 Vista previa del reparto por unidad antes de guardar: `POST …/extraordinary-fees/preview` y «Ver cuánto paga cada unidad» en el formulario (antes solo salía una frase). Verificar con «Ver el reparto antes de guardar».
+- [x] 7.2 Rechazar valores que en pesos enteros quedan en $ 0. Verificar con «Valor inválido».
+- [x] 7.3 `xmin` en `extraordinary_charge_shares` (migración `ExtraordinaryShareConcurrency`, sin cambios en las tablas) para que editar o cancelar mientras se generan las cuotas no las descuadre. Verificar con los dos escenarios de «Cambios al mismo tiempo».
 
 ## Workflow follow-up
 
