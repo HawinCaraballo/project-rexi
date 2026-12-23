@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rexi.Domain.Enums;
 using Rexi.Domain.Residential;
+using Rexi.Domain.Visitors;
 using Rexi.Infrastructure.Identity;
 
 namespace Rexi.Infrastructure.Persistence;
@@ -473,6 +474,18 @@ public static class DevSeeder
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Hora de la encomienda de ejemplo «entregada hoy»: hace 30 minutos, sin pasarse al día anterior en Colombia
+    /// (entre las 00:00 y las 00:30 queda a la medianoche).
+    /// </summary>
+    public static DateTimeOffset DemoDeliveryAt(DateTimeOffset now)
+    {
+        var today = DateOnly.FromDateTime(Colombia.Local(now).DateTime);
+        var midnight = Colombia.At(today, TimeOnly.MinValue);
+        var halfHourAgo = now.AddMinutes(-30);
+        return (halfHourAgo < midnight ? midnight : halfHourAgo).ToUniversalTime();
+    }
+
     private static async Task SeedDemoParcelsAsync(RexiDbContext db, CancellationToken ct)
     {
         if (await db.Parcels.AnyAsync(p => p.ComplexId == DemoComplexId, ct)) return;
@@ -499,7 +512,7 @@ public static class DevSeeder
             var log = new Rexi.Domain.Gate.GateEvent
             {
                 ComplexId = DemoComplexId, UnitId = b302, Kind = Rexi.Domain.Gate.GateEventKind.Parcel, Who = "Sofía Castro | Con código",
-                UnitLabel = "B-302", Note = "1 encomienda entregada", At = now.AddMinutes(-30),
+                UnitLabel = "B-302", Note = "1 encomienda entregada", At = DemoDeliveryAt(now),
             };
             var d = new Rexi.Domain.Parcels.ParcelDelivery
             {
