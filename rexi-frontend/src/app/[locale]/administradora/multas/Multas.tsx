@@ -25,7 +25,7 @@ type Accion = "approve" | "reject" | "annul" | "accept" | "dismiss";
 const estados: FineStatus[] = ["pendingApproval", "approved", "inAppeal", "final", "charged", "rejected", "dismissed", "annulled"];
 const PAGE = 20;
 
-/** A7 Multas (openspec/changes/agregar-multas): bandeja con filtros, detalle con historial, decisiones y apelaciones. */
+/** A7 Multas (openspec/specs/fines): bandeja con filtros, detalle con historial, decisiones y apelaciones. */
 export function Multas() {
   const t = useTranslations("multas");
   const listo = useRequireSession();

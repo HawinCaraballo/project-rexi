@@ -22,6 +22,7 @@ import { Datum, PageTitle, Panel } from "@/app/_wireframes/Shell";
 import { aStatus } from "@/app/_wireframes/estados";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { USE_DEMO_DATA } from "@/lib/constants";
+import { DetalleCuota } from "@/modules/finance/components/DetalleCuota";
 import { EstadoDeCuentaApi } from "./EstadoDeCuentaApi";
 
 const estadoPago: Record<Pago["estado"], string> = { aplicado: "Aplicado", en_validacion: "En validación", rechazado: "Rechazado", anulado: "Anulado" };
@@ -61,6 +62,7 @@ function EstadoDeCuentaDemo({ estado, unidadInicial }: { estado: string; unidadI
   const escribir = (f: (l: Pago[]) => Pago[]) => (usarDemo ? actualizarDemo((d) => ({ ...d, pagos: f(d.pagos) })) : setLocal(f));
   const [registrar, setRegistrar] = useState(false);
   const [anulando, setAnulando] = useState<Pago | null>(() => (mora ? (pagosDeUnidad("A-103").find((p) => p.estado === "aplicado" && p.cuotaIds.some((id) => id.includes("2026-11"))) ?? null) : null));
+  const [viendo, setViendo] = useState<Cuota | null>(null);
   const [recibo, setRecibo] = useState<Pago | null>(null);
   const [resultado, setResultado] = useState<string | null>(null);
   // E1: con «Error al ejecutar», el primer intento de registrar y el de anular fallan; el diálogo sigue abierto.
@@ -192,6 +194,11 @@ function EstadoDeCuentaDemo({ estado, unidadInicial }: { estado: string; unidadI
           rows={estado === "vacio" ? [] : porCuota.toReversed()}
           loading={estado === "cargando"}
           rowKey={(d) => d.cuota.id}
+          actions={(d) => (
+            <Button size="sm" variant="ghost" onClick={() => setViendo(d)}>
+              Ver <span className="sr-only">{nombrePeriodo(d.cuota.periodo)}</span>
+            </Button>
+          )}
           empty={<EmptyState title="Esta unidad aún no tiene cuotas" description="Aparecen cuando se generen las del próximo mes." />}
         />
       </section>
@@ -238,6 +245,8 @@ function EstadoDeCuentaDemo({ estado, unidadInicial }: { estado: string; unidadI
           );
         }}
       />
+
+      <DetalleCuota fila={viendo} onClose={() => setViendo(null)} />
 
       <Recibo pago={recibo} propietario={r.nombre} onClose={() => setRecibo(null)} />
 
@@ -457,6 +466,8 @@ export interface DatosRecibo {
   /** Periodos AAAA-MM; vacío = «Saldo de la unidad». */
   aplicadoA: string[];
   monto: number;
+  /** Multas de las cuotas que cubre el pago; sin ellas no se muestra la línea. */
+  multas?: { falta: string; valor: number }[];
 }
 
 /** Diálogo «Recibo» (CU-1.02.11-01). Con API recibe la descarga y el reenvío; en la demo los botones no hacen nada. */
@@ -513,6 +524,17 @@ export function ReciboDialog({
             <Datum label="Monto" strong numeric>
               {formatCOP(datos.monto)}
             </Datum>
+            {/* Igual que el PDF: la suma y cada falta con su valor. */}
+            {datos.multas && datos.multas.length > 0 && (
+              <Datum label="Multas" numeric>
+                {formatCOP(datos.multas.reduce((s, m) => s + m.valor, 0))}
+                {datos.multas.map((m, i) => (
+                  <span key={i} className="block type-body-sm text-text-secondary">
+                    {m.falta}: <span className="whitespace-nowrap">{formatCOP(m.valor)}</span>
+                  </span>
+                ))}
+              </Datum>
+            )}
           </dl>
         </div>
       )}

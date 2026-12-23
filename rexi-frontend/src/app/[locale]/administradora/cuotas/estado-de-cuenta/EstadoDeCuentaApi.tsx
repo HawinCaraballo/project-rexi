@@ -13,6 +13,7 @@ import { Datum, PageTitle, Panel } from "@/app/_wireframes/Shell";
 import type { MedioPago } from "@/data";
 import { formatCOP } from "@/lib/format";
 import { fechaCorta, nombrePeriodo } from "@/lib/fechas";
+import { cuotaDeApi, DetalleCuota, type CuotaConSaldo } from "@/modules/finance/components/DetalleCuota";
 import { InteresDeMora } from "@/modules/finance/components/InteresDeMora";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useActiveComplexId, useComplex } from "@/modules/residential/hooks/useResidential";
@@ -75,6 +76,7 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
   const [anulando, setAnulando] = useState<PaymentRow | null>(null);
   const [resultado, setResultado] = useState<string | null>(null);
   const conjunto = useComplex(complexId);
+  const [viendo, setViendo] = useState<CuotaConSaldo | null>(null);
   const [recibo, setRecibo] = useState<PaymentRow | null>(null);
   const [errorRecibo, setErrorRecibo] = useState<string | null>(null);
   const [errorPaz, setErrorPaz] = useState(false);
@@ -182,6 +184,11 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
             rows={c?.fees ?? []}
             loading={cargando}
             rowKey={(f) => f.id}
+            actions={(f) => (
+              <Button size="sm" variant="ghost" onClick={() => setViendo(cuotaDeApi(f))}>
+                Ver <span className="sr-only">{nombrePeriodo(f.period)}</span>
+              </Button>
+            )}
             empty={<EmptyState title="Esta unidad aún no tiene cuotas" description="Aparecen cuando se generen las del próximo mes." />}
           />
         </section>
@@ -223,6 +230,8 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
           />
         </section>
 
+        <DetalleCuota fila={viendo} onClose={() => setViendo(null)} />
+
         <ReciboDialog
           numero={recibo?.receiptCode ?? null}
           conjunto={conjunto.data?.name ?? ""}
@@ -235,6 +244,7 @@ export function EstadoDeCuentaApi({ unidadInicial }: { unidadInicial?: string })
               referencia: recibo.reference || "Sin referencia",
               aplicadoA: recibo.periods,
               monto: recibo.amount,
+              multas: recibo.fineItems?.map((m) => ({ falta: m.offense, valor: m.amount })),
             }
           }
           error={errorRecibo}

@@ -26,7 +26,7 @@ internal static class FineFiles
     }
 }
 
-/// <summary>Portería propone multas (openspec/changes/agregar-multas). Nunca ve valores. El conjunto sale del token del vigilante.</summary>
+/// <summary>Portería propone multas (openspec/specs/fines). Nunca ve valores. El conjunto sale del token del vigilante.</summary>
 [ApiController]
 [Route("api/v1/gate/fines")]
 [Authorize(Policy = Policies.Gate)]

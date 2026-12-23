@@ -13,7 +13,7 @@ using ValidationException = Rexi.Application.Common.Exceptions.ValidationExcepti
 
 namespace Rexi.Application.Fines;
 
-// Multas (openspec/changes/agregar-multas; *Supuesto* hasta que el CEO apruebe el alcance).
+// Multas (openspec/specs/fines; *Supuesto* hasta que el CEO apruebe el alcance).
 
 /// <summary>Cómo se muestra una multa y quién actúa.</summary>
 internal static class FineView

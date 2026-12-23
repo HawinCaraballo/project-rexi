@@ -3,7 +3,7 @@ using Rexi.Domain.Pqrs;
 
 namespace Rexi.Domain.Fines;
 
-/// <summary>Estado de una multa (openspec/changes/agregar-multas; *Supuesto* hasta que el CEO apruebe el alcance).</summary>
+/// <summary>Estado de una multa (openspec/specs/fines; *Supuesto* hasta que el CEO apruebe el alcance).</summary>
 public enum FineStatus
 {
     /// <summary>Propuesta por el vigilante; sin valor ni efecto en la cuenta.</summary>
