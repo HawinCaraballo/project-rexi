@@ -287,4 +287,59 @@ public class AccountEndpointsTests(RexiApiFactory factory)
         var tenant = await As("arrendatario@ejemplo.test");
         Assert.Equal(HttpStatusCode.Forbidden, (await tenant.GetAsync("/api/v1/me/account/clearance")).StatusCode);
     }
+
+    [Fact]
+    public async Task El_residente_descarga_el_recibo_de_su_cuota_con_y_sin_pago()
+    {
+        // CU-1.02.06-08: «Descargar recibo» sirve con la cuota pendiente; con un pago aplicado, además lo muestra.
+        const string period = "2032-04";
+        var admin = await As("admin@ejemplo.test");
+        var owner = await As("propietario@ejemplo.test");
+        var complexes = await admin.GetFromJsonAsync<JsonElement>("/api/v1/complexes");
+        var id = complexes.EnumerateArray().First(c => c.GetProperty("name").GetString()!.Contains("Mirador")).GetProperty("id").GetString()!;
+        var unit = (await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/account")).GetProperty("unitId").GetString();
+
+        // En borrador el residente todavía no la ve: tampoco su recibo.
+        (await admin.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period })).EnsureSuccessStatusCode();
+        var fees = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees?period={period}")).EnumerateArray().ToList();
+        var mine = fees.Single(f => f.GetProperty("unitId").GetString() == unit && f.GetProperty("status").GetString() == "draft").GetProperty("id").GetString();
+        var other = fees.First(f => f.GetProperty("unitId").GetString() != unit).GetProperty("id").GetString();
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/v1/me/account/fees/{mine}/receipt")).StatusCode);
+
+        await SendPeriod(admin, period);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/v1/me/account/fees/{other}/receipt")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync($"/api/v1/me/account/fees/{mine}/receipt")).StatusCode);
+
+        // El PDF provisional es texto sin comprimir en Latin-1.
+        async Task<string> Pdf(HttpClient who)
+        {
+            var res = await who.GetAsync($"/api/v1/me/account/fees/{mine}/receipt");
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            Assert.Equal("application/pdf", res.Content.Headers.ContentType?.MediaType);
+            return System.Text.Encoding.Latin1.GetString(await res.Content.ReadAsByteArrayAsync());
+        }
+        var pending = await Pdf(owner);
+        Assert.Contains("(Cuota de abril de 2032)", pending);
+        Assert.Contains("(A-103)", pending);
+        Assert.Contains("(Administración)", pending);
+        Assert.Contains("(Total)", pending);
+        Assert.Contains("(Pendiente)", pending);
+        // Solo las partidas distintas de cero.
+        Assert.DoesNotContain("(Extraordinaria", pending);
+        Assert.DoesNotContain("(Pago RC-", pending);
+        // F6: el arrendatario ve la cuota igual que el propietario; solo el paz y salvo es del propietario.
+        Assert.Equal(pending, await Pdf(await As("arrendatario@ejemplo.test")));
+
+        var url = $"/api/v1/complexes/{id}/accounts/{unit}";
+        var due = (await admin.GetFromJsonAsync<JsonElement>(url)).GetProperty("account").GetProperty("balanceDue").GetDecimal();
+        var paid = await (await admin.PostAsJsonAsync($"{url}/payments", new { amount = due, paidOn = "2026-12-09", method = "cash", reference = "RECIBO-1" })).Content.ReadFromJsonAsync<JsonElement>();
+        var row = paid.GetProperty("account").GetProperty("payments").EnumerateArray().Single(p => p.GetProperty("reference").GetString() == "RECIBO-1");
+        var withPayment = await Pdf(owner);
+        Assert.Contains($"(Pago {row.GetProperty("receiptCode").GetString()})", withPayment);
+        Assert.Contains("9 de Dic de 2026 | Efectivo | RECIBO-1", withPayment);
+
+        // Anulado, el pago deja de respaldar la cuota.
+        (await admin.PostAsJsonAsync($"{url}/payments/{row.GetProperty("id").GetString()}/void", new { reason = "Prueba del recibo" })).EnsureSuccessStatusCode();
+        Assert.DoesNotContain("(Pago RC-", await Pdf(owner));
+    }
 }

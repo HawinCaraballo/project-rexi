@@ -36,6 +36,16 @@ public sealed class AccountController(ISender sender, IConfiguration config) : C
         return result.IsSuccess ? File(result.Value!.Content, result.Value.ContentType, result.Value.FileName) : this.ToProblem(result.Error!);
     }
 
+    /// <summary>CU-1.02.06-08: PDF del recibo de una cuota enviada de la unidad, pagada o no; 404 si es de otra unidad o sigue en borrador.</summary>
+    [HttpGet("fees/{feeId:guid}/receipt")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> FeeReceipt(Guid feeId, CancellationToken ct)
+    {
+        var result = await sender.Send(new GetMyFeeReceiptPdfQuery(feeId), ct);
+        return result.IsSuccess ? File(result.Value!.Content, result.Value.ContentType, result.Value.FileName) : this.ToProblem(result.Error!);
+    }
+
     /// <summary>
     /// CU-1.02.07: sube el comprobante (multipart: <c>file</c>, <c>amount</c>, <c>paidOn</c> yyyy-MM-dd y <c>feeId</c>,
     /// vacío para «Varias cuotas»). Devuelve la cuenta con el pago en validación.
