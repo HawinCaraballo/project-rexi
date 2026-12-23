@@ -8,6 +8,13 @@
 GET {{host}}/api/v1/complexes/{{complexId}}/extraordinary-fees
 Authorization: Bearer {{token}}
 
+### Vista previa del reparto (no guarda nada)
+POST {{host}}/api/v1/complexes/{{complexId}}/extraordinary-fees/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "split": "byCoefficient", "amount": 10000000 }
+
 ### Crear (por coeficiente: amount es el total; fixedPerUnit: amount es el valor de cada unidad)
 POST {{host}}/api/v1/complexes/{{complexId}}/extraordinary-fees
 Authorization: Bearer {{token}}

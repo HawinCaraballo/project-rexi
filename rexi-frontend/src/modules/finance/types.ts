@@ -323,6 +323,12 @@ export interface ExtraordinaryFee {
   canCancel: boolean;
 }
 
+/** Cuánto pagaría cada unidad, sin guardar nada. */
+export interface ExtraordinaryPreview {
+  totalAmount: number;
+  rows: { unitId: string; towerName: string; number: string; amount: number }[];
+}
+
 export interface ExtraordinaryFeeInput {
   name: string;
   reason?: string;

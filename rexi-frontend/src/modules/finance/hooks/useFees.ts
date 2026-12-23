@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isApiError } from "@/lib/apiErrors";
 import { accountService, extraordinaryService, feeService, receiptService, unitAccountService } from "../services/feeService";
-import type { ExtraordinaryFeeInput, GenerateFeesInput, RegisterPaymentInput } from "../types";
+import type { ExtraordinaryFeeInput, ExtraordinarySplit, GenerateFeesInput, RegisterPaymentInput } from "../types";
 
 export const feeKeys = {
   all: (complexId: string) => ["complexes", complexId, "fees"] as const,
@@ -163,10 +163,24 @@ export function useVoidPayment(complexId: string | null, unitId: string | null) 
   });
 }
 
-const extraKeys = { all: (complexId: string) => ["complexes", complexId, "extraordinary-fees"] as const };
+const extraKeys = {
+  all: (complexId: string) => ["complexes", complexId, "extraordinary-fees"] as const,
+  preview: (complexId: string, split: ExtraordinarySplit, amount: number) => ["complexes", complexId, "extraordinary-fees", "preview", split, amount] as const,
+};
 
 export function useExtraordinaryFees(complexId: string | null) {
   return useQuery({ queryKey: extraKeys.all(complexId ?? ""), queryFn: () => extraordinaryService.list(complexId!), enabled: Boolean(complexId) });
+}
+
+/** Reparto por unidad antes de guardar: se pide solo al abrirlo. Sin caché, porque los coeficientes pueden cambiar. */
+export function useExtraordinaryPreview(complexId: string, split: ExtraordinarySplit, amount: number, enabled: boolean) {
+  return useQuery({
+    queryKey: extraKeys.preview(complexId, split, amount),
+    queryFn: () => extraordinaryService.preview(complexId, split, amount),
+    enabled: enabled && Boolean(complexId),
+    gcTime: 0,
+    retry: false,
+  });
 }
 
 /** Crear, editar y cancelar cambian lo que muestra la vista previa de cuotas: se refrescan las dos listas. */

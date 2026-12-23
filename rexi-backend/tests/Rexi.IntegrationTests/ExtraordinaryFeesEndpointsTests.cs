@@ -1,8 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Rexi.Application.Finance;
+using Rexi.Infrastructure.Finance;
 
 namespace Rexi.IntegrationTests;
 
@@ -113,6 +117,11 @@ public class ExtraordinaryFeesEndpointsTests(RexiApiFactory factory)
         var zero = await c.PostAsJsonAsync($"/api/v1/complexes/{id}/extraordinary-fees", Body("Fachada", date, "byCoefficient", 0));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, zero.StatusCode);
         Assert.True((await zero.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("amount", out _));
+
+        // Menos de un peso se guardaría como $ 0.
+        var cents = await c.PostAsJsonAsync($"/api/v1/complexes/{id}/extraordinary-fees", Body("Fachada", date, "fixedPerUnit", 0.4m));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, cents.StatusCode);
+        Assert.True((await cents.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("amount", out _));
 
         var past = await c.PostAsJsonAsync($"/api/v1/complexes/{id}/extraordinary-fees", Body("Fachada", new DateOnly(2020, 1, 1), "byCoefficient", 1_000_000));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, past.StatusCode);
@@ -287,6 +296,138 @@ public class ExtraordinaryFeesEndpointsTests(RexiApiFactory factory)
         var item = fee.GetProperty("extraordinaryItems")[0];
         Assert.Equal("Cámaras de seguridad", item.GetProperty("name").GetString());
         Assert.Equal(40_000, item.GetProperty("amount").GetDecimal());
+
+        // El recibo de la cuota la lleva con el mismo nombre (el PDF provisional es texto sin comprimir en Latin-1).
+        var pdf = Encoding.Latin1.GetString(await owner.GetByteArrayAsync($"/api/v1/me/account/fees/{fee.GetProperty("id").GetString()}/receipt"));
+        Assert.Contains("(Extraordinaria: Cámaras de seguridad)", pdf);
+        Assert.Contains("($ 40.000)", pdf);
+    }
+
+    [Fact]
+    public async Task La_vista_previa_dice_cuanto_paga_cada_unidad_sin_guardar_nada()
+    {
+        var c = await Admin();
+        var id = await ComplexWithUnits(c, "Conjunto Extra Vista Previa", "900.000.211-1");
+        var url = $"/api/v1/complexes/{id}/extraordinary-fees";
+
+        // $ 10.000.001 entre cuatro partes iguales: el peso que sobra va a una sola unidad y la suma es exacta.
+        var res = await c.PostAsJsonAsync($"{url}/preview", new { split = "byCoefficient", amount = 10_000_001 });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var preview = await res.Content.ReadFromJsonAsync<JsonElement>();
+        var rows = preview.GetProperty("rows").EnumerateArray().ToList();
+        Assert.Equal(10_000_001, preview.GetProperty("totalAmount").GetDecimal());
+        Assert.Equal(["Torre A 101", "Torre A 102", "Torre B 101", "Torre B 102"], rows.Select(x => $"{x.GetProperty("towerName").GetString()} {x.GetProperty("number").GetString()}"));
+        Assert.Equal(10_000_001, rows.Sum(x => x.GetProperty("amount").GetDecimal()));
+        Assert.Equal(1, rows.Count(x => x.GetProperty("amount").GetDecimal() == 2_500_001));
+
+        var fixedSplit = await (await c.PostAsJsonAsync($"{url}/preview", new { split = "fixedPerUnit", amount = 50_000 })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(200_000, fixedSplit.GetProperty("totalAmount").GetDecimal());
+
+        var zero = await c.PostAsJsonAsync($"{url}/preview", new { split = "byCoefficient", amount = 0 });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, zero.StatusCode);
+        Assert.True((await zero.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("amount", out _));
+
+        Assert.Equal(0, (await c.GetFromJsonAsync<JsonElement>(url)).GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await c.PostAsJsonAsync($"/api/v1/complexes/{Guid.NewGuid()}/extraordinary-fees/preview", new { split = "byCoefficient", amount = 1 })).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("editar", "900.000.212-1")]
+    [InlineData("cancelar", "900.000.213-1")]
+    public async Task Cambiarla_mientras_se_generan_las_cuotas_da_409_y_no_descuadra_nada(string accion, string nit)
+    {
+        var c = await Admin();
+        var id = await ComplexWithUnits(c, $"Conjunto Extra Simultáneo {accion}", nit);
+        var (date, period) = Future(3);
+        var feeId = (await Create(c, id, Body("Fachada", date, "fixedPerUnit", 100_000))).GetProperty("id").GetString();
+
+        // Las cuotas se generan justo entre que la edición (o la cancelación) lee la extraordinaria y guarda.
+        var racing = With(async () => (await c.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period })).EnsureSuccessStatusCode());
+        racing.DefaultRequestHeaders.Authorization = c.DefaultRequestHeaders.Authorization;
+        var url = $"/api/v1/complexes/{id}/extraordinary-fees/{feeId}";
+        var res = accion == "editar"
+            ? await racing.PutAsJsonAsync(url, Body("Fachada", date, "fixedPerUnit", 300_000))
+            : await racing.PostAsJsonAsync($"{url}/cancel", new { });
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+
+        await AssertInFees(c, id, url, period);
+    }
+
+    [Theory]
+    [InlineData("editar", "900.000.214-1")]
+    [InlineData("cancelar", "900.000.215-1")]
+    public async Task Generar_las_cuotas_mientras_cambia_da_409_y_no_cobra_lo_anterior(string accion, string nit)
+    {
+        var c = await Admin();
+        var id = await ComplexWithUnits(c, $"Conjunto Extra Generar {accion}", nit);
+        var (date, period) = Future(3);
+        var feeId = (await Create(c, id, Body("Fachada", date, "fixedPerUnit", 100_000))).GetProperty("id").GetString();
+        var url = $"/api/v1/complexes/{id}/extraordinary-fees/{feeId}";
+
+        var racing = With(async () => (accion == "editar"
+            ? await c.PutAsJsonAsync(url, Body("Fachada", date, "fixedPerUnit", 300_000))
+            : await c.PostAsJsonAsync($"{url}/cancel", new { })).EnsureSuccessStatusCode());
+        racing.DefaultRequestHeaders.Authorization = c.DefaultRequestHeaders.Authorization;
+        Assert.Equal(HttpStatusCode.Conflict, (await racing.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period })).StatusCode);
+
+        // No quedó ninguna cuota con el valor viejo; al generar de nuevo toma lo vigente.
+        (await c.PostAsJsonAsync($"/api/v1/complexes/{id}/fees/generate", new { period })).EnsureSuccessStatusCode();
+        var fees = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees?period={period}");
+        Assert.Equal(4, fees.GetArrayLength());
+        Assert.All(fees.EnumerateArray(), f => Assert.Equal(accion == "editar" ? 300_000 : 0, f.GetProperty("extraordinary").GetDecimal()));
+    }
+
+    private static async Task AssertInFees(HttpClient c, string id, string url, string period)
+    {
+        var fees = await c.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{id}/fees?period={period}");
+        Assert.Equal(4, fees.GetArrayLength());
+        Assert.All(fees.EnumerateArray(), f =>
+        {
+            Assert.Equal(100_000, f.GetProperty("extraordinary").GetDecimal());
+            Assert.Equal(100_000, f.GetProperty("extraordinaryItems")[0].GetProperty("amount").GetDecimal());
+        });
+        var got = await c.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal("active", got.GetProperty("status").GetString());
+        Assert.False(got.GetProperty("canEdit").GetBoolean());
+    }
+
+    /// <summary>La misma API, pero <paramref name="beforeSave"/> ocurre una vez, justo antes de que guarde.</summary>
+    private HttpClient With(Func<Task> beforeSave)
+    {
+        var once = new Once(beforeSave);
+        return factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddScoped(sp =>
+            BeforeSaveProxy.Wrap(ActivatorUtilities.CreateInstance<FinanceRepository>(sp), once)))).CreateClient();
+    }
+
+    private sealed class Once(Func<Task> action)
+    {
+        private int _done;
+        public Task RunAsync() => Interlocked.Exchange(ref _done, 1) == 0 ? action() : Task.CompletedTask;
+    }
+
+    /// <summary>Pasa todo al repositorio real y se mete solo antes de <c>SaveChangesAsync</c>.</summary>
+    public class BeforeSaveProxy : DispatchProxy
+    {
+        private IFinanceRepository _inner = null!;
+        private Once _once = null!;
+
+        internal static IFinanceRepository Wrap(IFinanceRepository inner, object once)
+        {
+            var proxy = Create<IFinanceRepository, BeforeSaveProxy>();
+            ((BeforeSaveProxy)(object)proxy)._inner = inner;
+            ((BeforeSaveProxy)(object)proxy)._once = (Once)once;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args) =>
+            method!.Name == nameof(IFinanceRepository.SaveChangesAsync) ? SaveAsync((CancellationToken)args![0]!) : method.Invoke(_inner, args);
+
+        private async Task SaveAsync(CancellationToken ct)
+        {
+            await _once.RunAsync();
+            await _inner.SaveChangesAsync(ct);
+        }
     }
 
     [Fact]

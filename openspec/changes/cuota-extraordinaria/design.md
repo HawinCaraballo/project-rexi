@@ -22,13 +22,14 @@
 3. **El cálculo toma las partes pendientes:** `FeeCalculator` recibe la suma de las partes con fecha de cobro dentro del periodo y sin `fee_id`; al generar la cuota se marcan con su `fee_id`. Anular el borrador las libera (mismo patrón que `agregar-multas`).
 4. **Detalle por nombre:** el detalle sale de las partes ya enlazadas a la cuota (`fee_id`) unidas al nombre de su extraordinaria (`extraordinaryItems`); no se guarda una lista aparte ni hay columna nueva por nombre.
 5. **Permisos y API:** controlador `ExtraordinaryFeesController` con `Policies.ManageComplex`; CQRS con MediatR 12 y `Result` → ProblemDetails; DTOs `sealed record`. Sigue las skills de backend de `CLAUDE.md`.
-6. **Concurrencia:** `xmin` en `extraordinary_charges` para que dos ediciones simultáneas no se pisen (409).
+6. **Concurrencia:** `xmin` en `extraordinary_charges` para que dos ediciones simultáneas no se pisen, y en `extraordinary_charge_shares` para que generar las cuotas mientras se edita o cancela tampoco las descuadre: gana el primero que guarda y el otro recibe 409. Cancelar escribe todas las partes, también las libres, para que el choque se note.
 7. **Frontend:** `modules/finance/extraordinarias` con lista, formulario y vista previa del reparto; textos nuevos en `es.json` y `en.json`.
 
 ## Risks / Trade-offs
 
 - [Cambian los coeficientes después de crear la extraordinaria] → se guardan las partes al crearla; editar la extraordinaria las recalcula.
 - [Varias líneas nuevas en `Fee` desde tres cambios] → coordinar el orden de migraciones; las tres usan el mismo patrón `fee_id` en su tabla.
+- [Crear una extraordinaria, o pasarla a otro mes, justo mientras se generan las cuotas de ese mes] → no hay choque que detectar: queda «Programada» y sin cobrar. Se corrige editándola o anulando el borrador del mes.
 - [Alcance es Supuesto] → no se implementa sin aprobación del CEO.
 
 ## Migration Plan

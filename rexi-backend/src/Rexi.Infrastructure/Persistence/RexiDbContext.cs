@@ -552,6 +552,8 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(s => new { s.ChargeId, s.UnitId }).IsUnique();
             b.HasIndex(s => new { s.UnitId, s.FeeId });
             b.HasIndex(s => s.FeeId);
+            // xmin de PostgreSQL: generar las cuotas mientras se edita o cancela la extraordinaria no las descuadra (409).
+            b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
         });
 
         // Multas (openspec/specs/fines).

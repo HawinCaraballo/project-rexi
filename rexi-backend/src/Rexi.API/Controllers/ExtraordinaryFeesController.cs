@@ -23,6 +23,9 @@ public sealed class ExtraordinaryFeesController(ISender sender) : ControllerBase
         public ExtraordinaryFeeInput ToInput() => new(Name, Reason, ActReference, ChargeDate, Split, Amount);
     }
 
+    /// <summary>Valor y reparto por calcular; <c>Amount</c> como en <see cref="SaveRequest"/>.</summary>
+    public sealed record PreviewRequest(ExtraordinarySplit Split, decimal Amount);
+
     public sealed record CancelRequest(string? Reason = null);
 
     /// <summary>Las extraordinarias del conjunto, la más reciente primero.</summary>
@@ -36,6 +39,14 @@ public sealed class ExtraordinaryFeesController(ISender sender) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ExtraordinaryFeeDto>> Get(Guid complexId, Guid id, CancellationToken ct) =>
         Reply(await sender.Send(new GetExtraordinaryFeeQuery(complexId, id), ct));
+
+    /// <summary>Cuánto pagaría cada unidad, sin guardar nada. 409 si aún no se puede repartir (sin unidades o sin coeficientes).</summary>
+    [HttpPost("preview")]
+    [ProducesResponseType<ExtraordinaryPreviewDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ExtraordinaryPreviewDto>> Preview(Guid complexId, PreviewRequest body, CancellationToken ct) =>
+        Reply(await sender.Send(new PreviewExtraordinaryFeeQuery(complexId, body.Split, body.Amount), ct));
 
     /// <summary>Crea la extraordinaria y reparte su valor entre las unidades. 409 si el mes ya tiene cuotas.</summary>
     [HttpPost]

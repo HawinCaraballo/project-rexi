@@ -17,6 +17,7 @@ import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useCancelExtraordinaryFee, useExtraordinaryFees, useSaveExtraordinaryFee } from "@/modules/finance/hooks/useFees";
 import type { ExtraordinaryFee, ExtraordinarySplit } from "@/modules/finance/types";
 import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
+import { RepartoPorUnidad } from "./RepartoPorUnidad";
 
 type Campos = "name" | "chargeDate" | "amount" | "reason" | "actReference";
 type Borrador = { name: string; reason: string; actReference: string; chargeDate: string; split: ExtraordinarySplit; amount: string };
@@ -191,6 +192,7 @@ export function Extraordinarias() {
               {porUnidad ? t("form.previewFixed", { amount: formatCOP(monto) }) : t("form.previewCoefficient", { amount: formatCOP(monto) })}
             </p>
           )}
+          {monto > 0 && !porUnidad && complexId && <RepartoPorUnidad key={monto} complexId={complexId} amount={monto} />}
         </form>
       </Dialog>
 
