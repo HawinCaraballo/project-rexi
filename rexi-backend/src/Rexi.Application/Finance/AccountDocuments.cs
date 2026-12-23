@@ -64,9 +64,18 @@ public sealed class GetPaymentReceiptPdfHandler(IResidentialRepository repo, IFi
             ("Medio", p.Origin == PaymentOrigin.Gateway ? "Pago en línea" : DocumentFormat.Method(p.Method)),
             ("Referencia", p.Reference ?? "Sin referencia"),
             ("Aplicado a", row.Periods.Count > 0 ? string.Join(", ", row.Periods.Select(DocumentFormat.Period)) : "Saldo de la unidad"),
+            .. Fines(row),
             ("Monto", DocumentFormat.Money(p.Amount)),
         ]));
         return Result.Success(new GeneratedFile(bytes, $"recibo-{p.ReceiptCode}.pdf"));
+    }
+
+    /// <summary>La línea «Multas» con el total y cada falta; un pago sin multas no la lleva.</summary>
+    private static IEnumerable<(string Label, string Value)> Fines(PaymentRowDto row)
+    {
+        if (row.Fine <= 0) yield break;
+        var items = (row.FineItems ?? []).Select(i => $"{i.Offense}: {DocumentFormat.Money(i.Amount)}");
+        yield return ("Multas", string.Join('\n', items.Prepend(DocumentFormat.Money(row.Fine))));
     }
 }
 

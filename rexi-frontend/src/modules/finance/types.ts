@@ -266,6 +266,9 @@ export interface PaymentRow {
   voidReturnsArrears: boolean;
   /** Consecutivo del recibo (RC-0001); solo los pagos que se aplicaron tienen. */
   receiptCode: string | null;
+  /** Multas de las cuotas que cubre el pago, para la línea «Multas» del recibo. */
+  fine?: number;
+  fineItems?: FineItem[] | null;
 }
 
 export interface VoidPaymentResult {

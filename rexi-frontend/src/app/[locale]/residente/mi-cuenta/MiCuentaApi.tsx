@@ -17,40 +17,14 @@ import { useMyAccount, useStartOnlinePayment, useSubmitReceipt } from "@/modules
 import { accountService } from "@/modules/finance/services/feeService";
 import { cuotasVencidas, textoMora } from "@/modules/finance/mora";
 import type { AccountFee, AccountStatus } from "@/modules/finance/types";
+import { cuotaDeApi, DetalleCuota, type CuotaConSaldo } from "@/modules/finance/components/DetalleCuota";
 import { InteresDeMora } from "@/modules/finance/components/InteresDeMora";
 import { unitLabel } from "@/modules/residential/types";
 import { Chulo } from "@/components/ui/Movimiento";
-import { DetalleCuota, SubirComprobante, type Fila } from "./MiCuenta";
+import { SubirComprobante } from "./MiCuenta";
 
 /** Estado de la cuenta → estado del StatusTip (mismos textos de ayuda que la demo). */
 const aEstado: Record<AccountStatus, "pagado" | "pendiente" | "en-mora" | "en-validacion"> = { paid: "pagado", pending: "pendiente", overdue: "en-mora", inValidation: "en-validacion" };
-
-/** La cuota de la API con la forma que usa el detalle de la demo. */
-function aFila(f: AccountFee): Fila {
-  return {
-    cuota: {
-      id: f.id,
-      unidadId: "",
-      periodo: f.period,
-      fechaLimite: f.dueDate,
-      valorBase: f.base,
-      valorParqueadero: f.parking,
-      valorDeposito: f.storage,
-      valorExtraordinaria: f.extraordinary,
-      extraordinarias: f.extraordinaryItems?.map((e) => ({ nombre: e.name, valor: e.amount })),
-      multas: f.fineItems?.map((m) => ({ falta: m.offense, valor: m.amount })),
-      valorMultas: f.fine ?? 0,
-      zonasComunes: f.zoneFeeItems?.map((z) => ({ zona: z.zone, fecha: z.date, valor: z.amount })),
-      valorZonasComunes: f.zoneFee ?? 0,
-      interesMora: f.lateInterest,
-      saldoAFavorAplicado: f.creditApplied,
-      total: f.total,
-      estado: "enviada",
-      generadaEl: "",
-    },
-    pendiente: f.pending,
-  } as Fila;
-}
 
 const columns: Column<AccountFee>[] = [
   { key: "periodo", header: "Cuota", mobile: "title", render: (f) => nombrePeriodo(f.period) },
@@ -65,7 +39,7 @@ const columns: Column<AccountFee>[] = [
 export function MiCuentaApi() {
   const listo = useRequireSession();
   const q = useMyAccount(listo);
-  const [viendo, setViendo] = useState<Fila | null>(null);
+  const [viendo, setViendo] = useState<CuotaConSaldo | null>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [bajandoPaz, setBajandoPaz] = useState(false);
@@ -235,7 +209,7 @@ export function MiCuentaApi() {
           rows={c.fees}
           rowKey={(f) => f.id}
           actions={(f) => (
-            <Button size="sm" variant="ghost" onClick={() => setViendo(aFila(f))}>
+            <Button size="sm" variant="ghost" onClick={() => setViendo(cuotaDeApi(f))}>
               Ver <span className="sr-only">{nombrePeriodo(f.period)}</span>
             </Button>
           )}
@@ -245,13 +219,13 @@ export function MiCuentaApi() {
 
       <InteresDeMora account={c} />
 
-      <DetalleCuota fila={viendo} onClose={() => setViendo(null)} />
+      <DetalleCuota fila={viendo} accion={<Button icon={FilePdf}>Descargar recibo</Button>} onClose={() => setViendo(null)} />
 
       <SubirComprobante
         key={String(subiendo)}
         open={subiendo}
         unidad={unitLabel(c)}
-        pendientes={[...c.fees].reverse().filter((f) => f.pending > 0).map(aFila)}
+        pendientes={[...c.fees].reverse().filter((f) => f.pending > 0).map(cuotaDeApi)}
         sugerido={c.balanceDue}
         hoy={new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" })}
         onClose={() => setSubiendo(false)}

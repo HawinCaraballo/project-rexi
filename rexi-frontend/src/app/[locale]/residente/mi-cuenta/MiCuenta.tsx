@@ -22,7 +22,7 @@ import { aStatus } from "@/app/_wireframes/estados";
 import { USE_DEMO_DATA } from "@/lib/constants";
 import { useRouter } from "@/i18n/navigation";
 import { MiCuentaApi } from "./MiCuentaApi";
-import { Datum } from "@/app/_wireframes/Shell";
+import { DetalleCuota } from "@/modules/finance/components/DetalleCuota";
 import { Brillo, conBrillo } from "@/components/ui/Brillo";
 
 const HOY = AHORA.slice(0, 10);
@@ -216,7 +216,7 @@ function MiCuentaDemo({ unidad, estado, arrendatario = false }: { unidad: string
         />
       </section>
 
-      <DetalleCuota fila={viendo} onClose={() => setViendo(null)} />
+      <DetalleCuota fila={viendo} accion={<Button icon={FilePdf}>Descargar recibo</Button>} onClose={() => setViendo(null)} />
 
       <SubirComprobante
         open={subiendo}
@@ -254,58 +254,6 @@ function MiCuentaDemo({ unidad, estado, arrendatario = false }: { unidad: string
         }}
       />
     </div>
-  );
-}
-
-/** Detalle y recibo de una cuota (C2). */
-export function DetalleCuota({ fila, onClose }: { fila: Fila | null; onClose: () => void }) {
-  const c = fila?.cuota;
-  const partes = c
-    ? [
-        { label: "Administración", valor: c.valorBase },
-        { label: "Parqueadero", valor: c.valorParqueadero },
-        { label: "Depósito", valor: c.valorDeposito },
-        // Con nombres, una línea por extraordinaria («Extraordinaria: Fachada»); sin ellos, la suma.
-        ...(c.extraordinarias?.length ? c.extraordinarias.map((e) => ({ label: `Extraordinaria: ${e.nombre}`, valor: e.valor })) : [{ label: "Extraordinaria", valor: c.valorExtraordinaria }]),
-        // Multas firmes: una línea por multa («Multa: Ruido»); sin detalle, la suma.
-        ...(c.multas?.length ? c.multas.map((m) => ({ label: `Multa: ${m.falta}`, valor: m.valor })) : [{ label: "Multas", valor: c.valorMultas ?? 0 }]),
-        // Canon de zonas comunes: una línea por reserva («Zonas comunes: Salón social»); sin detalle, la suma.
-        ...(c.zonasComunes?.length ? c.zonasComunes.map((z) => ({ label: `Zonas comunes: ${z.zona}`, valor: z.valor })) : [{ label: "Zonas comunes", valor: c.valorZonasComunes ?? 0 }]),
-        { label: "Interés de mora", valor: c.interesMora },
-        { label: "Saldo a favor", valor: -c.saldoAFavorAplicado },
-      ].filter((x) => x.valor !== 0)
-    : [];
-  return (
-    <Dialog
-      open={fila !== null}
-      onOpenChange={(o) => !o && onClose()}
-      title={c ? `Cuota de ${nombrePeriodo(c.periodo).toLowerCase()}` : ""}
-      description={c ? `Vence el ${fechaCorta(c.fechaLimite)}` : undefined}
-      footer={
-        <>
-          <Button icon={FilePdf}>Descargar recibo</Button>
-          <DialogClose asChild>
-            <Button variant="ghost">Cerrar</Button>
-          </DialogClose>
-        </>
-      }
-    >
-      {c && fila && (
-        <dl className="grid grid-cols-2 gap-4">
-          {partes.map((x) => (
-            <Datum key={x.label} label={x.label} numeric>
-              {formatCOP(x.valor)}
-            </Datum>
-          ))}
-          <Datum label="Total" numeric strong>
-            {formatCOP(c.total)}
-          </Datum>
-          <Datum label="Pendiente" numeric strong>
-            {formatCOP(fila.pendiente)}
-          </Datum>
-        </dl>
-      )}
-    </Dialog>
   );
 }
 

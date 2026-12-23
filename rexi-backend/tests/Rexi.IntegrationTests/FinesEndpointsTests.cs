@@ -12,7 +12,7 @@ using Rexi.Infrastructure.Persistence;
 
 namespace Rexi.IntegrationTests;
 
-/// <summary>Multas (openspec/changes/agregar-multas): proponer, decidir, apelar, quedar firmes y cobrarse en la cuota.</summary>
+/// <summary>Multas (openspec/specs/fines): proponer, decidir, apelar, quedar firmes y cobrarse en la cuota.</summary>
 [Collection(ApiCollection.Name)]
 public class FinesEndpointsTests(RexiApiFactory factory)
 {
@@ -294,6 +294,65 @@ public class FinesEndpointsTests(RexiApiFactory factory)
 
         // La que seguía en plazo no se cobró.
         Assert.Equal("approved", (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{complexId}/fines/{notYet}")).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task El_estado_de_cuenta_y_el_recibo_muestran_las_multas_del_pago()
+    {
+        var guard = await As("porteria@ejemplo.test");
+        var admin = await As("admin@ejemplo.test");
+        var complexId = await ComplexId(admin);
+        // Una unidad que no usan las demás pruebas: el pago cubre todo su saldo.
+        var unit = (await guard.GetFromJsonAsync<JsonElement>("/api/v1/gate/units")).EnumerateArray()
+            .First(u => u.GetProperty("label").GetString() == "B-201").GetProperty("id").GetString()!;
+        const string period = "2032-03";
+        var noise = (await Propose(guard, unit, "Ruido (madrugada)")).GetProperty("id").GetString()!;
+        var trash = (await Propose(guard, unit, "Basura en pasillo")).GetProperty("id").GetString()!;
+        await Approve(admin, complexId, noise, 100_000);
+        await Approve(admin, complexId, trash, 40_000);
+        await Backdate(noise, 30);
+        await Backdate(trash, 30);
+        (await admin.PostAsJsonAsync($"/api/v1/complexes/{complexId}/fees/generate", new { period })).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/v1/complexes/{complexId}/fees/{period}/send", null)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 50; i++)
+        {
+            var p = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/complexes/{complexId}/fees/{period}/dispatch");
+            if (p.GetProperty("status").GetString() == "completed") break;
+            await Task.Delay(100);
+        }
+
+        // Estado de cuenta de la administradora: la cuota trae la línea con su detalle.
+        var url = $"/api/v1/complexes/{complexId}/accounts/{unit}";
+        var account = (await admin.GetFromJsonAsync<JsonElement>(url)).GetProperty("account");
+        var fee = account.GetProperty("fees").EnumerateArray().Single(f => f.GetProperty("period").GetString() == period);
+        Assert.Equal(140_000, fee.GetProperty("fine").GetDecimal());
+        Assert.Equal(2, fee.GetProperty("fineItems").GetArrayLength());
+
+        // El pago que cubre esa cuota dice qué parte son multas, en la fila y en el PDF.
+        async Task<JsonElement> Pay(decimal amount, string reference)
+        {
+            var res = await admin.PostAsJsonAsync($"{url}/payments", new { amount, paidOn = "2026-12-09", method = "cash", reference });
+            res.EnsureSuccessStatusCode();
+            return (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("account").GetProperty("payments").EnumerateArray()
+                .Single(p => p.GetProperty("reference").GetString() == reference);
+        }
+        // El PDF provisional es texto sin comprimir en Latin-1.
+        async Task<string> Pdf(JsonElement payment) =>
+            System.Text.Encoding.Latin1.GetString(await admin.GetByteArrayAsync($"{url}/payments/{payment.GetProperty("id").GetString()}/receipt"));
+
+        var paid = await Pay(account.GetProperty("balanceDue").GetDecimal(), "MULTAS-1");
+        Assert.Equal(140_000, paid.GetProperty("fine").GetDecimal());
+        Assert.Equal(["Basura en pasillo", "Ruido (madrugada)"], paid.GetProperty("fineItems").EnumerateArray().Select(i => i.GetProperty("offense").GetString()!).Order().ToArray());
+        var receipt = await Pdf(paid);
+        Assert.Contains("(Multas)", receipt);
+        Assert.Contains("($ 140.000)", receipt);
+        Assert.Contains("(Ruido \\(madrugada\\): $ 100.000)", receipt);
+        Assert.Contains("(Basura en pasillo: $ 40.000)", receipt);
+
+        // Un pago que no cubre cuotas con multas no lleva la línea.
+        var extra = await Pay(10_000, "MULTAS-2");
+        Assert.Equal(0, extra.GetProperty("fine").GetDecimal());
+        Assert.DoesNotContain("(Multas)", await Pdf(extra));
     }
 
     [Fact]

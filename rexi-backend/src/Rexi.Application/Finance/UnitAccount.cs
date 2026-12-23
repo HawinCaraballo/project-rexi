@@ -15,9 +15,11 @@ public sealed record UnitOptionDto(Guid UnitId, string TowerName, string Number,
 
 /// <summary>Fila de «Pagos» en el estado de cuenta (todas, también rechazadas y anuladas).</summary>
 /// <c>VoidReturnsArrears</c>: anular este pago aplicado deja la unidad en mora (CU-1.02.10-02).
+/// <c>Fine</c> y <c>FineItems</c>: multas de las cuotas que cubre un pago con recibo, para la línea «Multas» del recibo.
 public sealed record PaymentRowDto(
     Guid Id, DateOnly PaidOn, PaymentStatus Status, PaymentOrigin Origin, PaymentMethod? Method, string? Reference, decimal Amount,
-    string? RejectionReason, IReadOnlyList<string> Periods, string? VoidReason = null, bool VoidReturnsArrears = false, string? ReceiptCode = null);
+    string? RejectionReason, IReadOnlyList<string> Periods, string? VoidReason = null, bool VoidReturnsArrears = false, string? ReceiptCode = null,
+    decimal Fine = 0, IReadOnlyList<Rexi.Application.Fines.FineItemDto>? FineItems = null);
 
 /// <summary>
 /// A5 Estado de cuenta de una unidad (CU-1.02.09). <c>Account.Arrears</c> trae los bloqueos por mora que aplican hoy y los
@@ -90,9 +92,14 @@ public sealed class GetUnitAccountHandler(
         bool ReturnsArrears(Payment p) => p.Status == PaymentStatus.Applied && account.OverdueCount == 0
             && AccountBuilder.Build(unit.Id, tower, unit.Number, ResidentRelation.Owner, sent, all.Where(x => x.Id != p.Id).ToList(), today).OverdueCount > 0;
         var periods = sent.ToDictionary(f => f.Id, f => f.Period);
+        var withFines = account.Fees.Where(f => f.Fine > 0).ToDictionary(f => f.Id);
+        // Sin repartir un abono entre conceptos: el recibo informa las multas de las cuotas a las que se aplicó.
+        List<AccountFeeDto> FinedFees(Payment p) => p.ReceiptCode is null ? [] : p.FeeIds.Where(withFines.ContainsKey).Select(id => withFines[id]).ToList();
+        PaymentRowDto WithFines(PaymentRowDto row, List<AccountFeeDto> fined) => fined.Count == 0 ? row
+            : row with { Fine = fined.Sum(f => f.Fine), FineItems = fined.SelectMany(f => f.FineItems ?? []).ToList() };
         var rows = all.OrderByDescending(p => p.PaidOn).ThenByDescending(p => p.CreatedAt)
-            .Select(p => new PaymentRowDto(p.Id, p.PaidOn, p.Status, p.Origin, p.Method, p.Reference, p.Amount, p.RejectionReason,
-                p.FeeIds.Where(periods.ContainsKey).Select(id => periods[id]).Order().ToList(), p.VoidReason, ReturnsArrears(p), p.ReceiptCode))
+            .Select(p => WithFines(new PaymentRowDto(p.Id, p.PaidOn, p.Status, p.Origin, p.Method, p.Reference, p.Amount, p.RejectionReason,
+                p.FeeIds.Where(periods.ContainsKey).Select(id => periods[id]).Order().ToList(), p.VoidReason, ReturnsArrears(p), p.ReceiptCode), FinedFees(p)))
             .ToList();
         var arrears = await ArrearsBlocks.ForResidentAsync(rules, request.ComplexId, unit.Id, account, today, ct);
         return Result.Success(new UnitAccountDto(account with { Arrears = arrears }, owners.GetValueOrDefault(unit.Id), rows));
