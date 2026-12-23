@@ -41,7 +41,7 @@ Decisiones y por qué:
 |---|---|
 | `rexi-backend/Dockerfile`, `rexi-frontend/Dockerfile` | Imágenes de producción. El frontend recibe `NEXT_PUBLIC_API_URL` y `API_INTERNAL_URL` al compilar. |
 | `infra/main.bicep` | Registro, logs, identidad, entorno y las dos apps. Se aplica en dos pasadas (`deployApps=false` y luego `true`). |
-| `.github/workflows/deploy.yml` | Construye, sube y despliega. Manual, o con cada merge a `main` si existe la variable `AZURE_DEPLOY_ENABLED=true`. |
+| `.github/workflows/deploy.yml` | Corre el CI (`ci.yml`) sobre el mismo commit y, solo si pasa, construye, sube y despliega. Manual, o con cada merge a `main` si existe la variable `AZURE_DEPLOY_ENABLED=true`. |
 | `rexi-frontend/next.config.ts` | Rewrite `/api/v1` → API interna, solo si hay `API_INTERNAL_URL`. |
 | `rexi-backend/src/Rexi.API/Program.cs` | `ForwardedHeaders`, apagado por defecto. |
 
@@ -87,7 +87,7 @@ No pongas `SEED_DEV_PASSWORD` en producción: sin esa variable no se crean usuar
 - **Archivos (comprobantes, tarjetas, fotos):** van a **Supabase Storage**, bucket privado `rexi-files` (10 MB; PDF, JPG, PNG, HEIC, WebP) del proyecto de Supabase `rexi`. Solo la API lee y escribe con la llave secreta; no hay URLs públicas. Azure Blob Storage sigue siendo el destino de producción (*Dato pendiente*, decisión de Hawin): bastará una nueva clase que implemente `IStorageService` y cambiar `Storage__Provider`.
 - **Correo y avisos:** siguen solo en el log (sin proveedor). Sin esto no llegan invitaciones ni recibos.
 - **Dominio propio y certificado:** hoy el sitio vive en `*.azurecontainerapps.io`. Al tener dominio se agrega en la app `rexi-web` (certificado administrado).
-- **Un solo ambiente:** no hay staging; cada merge con despliegue automático va directo a producción. Recomendado dejar `AZURE_DEPLOY_ENABLED` apagado y aprobar el entorno `production`.
+- **Un solo ambiente:** no hay staging; cada merge con despliegue automático va directo a producción si el CI pasa. Recomendado dejar `AZURE_DEPLOY_ENABLED` apagado y aprobar el entorno `production`.
 - **Copias de seguridad:** dependen del plan de Supabase (las diarias solo vienen en planes de pago).
 - **Claves de protección de datos:** la API guarda sus claves en el disco del contenedor; en cada despliegue o reinicio se regeneran y los tokens que dependen de ellas (por ejemplo, enlaces de recuperación de contraseña de Identity) dejan de valer. Resolver junto con el almacenamiento de archivos (*Dato pendiente*).
 - **Verificado (15 dic 2026):** en local con Docker y la configuración de producción (ver §6). **No verificado:** el despliegue real en Azure (Bicep y pipeline nunca se ejecutaron contra una suscripción); el Bicep solo se compiló.
