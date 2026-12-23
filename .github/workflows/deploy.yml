@@ -2,13 +2,13 @@ name: Desplegar en Azure
 
 # Manual (Actions → Desplegar en Azure → Run workflow). Para desplegar solo con cada merge a main,
 # crea la variable del repositorio AZURE_DEPLOY_ENABLED = true.
+# Siempre corre antes el CI sobre el mismo commit; si falla, no se despliega (tampoco a mano).
 on:
   workflow_dispatch:
   push:
     branches: [main]
 
 permissions:
-  id-token: write # ingreso a Azure con OIDC, sin claves guardadas
   contents: read
 
 concurrency:
@@ -21,10 +21,17 @@ env:
   TAG: ${{ github.sha }}
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: ci
     if: github.event_name == 'workflow_dispatch' || vars.AZURE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      id-token: write # ingreso a Azure con OIDC, sin claves guardadas
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
