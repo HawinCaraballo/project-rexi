@@ -101,6 +101,15 @@
       "requiredDate": "Elige la fecha",
       "failed": "No pudimos guardar la cuota extraordinaria."
     },
+    "shares": {
+      "show": "Ver cuánto paga cada unidad",
+      "caption": "Reparto por unidad",
+      "unit": "Unidad",
+      "amount": "Valor",
+      "summary": "{count, plural, one {# unidad} other {# unidades}} | Suma {total}",
+      "failed": "No pudimos calcular el reparto. Revisa tu conexión e intenta de nuevo.",
+      "retry": "Reintentar"
+    },
     "cancelDialog": {
       "title": "Cancelar {name}",
       "description": "Las cuotas en borrador del mes se recalculan sin este cobro. No se puede cancelar si ya está en cuotas enviadas.",

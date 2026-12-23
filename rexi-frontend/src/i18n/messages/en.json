@@ -101,6 +101,15 @@
       "requiredDate": "Pick the date",
       "failed": "We could not save the extraordinary fee."
     },
+    "shares": {
+      "show": "See what each unit pays",
+      "caption": "Split per unit",
+      "unit": "Unit",
+      "amount": "Amount",
+      "summary": "{count, plural, one {# unit} other {# units}} | Adds up to {total}",
+      "failed": "We could not calculate the split. Check your connection and try again.",
+      "retry": "Retry"
+    },
     "cancelDialog": {
       "title": "Cancel {name}",
       "description": "Draft fees of the month are recalculated without this charge. It cannot be cancelled once it is in sent fees.",
