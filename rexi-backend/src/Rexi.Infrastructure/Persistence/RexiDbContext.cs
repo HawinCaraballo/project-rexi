@@ -554,7 +554,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(s => s.FeeId);
         });
 
-        // Multas (openspec/changes/agregar-multas).
+        // Multas (openspec/specs/fines).
         builder.Entity<Rexi.Domain.Fines.Fine>(b =>
         {
             b.ToTable("fines", FinesSchema);

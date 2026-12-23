@@ -16,7 +16,7 @@ import { EstadoMulta } from "@/modules/fines/EstadoMulta";
 import { useAppealFine, useMyFine, useMyFines } from "@/modules/fines/hooks/useFines";
 import type { FineRow } from "@/modules/fines/types";
 
-/** C7 Mis multas (openspec/changes/agregar-multas): las aprobadas de la unidad, con su plazo, y la apelación. */
+/** C7 Mis multas (openspec/specs/fines): las aprobadas de la unidad, con su plazo, y la apelación. */
 export function MisMultas() {
   const t = useTranslations("multas");
   const listo = useRequireSession();

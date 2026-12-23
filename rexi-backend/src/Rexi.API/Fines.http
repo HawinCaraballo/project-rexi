@@ -1,4 +1,4 @@
-### Multas (openspec/changes/agregar-multas)
+### Multas (openspec/specs/fines)
 # Variables: @host, tokens por rol y @complexId. Los valores salen del login (api/v1/auth/login).
 @host = http://localhost:5080
 @guardToken = <token del vigilante>

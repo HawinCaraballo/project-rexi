@@ -18,7 +18,7 @@ import { useGateUnits } from "@/modules/gate/hooks/useGate";
 
 type Campos = "unidad" | "falta" | "descripcion";
 
-/** B6 Proponer multa (openspec/changes/agregar-multas). Portería nunca ve valores: la administración los fija al aprobar. */
+/** B6 Proponer multa (openspec/specs/fines). Portería nunca ve valores: la administración los fija al aprobar. */
 export function ProponerMulta() {
   const t = useTranslations("multas");
   const listo = useRequireSession();

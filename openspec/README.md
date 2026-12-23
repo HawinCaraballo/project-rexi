@@ -4,7 +4,6 @@ Fase 1 (planear): un cambio por funcionalidad de `agent.md` que aún no está co
 
 | Cambio | Qué cubre | Estado | Lo que espera |
 |---|---|---|---|
-| `agregar-multas` | Multas, apelaciones y cobro en la cuota | Listo para revisión | Aprobación del CEO; abogado (valor máximo, debido proceso) |
 | `cuota-extraordinaria` | Cuota extraordinaria en una fecha | Listo para revisión | Aprobación del CEO; forma de reparto |
 | `canon-zonas-comunes` | Canon de zonas comunes cobrado en la cuota | Listo para revisión | Aprobación del CEO |
 | `control-de-gastos` | Gastos, presupuesto por categoría, fondo de reserva e informe | Listo para revisión | Aprobación del CEO; formato del contador |
@@ -20,4 +19,12 @@ Fase 1 (planear): un cambio por funcionalidad de `agent.md` que aún no está co
 
 Sin cambio todavía (decisión externa): selector de conjunto de la cabecera (CEO), vigilantes y turnos con PIN (Ingeniería), librería de PDF y de QR (Hawin), almacenamiento en Azure Blob, abono parcial y deuda al cambiar de propietario (abogado o contador).
 
-Orden sugerido: los tres que agregan una línea a la cuota (`agregar-multas`, `cuota-extraordinaria`, `canon-zonas-comunes`) tocan `Fee`; implementarlos uno a uno para no mezclar migraciones.
+Orden sugerido: los que agregan una línea a la cuota (`cuota-extraordinaria`, `canon-zonas-comunes`) tocan `Fee`; implementarlos uno a uno para no mezclar migraciones.
+
+## Archivados
+
+Terminados: sus requisitos ya son la referencia en `openspec/specs/`.
+
+| Cambio | Qué cubre | Especificaciones | Sigue como *Supuesto* |
+|---|---|---|---|
+| [`agregar-multas`](changes/archive/2026-12-22-agregar-multas/) | Multas, apelaciones y cobro en la cuota | `fines`, `fine-appeals`, `fine-billing` | Alcance (CEO); plazo de apelación, valor máximo y debido proceso (abogado) |

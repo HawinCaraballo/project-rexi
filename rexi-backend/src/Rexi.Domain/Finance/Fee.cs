@@ -27,7 +27,7 @@ public sealed class Fee : AuditableEntity
     public decimal ParkingAmount { get; set; }
     public decimal StorageAmount { get; set; }
     public decimal ExtraordinaryAmount { get; set; }
-    /// <summary>Multas firmes de la unidad cobradas en esta cuota (openspec/changes/agregar-multas).</summary>
+    /// <summary>Multas firmes de la unidad cobradas en esta cuota (openspec/specs/fines).</summary>
     public decimal FineAmount { get; set; }
 
     /// <summary>Canon de zonas comunes de las reservas realizadas que esta cuota cobra (línea «Zonas comunes»).</summary>

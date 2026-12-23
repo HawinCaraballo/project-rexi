@@ -1,4 +1,4 @@
-/** Multas (openspec/changes/agregar-multas). Espejo de rexi-backend › Rexi.Application/Fines. */
+/** Multas (openspec/specs/fines). Espejo de rexi-backend › Rexi.Application/Fines. */
 export type FineStatus = "pendingApproval" | "approved" | "inAppeal" | "final" | "charged" | "rejected" | "dismissed" | "annulled";
 
 export type FineEventKind =
