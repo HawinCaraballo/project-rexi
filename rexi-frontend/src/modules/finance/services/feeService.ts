@@ -35,6 +35,9 @@ export const accountService = {
   /** Pago en línea por el saldo completo; se sigue en `checkoutUrl`. */
   startOnlinePayment: (language: string) => apiClient.post<OnlinePayment>("/me/account/online-payments", { language }).then((r) => r.data),
   onlinePayment: (reference: string) => apiClient.get<OnlinePayment>(`/me/account/online-payments/${encodeURIComponent(reference)}`).then((r) => r.data),
+  /** CU-1.02.06: PDF del recibo de una cuota, pagada o no. */
+  feeReceipt: (feeId: string, period: string) =>
+    apiClient.get<Blob>(`/me/account/fees/${feeId}/receipt`, { responseType: "blob" }).then((r) => guardarArchivo(r.data, `recibo-cuota-${period}.pdf`)),
   /** CU-1.02.11: paz y salvo del propietario con saldo 0. */
   clearance: () => apiClient.get<Blob>("/me/account/clearance", { responseType: "blob" }).then((r) => guardarArchivo(r.data, "paz-y-salvo.pdf")),
 };

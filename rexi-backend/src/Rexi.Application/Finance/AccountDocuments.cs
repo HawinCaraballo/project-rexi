@@ -17,6 +17,7 @@ public static class AccountDocumentErrors
     public static readonly Error NoReceipt = new(ErrorKind.NotFound, "Ese pago no tiene recibo.");
     public static readonly Error NotClear = new(ErrorKind.Conflict, "La unidad tiene saldo pendiente.");
     /// <summary>F6: el paz y salvo es del propietario (texto del prototipo).</summary>
+    public static readonly Error FeeNotFound = new(ErrorKind.NotFound, "Esa cuota no es de tu unidad.");
     public static readonly Error OwnerOnly = new(ErrorKind.Forbidden, "El paz y salvo lo pide el propietario.");
 }
 
@@ -134,6 +135,61 @@ public sealed class GetMyClearancePdfHandler(IResidentialRepository repo, IIdent
         var me = await identity.FindByIdAsync(user.UserId!.Value, ct);
         return Result.Success(Clearance.Render(pdf, complex?.Name ?? "", a, me?.FullName, ColombiaDate.Of(clock.GetUtcNow())));
     }
+}
+
+/// <summary>
+/// CU-1.02.06-08: recibo de una cuota enviada, con el mismo desglose de Mi cuenta, esté o no pagada. Si hay pagos aplicados a ella,
+/// los lista con su consecutivo. Lo descargan el propietario y el arrendatario, porque los dos ven la cuota (F6).
+/// *Supuesto:* el formato, porque el prototipo solo tiene el botón.
+/// </summary>
+public sealed record GetMyFeeReceiptPdfQuery(Guid FeeId) : IRequest<Result<GeneratedFile>>;
+
+public sealed class GetMyFeeReceiptPdfHandler(IResidentialRepository repo, IFinanceRepository finance, ICurrentUser user, IPdfService pdf, ISender sender)
+    : IRequestHandler<GetMyFeeReceiptPdfQuery, Result<GeneratedFile>>
+{
+    public async Task<Result<GeneratedFile>> Handle(GetMyFeeReceiptPdfQuery request, CancellationToken ct)
+    {
+        var account = await sender.Send(new GetMyAccountQuery(), ct);
+        if (account.IsFailure) return Result.Failure<GeneratedFile>(account.Error!);
+        var a = account.Value!;
+        // La cuenta solo trae cuotas enviadas de su unidad: un borrador o una cuota ajena no existen para el residente.
+        if (a.Fees.FirstOrDefault(f => f.Id == request.FeeId) is not { } fee) return Result.Failure<GeneratedFile>(AccountDocumentErrors.FeeNotFound);
+        var home = await repo.GetResidencyAsync(user.UserId!.Value, ct);
+        var complex = home is null ? null : await repo.GetComplexAsync(home.ComplexId, ct);
+        var payments = (await finance.GetAllPaymentsForUnitAsync(a.UnitId, ct))
+            .Where(p => p.Status == PaymentStatus.Applied && p.ReceiptCode is not null && p.FeeIds.Contains(fee.Id));
+        var bytes = pdf.Render(new PdfDocumentSpec($"Cuota de {DocumentFormat.Period(fee.Period).ToLowerInvariant()}", complex?.Name ?? "",
+        [
+            ("Unidad", DocumentFormat.Unit(a.TowerName, a.Number)),
+            ("Fecha límite", DocumentFormat.Date(fee.DueDate)),
+            .. Lines(fee).Where(l => l.Amount != 0).Select(l => (l.Label, DocumentFormat.Money(l.Amount))),
+            ("Total", DocumentFormat.Money(fee.Total)),
+            ("Pendiente", DocumentFormat.Money(fee.Pending)),
+            .. payments.Select(p => ($"Pago {p.ReceiptCode}", PaymentLine(p))),
+        ]));
+        return Result.Success(new GeneratedFile(bytes, $"recibo-cuota-{fee.Period}.pdf"));
+    }
+
+    /// <summary>Las mismas partidas y textos del detalle de la cuota en Mi cuenta (DetalleCuota.tsx).</summary>
+    private static IEnumerable<(string Label, decimal Amount)> Lines(AccountFeeDto f) =>
+    [
+        ("Administración", f.Base),
+        ("Parqueadero", f.Parking),
+        ("Depósito", f.Storage),
+        .. f.ExtraordinaryItems is { Count: > 0 } extras ? extras.Select(e => ($"Extraordinaria: {e.Name}", e.Amount)) : [("Extraordinaria", f.Extraordinary)],
+        .. f.FineItems is { Count: > 0 } fines ? fines.Select(m => ($"Multa: {m.Offense}", m.Amount)) : [("Multas", f.Fine)],
+        .. f.ZoneFeeItems is { Count: > 0 } zones ? zones.Select(z => ($"Zonas comunes: {z.Zone}", z.Amount)) : [("Zonas comunes", f.ZoneFee)],
+        ("Interés de mora", f.LateInterest),
+        ("Saldo a favor", -f.CreditApplied),
+    ];
+
+    private static string PaymentLine(Payment p) => string.Join(" | ", new[]
+    {
+        DocumentFormat.Money(p.Amount),
+        DocumentFormat.Date(p.PaidOn),
+        p.Origin == PaymentOrigin.Gateway ? "Pago en línea" : DocumentFormat.Method(p.Method),
+        p.Reference ?? "Sin referencia",
+    }.Where(x => x.Length > 0));
 }
 
 /// <summary>«Reenviar al residente». *Dato pendiente:* el envío real (correo o notificación); hoy se registra en el log.</summary>

@@ -44,6 +44,8 @@ export function MiCuentaApi() {
   const [enviado, setEnviado] = useState(false);
   const [bajandoPaz, setBajandoPaz] = useState(false);
   const [errorPaz, setErrorPaz] = useState(false);
+  const [bajandoRecibo, setBajandoRecibo] = useState(false);
+  const [errorRecibo, setErrorRecibo] = useState(false);
   const subir = useSubmitReceipt();
   const t = useTranslations("pagoEnLinea");
   const idioma = useLocale();
@@ -219,7 +221,31 @@ export function MiCuentaApi() {
 
       <InteresDeMora account={c} />
 
-      <DetalleCuota fila={viendo} accion={<Button icon={FilePdf}>Descargar recibo</Button>} onClose={() => setViendo(null)} />
+      <DetalleCuota
+        fila={viendo}
+        error={errorRecibo ? "No pudimos descargar tu recibo. Revisa tu conexión e intenta de nuevo." : null}
+        accion={
+          <Button
+            icon={FilePdf}
+            loading={bajandoRecibo}
+            onClick={() => {
+              if (!viendo) return;
+              setBajandoRecibo(true);
+              setErrorRecibo(false);
+              accountService
+                .feeReceipt(viendo.cuota.id, viendo.cuota.periodo)
+                .catch(() => setErrorRecibo(true))
+                .finally(() => setBajandoRecibo(false));
+            }}
+          >
+            Descargar recibo
+          </Button>
+        }
+        onClose={() => {
+          setViendo(null);
+          setErrorRecibo(false);
+        }}
+      />
 
       <SubirComprobante
         key={String(subiendo)}

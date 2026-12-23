@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogClose } from "@/components/ui/Dialog";
 import { Datum } from "@/app/_wireframes/Shell";
@@ -59,7 +60,7 @@ function partesDe(c: Cuota) {
 }
 
 /** De qué se compone una cuota. Lo usan Mi cuenta (C2) y Estado de cuenta (A5); `accion` es el botón propio de cada pantalla. */
-export function DetalleCuota({ fila, accion, onClose }: { fila: CuotaConSaldo | null; accion?: ReactNode; onClose: () => void }) {
+export function DetalleCuota({ fila, accion, error, onClose }: { fila: CuotaConSaldo | null; accion?: ReactNode; error?: string | null; onClose: () => void }) {
   const c = fila?.cuota;
   return (
     <Dialog
@@ -77,20 +78,23 @@ export function DetalleCuota({ fila, accion, onClose }: { fila: CuotaConSaldo | 
       }
     >
       {c && fila && (
-        <dl className="grid grid-cols-2 gap-4">
-          {/* Dos multas pueden tener la misma falta: la clave lleva la posición. */}
-          {partesDe(c).map((x, i) => (
-            <Datum key={`${i}-${x.label}`} label={x.label} numeric>
-              {formatCOP(x.valor)}
+        <div className="flex flex-col gap-4">
+          {error && <Banner tone="error" live>{error}</Banner>}
+          <dl className="grid grid-cols-2 gap-4">
+            {/* Dos multas pueden tener la misma falta: la clave lleva la posición. */}
+            {partesDe(c).map((x, i) => (
+              <Datum key={`${i}-${x.label}`} label={x.label} numeric>
+                {formatCOP(x.valor)}
+              </Datum>
+            ))}
+            <Datum label="Total" numeric strong>
+              {formatCOP(c.total)}
             </Datum>
-          ))}
-          <Datum label="Total" numeric strong>
-            {formatCOP(c.total)}
-          </Datum>
-          <Datum label="Pendiente" numeric strong>
-            {formatCOP(fila.pendiente)}
-          </Datum>
-        </dl>
+            <Datum label="Pendiente" numeric strong>
+              {formatCOP(fila.pendiente)}
+            </Datum>
+          </dl>
+        </div>
       )}
     </Dialog>
   );
