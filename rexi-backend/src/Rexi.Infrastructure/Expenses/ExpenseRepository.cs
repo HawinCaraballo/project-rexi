@@ -13,6 +13,19 @@ public sealed class ExpenseRepository(RexiDbContext db) : IExpenseRepository
 
     public void Add(ExpenseCategory category) => db.ExpenseCategories.Add(category);
 
+    // La pantalla de gastos pide la lista y las categorías a la vez. Una sola sentencia, siempre en el mismo orden:
+    // la segunda petición espera a la primera y no inserta, en vez de bloquearse entre sí.
+    public Task AddMissingCategoriesAsync(Guid complexId, IReadOnlyList<string> names, DateTimeOffset now, CancellationToken ct)
+    {
+        var sorted = names.Order(StringComparer.Ordinal).ToArray();
+        var ids = sorted.Select(_ => Guid.CreateVersion7()).ToArray();
+        return db.Database.ExecuteSqlAsync($"""
+            INSERT INTO expenses.expense_categories (id, complex_id, name, created_at)
+            SELECT n.id, {complexId}, n.name, {now} FROM unnest({ids}, {sorted}) WITH ORDINALITY AS n(id, name, position) ORDER BY n.position
+            ON CONFLICT (complex_id, name) DO NOTHING
+            """, ct);
+    }
+
     public void Add(Expense expense) => db.Expenses.Add(expense);
 
     public void Add(ExpenseEvent e) => db.ExpenseEvents.Add(e);

@@ -12,10 +12,6 @@ Prioridad: **1** confunde o puede causar un error; **2** rompe la jerarquía o u
 
 | # | P | Dónde | Qué pasa | Ajuste |
 |---|---|---|---|---|
-| 3 | 2 | Administradora › Gastos y Multas | Filtros apilados, uno por fila y a todo el ancho: empujan la tabla hacia abajo | `BarraLista` + `Filtrar` en una línea (patrón del 2026-12-14) |
-| 4 | 2 | Administradora › Gastos, Extraordinarias, Documentos, Encuestas | La acción principal cambia de lugar en cada pantalla: bajo el aviso, bajo los filtros o entre ellos | Siempre en el encabezado, con `aside` de `PageTitle` |
-| 5 | 2 | Administradora › Gastos | «Total de gastos registrados» y «Agregar categoría» compiten con la lista | Total como cifra del resumen; «Agregar categoría», dentro de Presupuesto |
-| 6 | 2 | Administradora › Multas | «Por aprobar: 1» es un texto suelto entre los filtros y la tabla | Aviso o filtro rápido que lleve a las que esperan decisión |
 | 7 | 2 | Menú de la administradora | «Comunidad» tiene 9 entradas y el menú ya no cabe en 900 px de alto | Reagrupar; propuesta por hacer |
 | 8 | 2 | Portería en celular | 6 destinos: a 390 px solo se ven 3 y el tercero sale cortado | Dejar los de uso continuo y llevar el resto a «Más»; propuesta por hacer |
 | 9 | 2 | Residente › Más | 10 opciones seguidas, sin grupos | Agrupar, por ejemplo: Mi hogar, Pedir o reportar, Conjunto |
@@ -28,3 +24,7 @@ Prioridad: **1** confunde o puede causar un error; **2** rompe la jerarquía o u
 - Menú de perfil bajo el avatar (datos, contraseña, idioma y cerrar sesión), 2026-12-29. Antes no había forma de cerrar sesión desde la app.
 - (1) Mantenimiento: «Zona» y «Filtrar» en una línea, la ayuda fuera de la fila y la acción principal de cada pestaña en el encabezado, 2026-12-29.
 - (2) Multas, Gastos, Mantenimiento, Encuestas, Extraordinarias, Documentos y Novedades: aviso al guardar y «Deshacer» en las decisiones, 2026-12-29. No tienen «Deshacer» y piden confirmación: anular una multa, cerrar o cancelar una encuesta, cancelar una extraordinaria y retirar una tarea preventiva. Reasignar una solicitud tampoco lo tiene: se vuelve a asignar.
+- (3) Gastos y Multas: filtros en una línea con `BarraLista` y «Filtrar», 2026-12-29. Salían apilados porque usaban `sm:`, que no existe en el sistema: los puntos de quiebre son `tablet:` y `desktop:`.
+- (4) Gastos, Extraordinarias, Documentos y Encuestas: la acción principal, siempre en el encabezado, 2026-12-29. En Gastos cambia con la vista; el reporte no tiene.
+- (5) Gastos: el total es la cifra del resumen (no sale con el filtro «Anulado», que siempre daría $ 0) y «Agregar categoría» pasa a Presupuesto, 2026-12-29.
+- (6) Multas: aviso con las que esperan decisión y el botón «Ver por aprobar», 2026-12-29.

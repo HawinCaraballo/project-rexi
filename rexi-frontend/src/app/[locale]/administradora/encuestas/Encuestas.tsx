@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
+import { PageTitle } from "@/app/_wireframes/Shell";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, ChoiceGroup } from "@/components/ui/Choice";
@@ -38,17 +40,18 @@ export function Encuestas() {
 
   if (q.isError && !q.data)
     return (
-      <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>{t("retry")}</Button>}>
-        {t("loadError")}
-      </Banner>
+      <>
+        <PageTitle title={t("title")} description={t("description")} />
+        <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>{t("retry")}</Button>}>
+          {t("loadError")}
+        </Banner>
+      </>
     );
 
   return (
     <>
+      <PageTitle title={t("title")} description={t("description")} aside={<Button icon={Plus} onClick={() => setNueva(true)}>{t("new")}</Button>} />
       <Banner tone="info">{t("notBinding")}</Banner>
-      <div>
-        <Button onClick={() => setNueva(true)}>{t("new")}</Button>
-      </div>
       <DataTable
         caption={t("title")}
         columns={columnas}

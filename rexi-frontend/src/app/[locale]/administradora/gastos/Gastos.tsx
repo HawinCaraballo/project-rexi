@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
+import { BarraLista } from "@/components/ui/BarraLista";
 import { Button } from "@/components/ui/Button";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { Dialog } from "@/components/ui/Dialog";
 import { Estado } from "@/components/ui/Estado";
 import { Field, MoneyField, Select, TextArea } from "@/components/ui/Field";
 import { FileField } from "@/components/ui/FileField";
+import { Filtrar } from "@/components/ui/Filtrar";
 import { Pagination } from "@/components/ui/Pagination";
 import { Segmented } from "@/components/ui/Segmented";
 import { useAviso, type Avisar } from "@/components/ui/useAviso";
-import { Panel } from "@/app/_wireframes/Shell";
+import { Datum, PageTitle, Panel } from "@/app/_wireframes/Shell";
 import { fieldErrors, isApiError } from "@/lib/apiErrors";
 import { fechaConAnio, fechaCorta, hoy, nombrePeriodo } from "@/lib/fechas";
 import { formatCOP } from "@/lib/format";
@@ -50,26 +53,38 @@ export function Gastos() {
   const { id } = useActiveComplexId();
   const complexId = listo ? id : null;
   const [vista, setVista] = useState<Vista>("list");
+  const [abierto, setAbierto] = useState(false);
   const { avisar, aviso } = useAviso();
+  const alta = { abierto, onCerrar: () => setAbierto(false), avisar };
+  // Una acción principal por vista, siempre en el encabezado. El reporte solo se consulta.
+  const accion = {
+    list: <Button icon={Plus} onClick={() => setAbierto(true)}>{t("register")}</Button>,
+    budget: <Button onClick={() => setAbierto(true)}>{t("budget.edit")}</Button>,
+    report: undefined,
+  }[vista];
   return (
     <>
+      <PageTitle title={t("title")} description={t("description")} aside={accion} />
       <Segmented
         label={t("views.label")}
         value={vista}
-        onChange={setVista}
+        onChange={(v) => { setVista(v); setAbierto(false); }}
         options={[
           { value: "list", label: t("views.list") },
           { value: "budget", label: t("views.budget") },
           { value: "report", label: t("views.report") },
         ]}
       />
-      {vista === "list" && <Lista complexId={complexId} avisar={avisar} />}
-      {vista === "budget" && <Presupuesto complexId={complexId} avisar={avisar} />}
+      {vista === "list" && <Lista complexId={complexId} {...alta} />}
+      {vista === "budget" && <Presupuesto complexId={complexId} {...alta} />}
       {vista === "report" && <Reporte complexId={complexId} />}
       {aviso}
     </>
   );
 }
+
+/** La acción principal vive en el encabezado de la página; cada vista abre su propio formulario. */
+type Alta = { complexId: string | null; abierto: boolean; onCerrar: () => void; avisar: Avisar };
 
 function ErrorCarga({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("gastos");
@@ -82,7 +97,7 @@ function ErrorCarga({ onRetry }: { onRetry: () => void }) {
 
 // ───────────── Lista ─────────────
 
-function Lista({ complexId, avisar }: { complexId: string | null; avisar: Avisar }) {
+function Lista({ complexId, abierto: registrando, onCerrar, avisar }: Alta) {
   const t = useTranslations("gastos");
   const anio = hoy().slice(0, 4);
   const [mes, setMes] = useState("");
@@ -90,8 +105,7 @@ function Lista({ complexId, avisar }: { complexId: string | null; avisar: Avisar
   const [estado, setEstado] = useState<ExpenseStatus | "">("");
   const [pagina, setPagina] = useState(1);
   const [abierto, setAbierto] = useState<string | null>(null);
-  const [editando, setEditando] = useState<Expense | "nuevo" | null>(null);
-  const [nuevaCategoria, setNuevaCategoria] = useState(false);
+  const [editando, setEditando] = useState<Expense | null>(null);
   const categorias = useExpenseCategories(complexId);
   const q = useExpenses(complexId, { month: mes || undefined, categoryId: categoria || undefined, status: estado || undefined }, pagina, PAGE);
 
@@ -112,30 +126,46 @@ function Lista({ complexId, avisar }: { complexId: string | null; avisar: Avisar
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <Select label={t("filters.month")} value={mes} onChange={(e) => { setMes(e.target.value); setPagina(1); }}>
-          <option value="">{t("filters.allMonths")}</option>
-          {mesesDelAnio(anio).map((m) => (
-            <option key={m} value={m}>{nombrePeriodo(m)}</option>
-          ))}
-        </Select>
-        <Select label={t("filters.category")} value={categoria} onChange={(e) => { setCategoria(e.target.value); setPagina(1); }}>
-          <option value="">{t("filters.allCategories")}</option>
-          {(categorias.data ?? []).map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </Select>
-        <Select label={t("filters.status")} value={estado} onChange={(e) => { setEstado(e.target.value as ExpenseStatus | ""); setPagina(1); }}>
-          <option value="">{t("filters.allStatuses")}</option>
-          <option value="active">{t("status.active")}</option>
-          <option value="voided">{t("status.voided")}</option>
-        </Select>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => setEditando("nuevo")}>{t("register")}</Button>
-        <Button variant="secondary" onClick={() => setNuevaCategoria(true)}>{t("category.add")}</Button>
-      </div>
-      {q.data && <p className="type-body font-medium">{t("total", { amount: formatCOP(q.data.total) })}</p>}
+      <BarraLista
+        filtro={
+          <Filtrar
+            grupos={[
+              {
+                label: t("filters.status"),
+                options: [
+                  { value: "", label: t("filters.allStatuses") },
+                  { value: "active", label: t("status.active") },
+                  { value: "voided", label: t("status.voided") },
+                ],
+                value: estado,
+                porDefecto: "",
+                onChange: (v) => { setEstado(v as ExpenseStatus | ""); setPagina(1); },
+              },
+            ]}
+          />
+        }
+      >
+        <div className="flex flex-col gap-3 tablet:max-w-160 tablet:flex-row">
+          <Select label={t("filters.month")} value={mes} onChange={(e) => { setMes(e.target.value); setPagina(1); }}>
+            <option value="">{t("filters.allMonths")}</option>
+            {mesesDelAnio(anio).map((m) => (
+              <option key={m} value={m}>{nombrePeriodo(m)}</option>
+            ))}
+          </Select>
+          <Select label={t("filters.category")} value={categoria} onChange={(e) => { setCategoria(e.target.value); setPagina(1); }}>
+            <option value="">{t("filters.allCategories")}</option>
+            {(categorias.data ?? []).map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </Select>
+        </div>
+      </BarraLista>
+      {/* Los anulados no suman: con ese filtro el total sería siempre $ 0. */}
+      {q.data && estado !== "voided" && (
+        <dl>
+          <Datum label={t("total")} strong numeric>{formatCOP(q.data.total)}</Datum>
+        </dl>
+      )}
       <DataTable
         caption={t("title")}
         columns={columnas}
@@ -151,8 +181,7 @@ function Lista({ complexId, avisar }: { complexId: string | null; avisar: Avisar
       />
       {q.data && <Pagination page={pagina} pageSize={PAGE} total={q.data.page.totalCount} onChange={setPagina} label={t("title")} />}
       <Detalle complexId={complexId} id={abierto} onClose={() => setAbierto(null)} onEdit={(x) => { setAbierto(null); setEditando(x); }} avisar={avisar} />
-      <Formulario complexId={complexId} gasto={editando} onClose={() => setEditando(null)} avisar={avisar} />
-      <NuevaCategoria complexId={complexId} open={nuevaCategoria} onClose={() => setNuevaCategoria(false)} avisar={avisar} />
+      <Formulario complexId={complexId} gasto={registrando ? "nuevo" : editando} onClose={() => { onCerrar(); setEditando(null); }} avisar={avisar} />
     </>
   );
 }
@@ -228,7 +257,7 @@ function FormularioAbierto({ complexId, gasto, onClose, avisar }: { complexId: s
     >
       <div className="flex flex-col gap-4">
         {error && <Banner tone="error">{error}</Banner>}
-        <Select label={t("form.category")} value={categoria} error={errores.categoryId} onChange={(e) => setCategoria(e.target.value)}>
+        <Select label={t("form.category")} help={t("form.categoryHelp")} value={categoria} error={errores.categoryId} onChange={(e) => setCategoria(e.target.value)}>
           <option value="">{t("form.chooseCategory")}</option>
           {(categorias.data ?? []).map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
@@ -398,11 +427,11 @@ function Detalle({ complexId, id, onClose, onEdit, avisar }: { complexId: string
 
 // ───────────── Presupuesto ─────────────
 
-function Presupuesto({ complexId, avisar }: { complexId: string | null; avisar: Avisar }) {
+function Presupuesto({ complexId, abierto, onCerrar, avisar }: Alta) {
   const t = useTranslations("gastos");
   const actual = Number(hoy().slice(0, 4));
   const [anio, setAnio] = useState(actual);
-  const [editando, setEditando] = useState(false);
+  const [nuevaCategoria, setNuevaCategoria] = useState(false);
   const q = useBudget(complexId, anio);
   const filas = q.data?.rows ?? [];
 
@@ -410,14 +439,13 @@ function Presupuesto({ complexId, avisar }: { complexId: string | null; avisar: 
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <Select label={t("budget.year")} value={String(anio)} onChange={(e) => setAnio(Number(e.target.value))}>
+      <BarraLista filtro={<Button variant="secondary" onClick={() => setNuevaCategoria(true)}>{t("category.add")}</Button>}>
+        <Select className="tablet:max-w-80" label={t("budget.year")} value={String(anio)} onChange={(e) => setAnio(Number(e.target.value))}>
           {[actual - 1, actual, actual + 1].map((a) => (
             <option key={a} value={a}>{a}</option>
           ))}
         </Select>
-        <Button onClick={() => setEditando(true)} disabled={!q.data}>{t("budget.edit")}</Button>
-      </div>
+      </BarraLista>
       <DataTable
         caption={t("budget.title", { year: anio })}
         columns={[
@@ -443,7 +471,8 @@ function Presupuesto({ complexId, avisar }: { complexId: string | null; avisar: 
         </p>
       )}
       <FondoReserva complexId={complexId} avisar={avisar} />
-      {editando && q.data && <EditarPresupuesto key={anio} complexId={complexId} anio={anio} filas={filas} onClose={() => setEditando(false)} avisar={avisar} />}
+      {abierto && q.data && <EditarPresupuesto key={anio} complexId={complexId} anio={anio} filas={filas} onClose={onCerrar} avisar={avisar} />}
+      <NuevaCategoria complexId={complexId} open={nuevaCategoria} onClose={() => setNuevaCategoria(false)} avisar={avisar} />
     </>
   );
 }
@@ -519,7 +548,7 @@ function FondoReserva({ complexId, avisar }: { complexId: string | null; avisar:
   return (
     <Panel title={t("reserve.title")}>
       <p className="type-body-sm text-text-secondary">{t("reserve.description")}</p>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-4 tablet:flex-row tablet:items-end">
         <Select label={t("reserve.kind")} value={kind} onChange={(e) => { setTipo(e.target.value as ReserveKind | "none"); }}>
           <option value="none">{t("reserve.none")}</option>
           <option value="percent">{t("reserve.percent")}</option>
@@ -550,7 +579,7 @@ function Reporte({ complexId }: { complexId: string | null }) {
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-4 tablet:flex-row tablet:items-end">
         <Select label={t("report.from")} value={desde} onChange={(e) => setDesde(e.target.value)}>
           {mesesDelAnio(anio).map((m) => (
             <option key={m} value={m}>{nombrePeriodo(m)}</option>

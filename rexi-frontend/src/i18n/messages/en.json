@@ -156,7 +156,7 @@
       "status": "Status",
       "allStatuses": "All statuses"
     },
-    "total": "Total recorded expenses: {amount}",
+    "total": "Total recorded expenses",
     "register": "Record expense",
     "open": "View",
     "close": "Close",
@@ -173,6 +173,7 @@
       "description": "The expense goes in the month of its date. Corrections stay in the history.",
       "category": "Category",
       "chooseCategory": "Choose the category",
+      "categoryHelp": "If one is missing, add it in Budget.",
       "descriptionLabel": "Description",
       "supplier": "Supplier",
       "supplierHelp": "Supplier name only.",
@@ -938,7 +939,8 @@
       "allStatuses": "All statuses",
       "tower": "Tower",
       "allTowers": "All towers",
-      "pending": "Pending approval: {count}"
+      "pending": "{count, plural, one {# fine is} other {# fines are}} waiting for your decision.",
+      "showPending": "View pending"
     },
     "empty": {
       "title": "No fines",

@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Banner } from "@/components/ui/Banner";
+import { BarraLista } from "@/components/ui/BarraLista";
 import { Button } from "@/components/ui/Button";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { Dialog } from "@/components/ui/Dialog";
 import { MoneyField, Select, TextArea } from "@/components/ui/Field";
+import { Filtrar } from "@/components/ui/Filtrar";
 import { Pagination } from "@/components/ui/Pagination";
 import { Segmented } from "@/components/ui/Segmented";
 import { useAviso, type Avisar } from "@/components/ui/useAviso";
@@ -43,6 +45,7 @@ export function Multas() {
   const { avisar, aviso } = useAviso();
 
   const q = vista === "list" ? lista : apelaciones;
+  const pendientes = lista.data?.pendingApproval ?? 0;
   const filas = vista === "list" ? (lista.data?.page.items ?? []) : (apelaciones.data ?? []);
   const columnas: Column<FineRow>[] = [
     { key: "unidad", header: t("cols.unit"), mobile: "title", render: (f) => f.unit },
@@ -70,24 +73,34 @@ export function Multas() {
           { value: "appeals", label: t("filters.appeals") },
         ]}
       />
+      {vista === "list" && estado !== "pendingApproval" && pendientes > 0 && (
+        <Banner action={<Button size="sm" variant="secondary" onClick={() => { setEstado("pendingApproval"); setTorre(""); setPagina(1); }}>{t("filters.showPending")}</Button>}>
+          {t("filters.pending", { count: pendientes })}
+        </Banner>
+      )}
       {vista === "list" && (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-          <Select label={t("filters.status")} value={estado} onChange={(e) => { setEstado(e.target.value as FineStatus | ""); setPagina(1); }}>
-            <option value="">{t("filters.allStatuses")}</option>
-            {estados.map((s) => (
-              <option key={s} value={s}>{t(`status.${s}`)}</option>
-            ))}
-          </Select>
-          <Select label={t("filters.tower")} value={torre} onChange={(e) => { setTorre(e.target.value); setPagina(1); }}>
+        <BarraLista
+          filtro={
+            <Filtrar
+              grupos={[
+                {
+                  label: t("filters.status"),
+                  options: [{ value: "", label: t("filters.allStatuses") }, ...estados.map((s) => ({ value: s, label: t(`status.${s}`) }))],
+                  value: estado,
+                  porDefecto: "",
+                  onChange: (v) => { setEstado(v as FineStatus | ""); setPagina(1); },
+                },
+              ]}
+            />
+          }
+        >
+          <Select className="tablet:max-w-80" label={t("filters.tower")} value={torre} onChange={(e) => { setTorre(e.target.value); setPagina(1); }}>
             <option value="">{t("filters.allTowers")}</option>
             {(estructura.data?.towers ?? []).map((x) => (
               <option key={x.id} value={x.id}>{x.name}</option>
             ))}
           </Select>
-        </div>
-      )}
-      {vista === "list" && (lista.data?.pendingApproval ?? 0) > 0 && (
-        <p className="type-body font-medium">{t("filters.pending", { count: lista.data!.pendingApproval })}</p>
+        </BarraLista>
       )}
       <DataTable
         caption={vista === "list" ? t("title") : t("filters.appeals")}

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
+import { PageTitle } from "@/app/_wireframes/Shell";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
@@ -47,17 +49,18 @@ export function Documentos() {
 
   if (q.isError && !q.data)
     return (
-      <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>{t("retry")}</Button>}>
-        {t("loadError")}
-      </Banner>
+      <>
+        <PageTitle title={t("admin.title")} description={t("admin.description")} />
+        <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>{t("retry")}</Button>}>
+          {t("loadError")}
+        </Banner>
+      </>
     );
 
   return (
     <>
+      <PageTitle title={t("admin.title")} description={t("admin.description")} aside={<Button icon={Plus} onClick={() => setNuevo(true)}>{t("upload.new")}</Button>} />
       {sinRespuesta.data && !sinRespuesta.data.assistantAvailable && <Banner tone="info">{t("botOff")}</Banner>}
-      <div>
-        <Button onClick={() => setNuevo(true)}>{t("upload.new")}</Button>
-      </div>
       <DataTable
         caption={t("title")}
         columns={columnas}
