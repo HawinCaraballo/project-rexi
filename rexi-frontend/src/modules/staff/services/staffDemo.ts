@@ -29,7 +29,8 @@ function cambiar(id: string, datos: Partial<StaffUser>): StaffUser {
 }
 
 export const staffDemo = {
-  list: (_complexId: string) => espera(() => [...usuarios].sort((a, b) => a.fullName.localeCompare(b.fullName, "es"))),
+  // Sin espera: `check:a11y` mediría el contraste a mitad de la animación de entrada de la tabla.
+  list: () => Promise.resolve([...usuarios].sort((a, b) => a.fullName.localeCompare(b.fullName, "es"))),
   create: (_complexId: string, n: NewStaff) =>
     espera((): StaffAccess => {
       const correo = n.email.toLowerCase();
