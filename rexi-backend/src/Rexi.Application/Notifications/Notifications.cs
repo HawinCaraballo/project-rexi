@@ -69,10 +69,10 @@ public sealed class MarkAllNotificationsReadHandler(INotificationRepository repo
 
 internal static class PreferenceView
 {
-    public static IReadOnlyList<PreferenceRowDto> Rows(IReadOnlyList<NotificationPreference> saved)
+    public static IReadOnlyList<PreferenceRowDto> Rows(IReadOnlyList<NotificationPreference> saved, string? role)
     {
         var by = saved.ToDictionary(p => (p.Type, p.Channel), p => p.Enabled);
-        return Enum.GetValues<NotificationType>().Select(type =>
+        return Enum.GetValues<NotificationType>().Where(type => NotificationRules.Reaches(type, role)).Select(type =>
         {
             var critical = NotificationRules.IsCritical(type);
             bool On(NotificationChannel c) => (c == NotificationChannel.InApp && critical) || by.GetValueOrDefault((type, c), true);
@@ -86,7 +86,7 @@ public sealed record GetPreferencesQuery : IRequest<Result<IReadOnlyList<Prefere
 public sealed class GetPreferencesHandler(INotificationRepository repo, ICurrentUser user) : IRequestHandler<GetPreferencesQuery, Result<IReadOnlyList<PreferenceRowDto>>>
 {
     public async Task<Result<IReadOnlyList<PreferenceRowDto>>> Handle(GetPreferencesQuery r, CancellationToken ct) =>
-        Result.Success(PreferenceView.Rows(user.UserId is { } uid ? await repo.PreferencesOfAsync(uid, ct) : []));
+        Result.Success(PreferenceView.Rows(user.UserId is { } uid ? await repo.PreferencesOfAsync(uid, ct) : [], user.Role));
 }
 
 public sealed record PreferenceInput(NotificationType? Type, bool InApp, bool Email, bool Push);
@@ -107,7 +107,7 @@ public sealed class SavePreferencesHandler(INotificationRepository repo, ICurren
 {
     public async Task<Result<IReadOnlyList<PreferenceRowDto>>> Handle(SavePreferencesCommand r, CancellationToken ct)
     {
-        if (user.UserId is not { } uid) return Result.Success(PreferenceView.Rows([]));
+        if (user.UserId is not { } uid) return Result.Success(PreferenceView.Rows([], user.Role));
         var saved = (await repo.PreferencesOfAsync(uid, ct)).ToList();
         foreach (var row in r.Rows!.DistinctBy(x => x.Type))
         {
@@ -125,6 +125,6 @@ public sealed class SavePreferencesHandler(INotificationRepository repo, ICurren
             }
         }
         await repo.SaveChangesAsync(ct);
-        return Result.Success(PreferenceView.Rows(saved));
+        return Result.Success(PreferenceView.Rows(saved, user.Role));
     }
 }

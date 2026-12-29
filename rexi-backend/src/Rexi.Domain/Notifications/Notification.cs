@@ -1,4 +1,5 @@
 using Rexi.Domain.Common;
+using Rexi.Domain.Enums;
 
 namespace Rexi.Domain.Notifications;
 
@@ -51,6 +52,18 @@ public static class NotificationRules
 {
     /// <summary>Seguridad de la cuenta y bloqueos por mora no se pueden apagar en la app.</summary>
     public static bool IsCritical(NotificationType type) => type is NotificationType.ArrearsBlock or NotificationType.AccountSecurity;
+
+    /// <summary>Si ese tipo de aviso le puede llegar a un rol: las preferencias solo ofrecen los suyos.</summary>
+    public static bool Reaches(NotificationType type, string? role) => type switch
+    {
+        NotificationType.AccountSecurity => true,
+        // Le llega a quien reportó la novedad: residente o portería.
+        NotificationType.IncidentAttended => role is Roles.Owner or Roles.Tenant or Roles.Guard,
+        NotificationType.TenantAccess => role is not Roles.Guard,
+        NotificationType.IncidentUrgent or NotificationType.PqrsReceived or NotificationType.PqrsDueSoon or NotificationType.BookingRequested =>
+            role is Roles.Admin or Roles.SuperAdmin,
+        _ => role is Roles.Owner or Roles.Tenant,
+    };
 }
 
 /// <summary>Una notificación en la bandeja de una persona. Su texto no lleva montos de mora ni datos de terceros.</summary>

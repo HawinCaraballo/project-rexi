@@ -75,7 +75,7 @@ export function ProponerMulta() {
             {t("gate.sent")}
           </p>
         )}
-        <Panel title={t("gate.title")}>
+        <Panel>
           <Combobox label={t("gate.unit")} options={opciones} value={unidad} onChange={setUnidad} placeholder={t("gate.unitPlaceholder")} error={errores.unidad} required />
           <Field label={t("gate.offense")} name="falta" help={t("gate.offenseHelp")} maxLength={160} error={errores.falta} required />
           <TextArea label={t("gate.description2")} name="descripcion" maxLength={1000} error={errores.descripcion} required />

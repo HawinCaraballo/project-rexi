@@ -553,6 +553,7 @@
   "notificaciones": {
     "title": "Notifications",
     "description": "Updates on what happens in your complex: parcels, announcements and more.",
+    "descriptionAdmin": "Notices about what needs your attention: requests, bookings and urgent incidents.",
     "bell": "Notifications",
     "bellUnread": "Notifications, {count} unread",
     "inbox": "Inbox",
@@ -561,6 +562,7 @@
     "loading": "Loading your notifications…",
     "emptyTitle": "You have no notifications",
     "emptyDescription": "When a parcel arrives or an announcement is published, you will see it here.",
+    "emptyDescriptionAdmin": "When a request, a booking to approve or an urgent incident arrives, you'll see it here.",
     "loadError": "We could not load your notifications.",
     "retry": "Try again",
     "pages": "Pages",

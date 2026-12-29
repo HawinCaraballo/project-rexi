@@ -8,12 +8,7 @@ Pedido del CEO, 2026-12-29: hay errores de diseño y de jerarquía en la ubicaci
 - PQRS, Mantenimiento y Novedades **siguen separadas**, aunque se parezcan: son cosas distintas según el perfil que las ve (2026-12-29).
 
 ## Por corregir
-Prioridad: **1** confunde o puede causar un error; **2** rompe la jerarquía o un patrón aprobado; **3** detalle.
-
-| # | P | Dónde | Qué pasa | Ajuste |
-|---|---|---|---|---|
-| 10 | 2 | Notificaciones | «Bandeja» y «Qué te avisamos en la app» son más débiles que el texto de sus tarjetas. La administradora ve avisos de residente («Entregan tu encomienda») | Título de sección (`type-title-3`); cada perfil, solo sus avisos |
-| 13 | 3 | Residente › Multas y Mantenimiento; Portería › Multas | El título de la página se repite en el panel de abajo («Proponer multa») | Dejar uno solo |
+Los 13 puntos de la primera revisión están hechos. Falta repetirla con datos reales y dentro de los diálogos y formularios.
 
 ## Hecho
 - Menú de perfil bajo el avatar (datos, contraseña, idioma y cerrar sesión), 2026-12-29. Antes no había forma de cerrar sesión desde la app.
@@ -27,3 +22,5 @@ Prioridad: **1** confunde o puede causar un error; **2** rompe la jerarquía o u
 - (8) Portería en celular: barra inferior con Buscar, En el conjunto, Encomiendas y «Más» (Novedades, Multas y Bitácora), aprobado por el CEO, 2026-12-29. Que esas tres se usen menos es *Supuesto*. Desde tableta se ven los seis arriba.
 - (9) Residente › Más: tres grupos (Mi unidad, Pedir o reportar, El conjunto), aprobado por el CEO, 2026-12-29.
 - (12) Notificaciones ya no marca «Inicio» en el menú, 2026-12-29.
+- (10) Notificaciones: títulos de sección con `type-title-3` (usaban `type-title`, que no existe en el sistema). Cada perfil configura solo los avisos que le pueden llegar, y la administradora tiene sus propios textos (*Supuesto*), 2026-12-29.
+- (13) Portería › Multas: el panel ya no repite «Proponer multa», 2026-12-29. En Residente no se repetía a la vista: es el nombre de la tabla para lectores de pantalla, y se queda.
