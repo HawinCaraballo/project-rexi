@@ -179,7 +179,7 @@ function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null;
   const enApelacion = f?.status === "inAppeal";
   const principal: Accion | null = porAprobar ? "approve" : enApelacion ? "accept" : null;
   const anulable = f && ["approved", "inAppeal", "final"].includes(f.status);
-  const confirm = { approve: t("decide.approve"), reject: t("decide.confirmReject"), annul: t("decide.confirmAnnul"), accept: t("decide.confirmAccept"), dismiss: t("decide.confirmRejectAppeal") };
+  const confirm = { approve: t("decide.confirmApprove"), reject: t("decide.confirmReject"), annul: t("decide.confirmAnnul"), accept: t("decide.confirmAccept"), dismiss: t("decide.confirmRejectAppeal") };
 
   return (
     <>
@@ -218,7 +218,7 @@ function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null;
             {f.hasEvidence && (
               <Button size="sm" variant="secondary" onClick={() => void abrirArchivo(false)}>{t("detail.evidence")}: {t("detail.openFile")}</Button>
             )}
-            {f.appealDeadline && <p className="type-body-sm text-text-secondary">{t("detail.deadline", { date: fechaConAnio(f.appealDeadline) })}</p>}
+            {f.status === "approved" && f.appealDeadline && <p className="type-body-sm text-text-secondary">{t("detail.deadline", { date: fechaConAnio(f.appealDeadline) })}</p>}
             {f.appealReason && (
               <section>
                 <h3 className="type-label">{t("detail.appealTitle")}</h3>
@@ -232,7 +232,7 @@ function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null;
                 {f.events.map((e, i) => (
                   <li key={i} className="type-body-sm">
                     {fechaCorta(e.at)} | {t(`event.${e.kind}`)} | {e.by}
-                    {e.reason ? `: ${e.reason}` : ""}
+                    {e.reason && e.reason !== f.appealReason ? `: ${e.reason}` : ""}
                   </li>
                 ))}
               </ol>
@@ -245,6 +245,7 @@ function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null;
         open={accion !== null}
         onOpenChange={(o) => !o && setAccion(null)}
         title={accion ? confirm[accion] : ""}
+        description={f ? `${f.offense} | ${f.unit}` : undefined}
         footer={
           <>
             <Button variant={accion === "approve" || accion === "accept" ? "primary" : "danger"} loading={decidir.isPending} onClick={enviar}>

@@ -352,10 +352,10 @@ function Proveedores({ complexId, creando, onCreado, avisar, fallo }: Alta & { f
   }
 
   const columnas: Column<Provider>[] = [
-    { key: "nombre", header: t("providers.name"), mobile: "title", emphasis: true, render: (p) => p.name },
+    { key: "nombre", header: t("providers.name"), mobile: "title", emphasis: true, wide: true, icon: false, render: (p) => p.name },
     { key: "estado", header: t("cols.status"), mobile: "status", render: (p) => <EstadoProveedor active={p.active} /> },
     { key: "especialidad", header: t("providers.specialty"), render: (p) => p.specialty },
-    { key: "contacto", header: t("providers.contact"), render: (p) => p.contact },
+    { key: "contacto", header: t("providers.contact"), wide: true, render: (p) => p.contact },
   ];
 
   if (q.isError && !q.data) return <ErrorCarga onRetry={() => void q.refetch()} />;
@@ -463,8 +463,8 @@ function Preventivo({ complexId, creando, onCreado, avisar, fallo }: Alta & { fa
   const columnas: Column<PreventiveTask>[] = [
     { key: "zona", header: t("cols.area"), mobile: "title", emphasis: true, render: (r) => r.area },
     { key: "estado", header: t("cols.status"), mobile: "status", render: (r) => <EstadoTarea state={r.state} /> },
-    { key: "tarea", header: t("preventive.task"), render: (r) => r.description },
-    { key: "cada", header: t("preventive.every"), render: (r) => t("preventive.everyValue", { n: r.every, unit: t(`units.${r.unit}`) }) },
+    { key: "tarea", header: t("preventive.task"), wide: true, render: (r) => r.description },
+    { key: "cada", header: t("preventive.every"), render: (r) => t("preventive.everyValue", { n: r.every, unit: r.unit }) },
     { key: "proxima", header: t("preventive.next"), render: (r) => fechaConAnio(r.nextDate) },
   ];
 

@@ -79,7 +79,6 @@
     "cols": {
       "name": "Name",
       "month": "Charge month",
-      "split": "Split",
       "total": "Total",
       "status": "Status"
     },
@@ -87,10 +86,7 @@
       "byCoefficient": "By coefficient",
       "fixedPerUnit": "Fixed amount per unit"
     },
-    "splitDetail": {
-      "byCoefficient": "{amount} across all units",
-      "fixedPerUnit": "{amount} per unit"
-    },
+    "perUnit": "{amount} per unit",
     "status": {
       "active": "Scheduled",
       "charged": "Charged",
@@ -320,12 +316,12 @@
     "participation": "Participation {percent} % ({votes} of {eligible} units)",
     "secret": "The vote is secret: it shows how many units voted each option, not which unit voted which.",
     "cancelledReason": "Reason for cancelling: {reason}",
-    "closeNow": "Close now",
+    "closeNow": "End survey",
     "cancelSurvey": "Cancel survey",
     "closeDialog": {
-      "title": "Close survey",
+      "title": "End survey",
       "description": "It stops accepting votes and residents see the results.",
-      "confirm": "Close survey"
+      "confirm": "End survey"
     },
     "cancelDialog": {
       "title": "Cancel survey",
@@ -474,7 +470,7 @@
       "reassign": "Reassign",
       "start": "Start work",
       "resolve": "Mark resolved",
-      "close": "Close ticket",
+      "close": "Close request",
       "note": "Note",
       "noteHelp": "The person who asked sees the latest note.",
       "saveNote": "Save note"
@@ -499,11 +495,11 @@
       "editTitle": "Edit task",
       "task": "Task",
       "every": "Every",
-      "everyValue": "{n} {unit}",
+      "everyValue": "{unit, select, days {{n, plural, one {# day} other {# days}}} years {{n, plural, one {# year} other {# years}}} other {{n, plural, one {# month} other {# months}}}}",
       "unit": "Unit",
       "next": "Next date",
-      "nextHelp": "The ticket is created that day.",
-      "notice": "When the date arrives a new ticket is created, and the administration gets a notice 7 days before.",
+      "nextHelp": "The request is created that day.",
+      "notice": "When the date arrives a new request is created, and the administration gets a notice 7 days before.",
       "pause": "Pause",
       "resume": "Resume",
       "retire": "Retire task",
@@ -997,6 +993,7 @@
       "reason": "Reason",
       "reasonRequired": "Write the reason",
       "amountRequired": "Enter an amount greater than zero",
+      "confirmApprove": "Approve fine",
       "confirmReject": "Reject fine",
       "confirmAnnul": "Annul fine",
       "confirmAccept": "Accept appeal",

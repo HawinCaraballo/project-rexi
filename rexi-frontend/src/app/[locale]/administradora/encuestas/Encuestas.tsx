@@ -31,7 +31,7 @@ export function Encuestas() {
   const { avisar, aviso } = useAviso();
 
   const columnas: Column<SurveyRow>[] = [
-    { key: "pregunta", header: t("cols.question"), mobile: "title", render: (s) => s.question },
+    { key: "pregunta", header: t("cols.question"), mobile: "title", wide: true, render: (s) => s.question },
     { key: "estado", header: t("cols.status"), mobile: "status", render: (s) => <EstadoEncuesta status={s.status} /> },
     { key: "audiencia", header: t("cols.audience"), render: (s) => s.audience },
     { key: "votos", header: t("cols.votes"), numeric: true, emphasis: true, render: (s) => `${s.votes} / ${s.eligible}` },

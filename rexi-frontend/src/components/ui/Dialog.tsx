@@ -70,7 +70,7 @@ export function Dialog({
           </div>
           {/* Pie fijo: las acciones siempre a la vista aunque el contenido se desplace. */}
           {footer && (
-            <div className="flex shrink-0 flex-col gap-2 border-t-2 border-divider px-4 pt-4 pb-[max(16px,env(safe-area-inset-bottom))] tablet:flex-row tablet:flex-wrap tablet:gap-4 tablet:px-6 tablet:pb-6 [&>*]:w-full tablet:[&>*]:w-auto">
+            <div className="flex shrink-0 flex-col gap-2 border-t-2 border-divider px-4 pt-4 pb-[max(16px,env(safe-area-inset-bottom))] tablet:flex-row tablet:flex-wrap tablet:gap-3 tablet:px-6 tablet:pb-6 [&>*]:w-full tablet:[&>*]:w-auto">
               {footer}
               {destructive && <div className="flex tablet:ms-auto [&>*]:w-full tablet:[&>*]:w-auto">{destructive}</div>}
             </div>

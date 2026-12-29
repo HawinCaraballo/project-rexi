@@ -148,7 +148,9 @@ export function Field({ label, help, error, className, id, fieldSize = "md", onC
 export function TextArea({ label, help, error, className, id, maxLength, onChange, defaultValue, ...rest }: Common & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const auto = useId();
   const fid = id ?? auto;
-  const [count, setCount] = useState(String(defaultValue ?? "").length);
+  const [escrito, setEscrito] = useState(String(defaultValue ?? "").length);
+  // Con `value` (texto que ya venía o que la pantalla limpia) se cuenta lo que se ve, no lo último que se escribió.
+  const count = rest.value === undefined ? escrito : String(rest.value).length;
   const counter = maxLength ? (
     <span className="shrink-0 type-caption text-text-tertiary tabular-nums" aria-live="polite">
       {count} / {maxLength}
@@ -162,7 +164,7 @@ export function TextArea({ label, help, error, className, id, maxLength, onChang
         maxLength={maxLength}
         defaultValue={defaultValue}
         onChange={(e) => {
-          setCount(e.target.value.length);
+          setEscrito(e.target.value.length);
           onChange?.(e);
         }}
         className={cx(controlClass(error, rest.readOnly), "min-h-24 py-2")}

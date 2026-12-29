@@ -295,7 +295,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, actions, loading,
                 )}
                 <span className="min-w-0 flex-1 type-label text-text">{title.render(row)}</span>
                 {/* El estado ocupa hasta la mitad y baja de línea si es largo; nunca se monta sobre el título. */}
-                {status && !aviso && <span className="max-w-1/2 text-right">{valorDe(status, row, true)}</span>}
+                {status && !aviso && <span className="max-w-1/2 text-right type-body-sm">{valorDe(status, row, true)}</span>}
               </div>
               {details.length > 0 && (
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
@@ -314,7 +314,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, actions, loading,
                           </span>
                           {c.header}
                         </dt>
-                        <dd className={cx("type-body-sm", c.numeric && "tabular-nums", c.emphasis && "font-semibold text-text")}>{c.key === "estado" && typeof v === "string" && tonoDeEstado(v) ? <Estado>{v}</Estado> : v}</dd>
+                        <dd className={cx("type-body-sm wrap-anywhere", c.numeric && "tabular-nums", c.emphasis && "font-semibold text-text")}>{c.key === "estado" && typeof v === "string" && tonoDeEstado(v) ? <Estado>{v}</Estado> : v}</dd>
                       </div>
                     );
                   })}
