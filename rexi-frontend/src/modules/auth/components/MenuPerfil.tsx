@@ -72,12 +72,13 @@ export function MenuPerfil({ superficie }: { superficie: SuperficieProtegida }) 
     <>
       <Menu.Root>
         <Menu.Trigger
-          aria-label={t("open", { name: perfil.fullName })}
           className="inline-flex size-control-md shrink-0 items-center justify-center rounded-full"
         >
-          <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-primary-tint type-label font-semibold text-primary">
+          <span className="flex size-9 items-center justify-center rounded-full bg-primary-tint type-label font-semibold text-primary">
             {iniciales(perfil.fullName)}
           </span>
+          {/* Las iniciales van en el nombre accesible: quien usa control por voz dice lo que ve (WCAG 2.5.3). */}
+          <span className="sr-only">{t("open", { name: perfil.fullName })}</span>
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content
