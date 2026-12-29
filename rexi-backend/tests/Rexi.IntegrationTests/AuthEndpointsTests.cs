@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Rexi.Domain.Residential;
+using Rexi.Infrastructure.Persistence;
 
 namespace Rexi.IntegrationTests;
 
@@ -111,6 +115,65 @@ public class AuthEndpointsTests(RexiApiFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
         var body = await res.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains("15 minutos", body.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Editar_mis_datos_cambia_nombre_y_correo_y_actualiza_la_ficha()
+    {
+        const string original = "propietario@ejemplo.test", nuevo = "propietario.nuevo@ejemplo.test";
+        var c = await Con(original);
+        var antes = await c.GetFromJsonAsync<JsonElement>("/api/v1/auth/me");
+        var nombre = antes.GetProperty("fullName").GetString()!;
+        try
+        {
+            // Solo el nombre: no pide contraseña.
+            var res = await c.PutAsJsonAsync("/api/v1/auth/me", new { fullName = "  Nombre Editado ", email = original });
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            Assert.Equal("Nombre Editado", (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("fullName").GetString());
+
+            // El correo pide la contraseña actual, y no puede ser el de otra cuenta.
+            await CampoConError(c, new { fullName = nombre, email = nuevo }, "currentPassword");
+            await CampoConError(c, new { fullName = nombre, email = nuevo, currentPassword = "equivocada" }, "currentPassword");
+            await CampoConError(c, new { fullName = nombre, email = Admin, currentPassword = RexiApiFactory.Password }, "email");
+            await CampoConError(c, new { fullName = " ", email = original }, "fullName");
+
+            res = await c.PutAsJsonAsync("/api/v1/auth/me", new { fullName = "Nombre Editado", email = nuevo, currentPassword = RexiApiFactory.Password });
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Login(Client(), nuevo, RexiApiFactory.Password)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Login(Client(), original, RexiApiFactory.Password)).StatusCode);
+
+            // La ficha del directorio queda con los mismos datos.
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            var id = antes.GetProperty("id").GetGuid();
+            var fichas = await db.Residents.Where(r => r.UserId == id && r.Account == ResidentAccount.Active).ToListAsync();
+            Assert.NotEmpty(fichas);
+            Assert.All(fichas, f => { Assert.Equal("Nombre Editado", f.FullName); Assert.Equal(nuevo, f.Email); });
+        }
+        finally
+        {
+            await c.PutAsJsonAsync("/api/v1/auth/me", new { fullName = nombre, email = original, currentPassword = RexiApiFactory.Password });
+        }
+        Assert.Equal(HttpStatusCode.OK, (await Login(Client(), original, RexiApiFactory.Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Editar_mis_datos_pide_sesion() =>
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client().PutAsJsonAsync("/api/v1/auth/me", new { fullName = "X", email = Admin })).StatusCode);
+
+    private async Task<HttpClient> Con(string email)
+    {
+        var c = Client();
+        var login = await (await Login(c, email, RexiApiFactory.Password)).Content.ReadFromJsonAsync<JsonElement>();
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("accessToken").GetString());
+        return c;
+    }
+
+    private static async Task CampoConError(HttpClient c, object body, string campo)
+    {
+        var res = await c.PutAsJsonAsync("/api/v1/auth/me", body);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
+        Assert.True((await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty(campo, out _));
     }
 
     [Fact]

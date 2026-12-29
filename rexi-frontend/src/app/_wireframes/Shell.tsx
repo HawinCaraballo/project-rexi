@@ -1,6 +1,5 @@
 import { createElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Idioma } from "@/components/ui/Idioma";
 import { Estado, tonoDeEstado } from "@/components/ui/Estado";
 import { iconoDeSeccion } from "@/components/ui/iconos";
 import type { Icon as IconType } from "@phosphor-icons/react";
@@ -40,7 +39,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { cx } from "@/lib/format";
 import { USE_DEMO_DATA } from "@/lib/constants";
-import { Avatar } from "./Avatar";
+import { MenuPerfil } from "@/modules/auth/components/MenuPerfil";
 import { NombreConjunto, SelectorConjunto, TurnoPorteria } from "./Conjunto";
 import { MenuMovil } from "./MenuMovil";
 
@@ -164,9 +163,6 @@ function Lateral({ current }: { current: string }) {
           </div>
         ))}
       </nav>
-      <div className="mt-auto">
-        <Idioma oscuro />
-      </div>
     </div>
   );
 }
@@ -231,7 +227,7 @@ function Marco({
             <span className="ml-auto tablet:ml-0">
               <Campana href="/administradora/notificaciones" />
             </span>
-            <Avatar />
+            <MenuPerfil superficie="administradora" />
           </header>
           {states}
           <main className="mx-auto flex w-full max-w-content flex-1 flex-col gap-6 px-page pt-6 pb-12 tablet:pt-8">
@@ -252,6 +248,7 @@ function Marco({
             <Marca />
             <NombreConjunto className="ml-auto truncate type-body-sm text-text-secondary" />
             <Campana href="/residente/notificaciones" />
+            <MenuPerfil superficie="residente" />
           </div>
         </header>
         {states}
@@ -310,7 +307,10 @@ function Marco({
               })}
             </nav>
             {/* F9: en portería el encabezado nombra al vigilante de turno; todo queda a su nombre. */}
-            <TurnoPorteria />
+            <div className="ml-auto flex min-w-0 items-center gap-3">
+              <TurnoPorteria />
+              <MenuPerfil superficie="porteria" />
+            </div>
           </div>
         </header>
         {states}

@@ -978,5 +978,40 @@
       "resolution": "Respuesta de la administración",
       "chargedNote": "Esta multa ya se cobró en tu cuenta."
     }
+  },
+  "perfil": {
+    "open": "Abrir mi perfil: {name}",
+    "editData": "Editar mis datos",
+    "changePassword": "Cambiar contraseña",
+    "logout": "Cerrar sesión",
+    "cancel": "Cancelar",
+    "data": {
+      "description": "El correo es tu usuario para ingresar.",
+      "name": "Nombre completo",
+      "nameRequired": "Escribe tu nombre completo.",
+      "email": "Correo",
+      "emailRequired": "Escribe tu correo.",
+      "currentPassword": "Contraseña actual",
+      "currentPasswordHelp": "La pedimos porque vas a cambiar el correo con el que ingresas.",
+      "currentPasswordRequired": "Escribe tu contraseña actual para cambiar el correo.",
+      "save": "Guardar",
+      "saved": "Guardaste tus datos."
+    },
+    "password": {
+      "current": "Contraseña actual",
+      "currentRequired": "Escribe tu contraseña actual.",
+      "new": "Contraseña nueva",
+      "newHelp": "Al menos {min} caracteres",
+      "newShort": "Usa al menos {min} caracteres.",
+      "repeat": "Repite la contraseña",
+      "repeatMismatch": "Las contraseñas no coinciden.",
+      "show": "Mostrar las contraseñas",
+      "save": "Cambiar contraseña",
+      "saved": "Cambiaste tu contraseña."
+    },
+    "errors": {
+      "save": "No se pudieron guardar los cambios. Revisa la conexión e intenta de nuevo.",
+      "logout": "No se pudo cerrar la sesión. Revisa la conexión e intenta de nuevo."
+    }
   }
 }
