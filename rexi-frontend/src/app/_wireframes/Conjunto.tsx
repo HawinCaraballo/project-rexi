@@ -2,6 +2,7 @@
 
 import { Buildings, CaretUpDown } from "@phosphor-icons/react";
 import { conjunto } from "@/data";
+import { cx } from "@/lib/format";
 import { USE_DEMO_DATA } from "@/lib/constants";
 import { useActiveComplexId, useMyComplexes } from "@/modules/residential/hooks/useResidential";
 import { useAuthStore } from "@/store/authStore";
@@ -49,10 +50,11 @@ export function TurnoPorteria() {
   const vigilante = (USE_DEMO_DATA ? deTurno.nombre : (user?.fullName ?? "")).split(" ").slice(0, 2).join(" ");
   if (!vigilante && !nombre) return null;
   return (
-    <p className="ml-auto flex min-w-0 items-center gap-3 type-body-sm">
+    <p className="flex min-w-0 items-center gap-3 type-body-sm">
       {vigilante && <span className="font-medium whitespace-nowrap">{vigilante}</span>}
-      {vigilante && nombre && <span aria-hidden className="h-4 w-0.5 bg-on-primary/40" />}
-      {nombre && <span className="truncate text-on-primary/80">{nombre}</span>}
+      {/* En celular el conjunto cede su lugar al avatar: quien atiende la portería ya sabe en cuál está. */}
+      {vigilante && nombre && <span aria-hidden className="hidden h-4 w-0.5 bg-on-primary/40 sm:block" />}
+      {nombre && <span className={cx("truncate text-on-primary/80", vigilante && "hidden sm:block")}>{nombre}</span>}
     </p>
   );
 }

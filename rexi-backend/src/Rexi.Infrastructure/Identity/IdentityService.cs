@@ -58,6 +58,18 @@ public sealed class IdentityService(UserManager<AppUser> users) : IIdentityServi
         return Errors(await users.ChangePasswordAsync(user, currentPassword, newPassword));
     }
 
+    public async Task<IReadOnlyList<string>> UpdateProfileAsync(Guid userId, string fullName, string email, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null) return ["invalid"];
+        user.FullName = fullName;
+        // El usuario de ingreso es el correo: se cambian juntos y UpdateAsync valida que no esté repetido.
+        user.Email = email;
+        user.UserName = email;
+        user.UpdatedAt = DateTimeOffset.UtcNow;
+        return Errors(await users.UpdateAsync(user));
+    }
+
     public async Task<(Guid? Id, IReadOnlyList<string> Errors)> CreateUserAsync(string email, string fullName, string role, Guid complexId, string password, CancellationToken ct)
     {
         var user = new AppUser { UserName = email, Email = email, EmailConfirmed = true, FullName = fullName, ComplexId = complexId };

@@ -24,6 +24,7 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwt, IWe
     public sealed record EmailRequest(string Email);
     public sealed record ResetPasswordRequest(string Email, string Token, string NewPassword);
     public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+    public sealed record UpdateProfileRequest(string FullName, string Email, string? CurrentPassword);
 
     [HttpPost("login")]
     [AllowAnonymous]
@@ -84,6 +85,17 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwt, IWe
     public async Task<IActionResult> Me(CancellationToken ct)
     {
         var result = await sender.Send(new GetMeQuery(), ct);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
+    }
+
+    /// <summary>Edita el nombre y el correo de ingreso de quien tiene la sesión. Cambiar el correo pide la contraseña actual.</summary>
+    [HttpPut("me")]
+    [Authorize]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType<UserProfileDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateMe(UpdateProfileRequest body, CancellationToken ct)
+    {
+        var result = await sender.Send(new UpdateProfileCommand(body.FullName, body.Email, body.CurrentPassword), ct);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result.Error!);
     }
 

@@ -978,5 +978,40 @@
       "resolution": "Administration's answer",
       "chargedNote": "This fine was already billed to your account."
     }
+  },
+  "perfil": {
+    "open": "Open my profile: {name}",
+    "editData": "Edit my details",
+    "changePassword": "Change password",
+    "logout": "Log out",
+    "cancel": "Cancel",
+    "data": {
+      "description": "Your email is your username to sign in.",
+      "name": "Full name",
+      "nameRequired": "Enter your full name.",
+      "email": "Email",
+      "emailRequired": "Enter your email.",
+      "currentPassword": "Current password",
+      "currentPasswordHelp": "We ask for it because you are changing the email you sign in with.",
+      "currentPasswordRequired": "Enter your current password to change the email.",
+      "save": "Save",
+      "saved": "Your details were saved."
+    },
+    "password": {
+      "current": "Current password",
+      "currentRequired": "Enter your current password.",
+      "new": "New password",
+      "newHelp": "At least {min} characters",
+      "newShort": "Use at least {min} characters.",
+      "repeat": "Repeat the password",
+      "repeatMismatch": "The passwords don't match.",
+      "show": "Show passwords",
+      "save": "Change password",
+      "saved": "Your password was changed."
+    },
+    "errors": {
+      "save": "The changes couldn't be saved. Check your connection and try again.",
+      "logout": "We couldn't log you out. Check your connection and try again."
+    }
   }
 }

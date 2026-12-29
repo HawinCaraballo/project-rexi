@@ -3,7 +3,6 @@ import { Link } from "@/i18n/navigation";
 import { Car, CaretRight, ChatCircleText, ChatsCircle, Files, Gavel, HouseLine, ListChecks, Megaphone, Warning, Wrench } from "@phosphor-icons/react/ssr";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
-import { Idioma } from "@/components/ui/Idioma";
 import { rolDe, roles, viveAhi } from "../rol";
 
 export const metadata = { title: "Más | Rexi" };
@@ -45,9 +44,6 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
           );
         })}
       </ul>
-      <div className="self-start">
-        <Idioma />
-      </div>
     </Shell>
   );
 }

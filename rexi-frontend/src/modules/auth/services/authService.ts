@@ -17,6 +17,9 @@ export const authService = {
   login: (email: string, password: string) => apiClient.post<Session>("/auth/login", { email, password }).then((r) => r.data),
   logout: () => apiClient.post<void>("/auth/logout").then(() => undefined),
   me: () => apiClient.get<UserProfile>("/auth/me").then((r) => r.data),
+  /** Nombre y correo de ingreso. `currentPassword` solo hace falta si cambia el correo. */
+  updateMe: (body: { fullName: string; email: string; currentPassword?: string }) => apiClient.put<UserProfile>("/auth/me", body).then((r) => r.data),
+  changePassword: (currentPassword: string, newPassword: string) => apiClient.post("/auth/change-password", { currentPassword, newPassword }).then(() => undefined),
   forgotPassword: (email: string) => apiClient.post("/auth/forgot-password", { email }).then(() => undefined),
   resetPassword: (email: string, token: string, newPassword: string) =>
     apiClient.post("/auth/reset-password", { email, token, newPassword }).then(() => undefined),

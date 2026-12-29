@@ -57,7 +57,9 @@ apiClient.interceptors.response.use(
   async (error: AxiosError<ApiError>) => {
     const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
     // Las rutas de sesión responden 401 por sí mismas (clave equivocada, sesión vencida): no se reintentan.
-    const isAuthRoute = original?.url?.startsWith("/auth/") ?? false;
+    // Ingresar, renovar y recuperar no se reintentan. Mis datos y la contraseña sí: ya hay sesión y el acceso pudo vencer.
+    const url = original?.url ?? "";
+    const isAuthRoute = url.startsWith("/auth/") && url !== "/auth/me" && url !== "/auth/change-password";
     if (error.response?.status === 401 && original && !original._retry && !isAuthRoute) {
       original._retry = true;
       const token = (await refreshSession())?.accessToken;

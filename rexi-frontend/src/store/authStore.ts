@@ -26,6 +26,8 @@ interface AuthState {
   setSessionChecked: () => void;
   setAuth: (user: UserProfile, token: string) => void;
   setToken: (token: string) => void;
+  /** Mis datos cambiaron: el token sigue siendo el mismo. */
+  setUser: (user: UserProfile) => void;
   clearAuth: () => void;
 }
 
@@ -37,5 +39,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   setSessionChecked: () => set({ sessionChecked: true }),
   setAuth: (user, accessToken) => set({ user, accessToken, isAuthenticated: true, sessionChecked: true }),
   setToken: (accessToken) => set({ accessToken }),
+  setUser: (user) => set({ user }),
   clearAuth: () => set({ user: null, accessToken: null, isAuthenticated: false }),
 }));
