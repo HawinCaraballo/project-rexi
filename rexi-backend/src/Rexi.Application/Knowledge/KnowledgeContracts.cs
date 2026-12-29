@@ -38,5 +38,6 @@ public static class DocumentErrors
 
     public static readonly Error NotFound = new(ErrorKind.NotFound, "Este documento no existe. Actualiza la lista.");
     public static readonly Error Retired = new(ErrorKind.Conflict, "Este documento está retirado. Actualiza la lista.");
+    public static readonly Error CannotUndo = new(ErrorKind.Conflict, "Ya no se puede deshacer. Actualiza la página.");
     public static readonly Error AlreadyRetired = new(ErrorKind.Conflict, "Este documento ya está retirado. Actualiza la lista.");
 }

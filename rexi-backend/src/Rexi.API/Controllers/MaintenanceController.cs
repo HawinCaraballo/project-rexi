@@ -65,6 +65,13 @@ public sealed class MaintenanceController(ISender sender) : ControllerBase
     public async Task<ActionResult<TicketDetailDto>> Status(Guid complexId, Guid id, StatusRequest body, CancellationToken ct) =>
         body.Status is null ? this.ToProblem(new Error(ErrorKind.Validation, "Elige el estado")) : Reply(await sender.Send(new ChangeTicketStatusCommand(complexId, id, body.Status.Value, body.Note), ct));
 
+    /// <summary>Deshace el último cambio de estado en el primer minuto.</summary>
+    [HttpPost("tickets/{id:guid}/undo")]
+    [ProducesResponseType<TicketDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TicketDetailDto>> Undo(Guid complexId, Guid id, CancellationToken ct) =>
+        Reply(await sender.Send(new UndoTicketStatusCommand(complexId, id), ct));
+
     [HttpPost("tickets/{id:guid}/notes")]
     [ProducesResponseType<TicketDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

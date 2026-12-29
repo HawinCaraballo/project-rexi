@@ -40,6 +40,12 @@ export function useIncidentAction(complexId: string | null) {
   });
 }
 
+/** Deshace el último cambio de estado. */
+export function useUndoIncident(complexId: string | null) {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (id: string) => incidentService.undo(complexId!, id), onSuccess: refresh });
+}
+
 export function useMyIncidents(enabled: boolean) {
   return useQuery({ queryKey: [...clave, "mine"], queryFn: myIncidentService.list, enabled });
 }

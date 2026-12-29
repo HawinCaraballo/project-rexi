@@ -88,6 +88,8 @@ public static class IncidentErrors
     public static readonly Error PhotoMissing = new(ErrorKind.NotFound, "Esta novedad no tiene foto.");
     public static readonly Error NoComplex = new(ErrorKind.Forbidden, "Solo quienes están en un conjunto pueden reportar novedades.");
 
+    public static readonly Error CannotUndo = new(ErrorKind.Conflict, "Ya no se puede deshacer. Actualiza la página.");
+
     public static Error Transition(IncidentStatus from, string target) =>
         new(ErrorKind.Conflict, $"No se puede pasar de «{Label(from)}» a «{target}».", $"Siguiente paso: {Incident.NextStep(from)}.");
 

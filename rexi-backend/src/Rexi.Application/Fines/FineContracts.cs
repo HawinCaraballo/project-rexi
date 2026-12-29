@@ -95,5 +95,6 @@ public static class FineErrors
     public static readonly Error AppealResolved = new(ErrorKind.Conflict, "Esta apelación ya fue resuelta. Actualiza la página.");
     public static readonly Error AlreadyCharged = new(ErrorKind.Conflict, "Esta multa ya fue cobrada en una cuota enviada y no se puede anular.");
     public static readonly Error CannotAnnul = new(ErrorKind.Conflict, "Esta multa ya no se puede anular. Actualiza la página.");
+    public static readonly Error CannotUndo = new(ErrorKind.Conflict, "Ya no se puede deshacer. Actualiza la página.");
     public static readonly Error FileMissing = new(ErrorKind.NotFound, "Esta multa no tiene ese archivo.");
 }

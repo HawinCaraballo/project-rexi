@@ -158,6 +158,21 @@ public sealed class UploadVersionHandler(
     }
 }
 
+/// <summary>Deshace el retiro, dentro del primer minuto.</summary>
+public sealed record UndoRetireDocumentCommand(Guid ComplexId, Guid Id) : IRequest<Result>;
+
+public sealed class UndoRetireDocumentHandler(IKnowledgeRepository repo, IResidentialRepository complexes, ICurrentUser user, TimeProvider clock) : IRequestHandler<UndoRetireDocumentCommand, Result>
+{
+    public async Task<Result> Handle(UndoRetireDocumentCommand r, CancellationToken ct)
+    {
+        var found = await DocumentView.OfComplexAsync(repo, complexes, user, r.ComplexId, r.Id, ct);
+        if (found.IsFailure) return Result.Failure(found.Error!);
+        if (!found.Value!.UndoRetire(clock.GetUtcNow())) return Result.Failure(DocumentErrors.CannotUndo);
+        await repo.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+}
+
 public sealed record RetireDocumentCommand(Guid ComplexId, Guid Id) : IRequest<Result>;
 
 public sealed class RetireDocumentHandler(IKnowledgeRepository repo, IResidentialRepository complexes, ICurrentUser user, TimeProvider clock) : IRequestHandler<RetireDocumentCommand, Result>

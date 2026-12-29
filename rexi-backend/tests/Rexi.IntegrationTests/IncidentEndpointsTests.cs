@@ -119,6 +119,11 @@ public class IncidentEndpointsTests(RexiApiFactory factory)
             Assert.Contains("ya está cerrada", await again.Content.ReadAsStringAsync());
             var review = await admin.PostAsJsonAsync($"{Base}/{ids[2]}/status", new { status = "inReview", note = "Voy en camino" });
             Assert.Equal("inReview", (await review.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("incident").GetProperty("status").GetString());
+            // Descartar por error se deshace: vuelve a «en revisión», no a «nueva».
+            Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"{Base}/{ids[2]}/status", new { status = "discarded" })).StatusCode);
+            var undone = await admin.PostAsync($"{Base}/{ids[2]}/undo", null);
+            Assert.Equal("inReview", (await undone.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("incident").GetProperty("status").GetString());
+            Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{Base}/{ids[2]}/undo", null)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"{Base}/{ids[2]}/notes", new { note = "Llamé al plomero" })).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"{Base}/{Guid.NewGuid()}")).StatusCode);
         }

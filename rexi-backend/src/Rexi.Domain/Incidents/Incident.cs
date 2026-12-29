@@ -55,6 +55,8 @@ public enum IncidentEventKind
     Attended,
     Discarded,
     Note,
+    /// <summary>La administración deshizo su último cambio de estado.</summary>
+    Undone,
 }
 
 /// <summary>Un paso de la bitácora: quién y cuándo. No se edita.</summary>
@@ -171,6 +173,30 @@ public sealed class Incident : AuditableEntity
 
     public IncidentEvent? Discard(string? note, string by, DateTimeOffset now) =>
         Final ? null : Move(IncidentStatus.Discarded, IncidentEventKind.Discarded, note, by, now);
+
+    /// <summary>Deshace el último cambio de estado y vuelve al anterior, según la bitácora.</summary>
+    public IncidentEvent? Undo(string by, DateTimeOffset now)
+    {
+        var steps = new Stack<IncidentStatus>([IncidentStatus.New]);
+        IncidentEvent? last = null;
+        foreach (var e in Events.OrderBy(e => e.At))
+        {
+            last = e;
+            if (e.Kind == IncidentEventKind.Undone) steps.Pop();
+            else if (StatusOf(e.Kind) is { } s) steps.Push(s);
+        }
+        if (last is null || StatusOf(last.Kind) is null || !UndoRules.Allows(last.By, last.At, by, now)) return null;
+        steps.Pop();
+        return Move(steps.Peek(), IncidentEventKind.Undone, null, by, now);
+    }
+
+    private static IncidentStatus? StatusOf(IncidentEventKind kind) => kind switch
+    {
+        IncidentEventKind.InReview => IncidentStatus.InReview,
+        IncidentEventKind.Attended => IncidentStatus.Attended,
+        IncidentEventKind.Discarded => IncidentStatus.Discarded,
+        _ => null,
+    };
 
     public IncidentEvent? AddNote(string note, string by, DateTimeOffset now)
     {

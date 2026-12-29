@@ -171,4 +171,58 @@ public class FineTests
         Assert.Null(charged.Annul("Tarde", "Carolina", Monday));
         Assert.Null(Proposed().Annul("Antes", "Carolina", Monday));
     }
+
+    // ───────────── Deshacer ─────────────
+
+    /// <summary>Lo que hace la base: el evento queda en el historial de la multa.</summary>
+    private static Fine Decided(Func<Fine, FineEvent?> decide, Fine? fine = null)
+    {
+        var f = fine ?? Proposed();
+        f.Events.Add(decide(f)!);
+        return f;
+    }
+
+    [Fact]
+    public void Deshacer_una_aprobacion_la_deja_por_aprobar_sin_valor()
+    {
+        var f = Decided(x => x.Approve(100_000, "Carolina", Monday));
+        Assert.Equal(FineEventKind.Undone, f.Undo("Carolina", Monday.AddSeconds(20))!.Kind);
+        Assert.Equal(FineStatus.PendingApproval, f.Status);
+        Assert.Null(f.Amount);
+        Assert.Null(f.ApprovedAt);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Deshacer_la_resolucion_de_una_apelacion_la_vuelve_a_abrir(bool accept)
+    {
+        var f = Decided(x => x.Approve(100_000, "Carolina", Monday));
+        Decided(x => x.Appeal("No fui yo", null, "Ana", Monday.AddHours(1)), f);
+        Decided(x => x.ResolveAppeal(accept, "Se revisó", "Carolina", Monday.AddHours(2)), f);
+        Assert.NotNull(f.Undo("Carolina", Monday.AddHours(2).AddSeconds(5)));
+        Assert.Equal(FineStatus.InAppeal, f.Status);
+        Assert.Null(f.AppealResolution);
+    }
+
+    [Fact]
+    public void No_se_deshace_tarde_ni_la_decision_de_otra_persona_ni_una_anulacion()
+    {
+        var f = Decided(x => x.Approve(100_000, "Carolina", Monday));
+        Assert.Null(f.Undo("Carolina", Monday.AddSeconds(61)));
+        Assert.Null(f.Undo("Otra persona", Monday.AddSeconds(5)));
+        Assert.Equal(FineStatus.Approved, f.Status);
+        Decided(x => x.Annul("Fue un error", "Carolina", Monday.AddHours(1)), f);
+        Assert.Null(f.Undo("Carolina", Monday.AddHours(1)));
+        Assert.Equal(FineStatus.Annulled, f.Status);
+    }
+
+    [Fact]
+    public void Si_el_residente_ya_apelo_la_aprobacion_no_se_deshace()
+    {
+        var f = Decided(x => x.Approve(100_000, "Carolina", Monday));
+        Decided(x => x.Appeal("No fui yo", null, "Ana", Monday.AddSeconds(10)), f);
+        Assert.Null(f.Undo("Carolina", Monday.AddSeconds(20)));
+        Assert.Equal(FineStatus.InAppeal, f.Status);
+    }
 }

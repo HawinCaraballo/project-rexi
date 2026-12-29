@@ -3,7 +3,7 @@ export type IncidentStatus = "new" | "inReview" | "attended" | "discarded";
 export type IncidentCategory = "unclassified" | "maintenance" | "security" | "noise" | "leak" | "other";
 export type IncidentPriority = "unclassified" | "low" | "medium" | "high" | "urgent";
 export type PrioritySource = "none" | "rules" | "ai" | "person";
-export type IncidentEventKind = "reported" | "priorityChanged" | "inReview" | "attended" | "discarded" | "note";
+export type IncidentEventKind = "reported" | "priorityChanged" | "inReview" | "attended" | "discarded" | "note" | "undone";
 
 export interface IncidentRow {
   id: string;

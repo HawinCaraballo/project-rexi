@@ -8,6 +8,7 @@ import { Checkbox, ChoiceGroup } from "@/components/ui/Choice";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Select, TextArea } from "@/components/ui/Field";
+import { useAviso, type Avisar } from "@/components/ui/useAviso";
 import { fieldErrors, isApiError } from "@/lib/apiErrors";
 import { fechaConAnio, fechaCorta, hoy } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
@@ -25,6 +26,7 @@ export function Encuestas() {
   const q = useComplexSurveys(complexId);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [nueva, setNueva] = useState(false);
+  const { avisar, aviso } = useAviso();
 
   const columnas: Column<SurveyRow>[] = [
     { key: "pregunta", header: t("cols.question"), mobile: "title", render: (s) => s.question },
@@ -60,15 +62,16 @@ export function Encuestas() {
         )}
         empty={<EmptyState title={t("empty.title")} description={t("empty.description")} />}
       />
-      {nueva && <Nueva complexId={complexId} onClose={() => setNueva(false)} />}
-      <Detalle complexId={complexId} id={abierta} onClose={() => setAbierta(null)} />
+      {nueva && <Nueva complexId={complexId} onClose={() => setNueva(false)} avisar={avisar} />}
+      <Detalle complexId={complexId} id={abierta} onClose={() => setAbierta(null)} avisar={avisar} />
+      {aviso}
     </>
   );
 }
 
 // ───────────── Nueva encuesta ─────────────
 
-function Nueva({ complexId, onClose }: { complexId: string | null; onClose: () => void }) {
+function Nueva({ complexId, onClose, avisar }: { complexId: string | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("encuestas");
   const crear = useCreateSurvey(complexId);
   const estructura = useStructure(complexId, undefined, 1, 1);
@@ -95,7 +98,10 @@ function Nueva({ complexId, onClose }: { complexId: string | null; onClose: () =
     crear.mutate(
       { question: pregunta.trim(), options: llenas, audience: Number(audiencia) as 0 | 1, towerIds: audiencia === "1" ? torres : [], closesAt: `${cierre}T23:59:00-05:00` },
       {
-        onSuccess: onClose,
+        onSuccess: () => {
+          onClose();
+          avisar(t("done.published"));
+        },
         onError: (err) => {
           const campos = fieldErrors(err, { question: "question", options: "options", audience: "audience", closesAt: "closesAt" });
           if (Object.keys(campos).length) return setErrores(campos as Record<string, string>);
@@ -169,7 +175,7 @@ function Nueva({ complexId, onClose }: { complexId: string | null; onClose: () =
 
 // ───────────── Resultados, cierre y cancelación ─────────────
 
-function Detalle({ complexId, id, onClose }: { complexId: string | null; id: string | null; onClose: () => void }) {
+function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null; id: string | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("encuestas");
   const q = useSurvey(complexId, id);
   const terminar = useEndSurvey(complexId);
@@ -193,7 +199,11 @@ function Detalle({ complexId, id, onClose }: { complexId: string | null; id: str
     terminar.mutate(
       { id: id!, reason: accion === "cancel" ? motivo.trim() : undefined },
       {
-        onSuccess: cerrar,
+        // Sin «Deshacer»: cerrar publica los resultados y ninguna de las dos se revierte en la API. Las dos ya piden confirmar.
+        onSuccess: () => {
+          cerrar();
+          avisar(t(accion === "cancel" ? "done.cancelled" : "done.closed"));
+        },
         // Un 409 (ya cerró o la cancelaron) trae su título listo para mostrar.
         onError: (e) => setError(isApiError(e) && e.status === 409 ? [e.title, e.detail].filter(Boolean).join(". ") : t("failed")),
       },

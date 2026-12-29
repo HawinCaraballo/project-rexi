@@ -142,6 +142,39 @@ public class FinesEndpointsTests(RexiApiFactory factory)
     }
 
     [Fact]
+    public async Task Deshacer_devuelve_la_multa_a_su_estado_anterior_solo_en_el_primer_minuto()
+    {
+        var guard = await As("porteria@ejemplo.test");
+        var admin = await As("admin@ejemplo.test");
+        var owner = await As("propietario@ejemplo.test");
+        var complexId = await ComplexId(admin);
+        var url = $"/api/v1/complexes/{complexId}/fines";
+        var id = (await Propose(guard, await UnitA103(guard))).GetProperty("id").GetString()!;
+
+        // Sin decisión no hay nada que deshacer, y un residente no puede.
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{url}/{id}/undo", null)).StatusCode);
+        await Approve(admin, complexId, id, 90_000);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync($"{url}/{id}/undo", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{url}/{id}/undo", null)).StatusCode);
+        var back = await admin.GetFromJsonAsync<JsonElement>($"{url}/{id}");
+        Assert.Equal("pendingApproval", back.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, back.GetProperty("amount").ValueKind);
+        Assert.Equal("undone", back.GetProperty("events").EnumerateArray().Last().GetProperty("kind").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{url}/{id}/undo", null)).StatusCode);
+
+        // Se puede decidir otra vez; pasado el minuto ya no se deshace.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsJsonAsync($"{url}/{id}/reject", new { reason = "Sin evidencia" })).StatusCode);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE fines.fine_events SET at = at - interval '2 minutes' WHERE fine_id = {Guid.Parse(id)}");
+        }
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{url}/{id}/undo", null)).StatusCode);
+        Assert.Equal("rejected", (await admin.GetFromJsonAsync<JsonElement>($"{url}/{id}")).GetProperty("status").GetString());
+    }
+
+    [Fact]
     public async Task Dos_decisiones_a_la_vez_dejan_una_sola()
     {
         var guard = await As("porteria@ejemplo.test");

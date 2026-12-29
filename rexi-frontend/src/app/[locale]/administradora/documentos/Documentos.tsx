@@ -9,11 +9,12 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Estado, type Tono } from "@/components/ui/Estado";
 import { Field, Select } from "@/components/ui/Field";
 import { FileField } from "@/components/ui/FileField";
+import { useAviso, type Avisar } from "@/components/ui/useAviso";
 import { fieldErrors, isApiError } from "@/lib/apiErrors";
 import { fechaConAnio, fechaCorta } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useUnansweredQuestions } from "@/modules/documents/hooks/useAssistant";
-import { useAddVersion, useDocument, useDocuments, useRetireDocument, useUploadDocument } from "@/modules/documents/hooks/useDocuments";
+import { useAddVersion, useDocument, useDocuments, useRetireDocument, useUndoRetireDocument, useUploadDocument } from "@/modules/documents/hooks/useDocuments";
 import { tamano } from "@/modules/documents/format";
 import { documentService } from "@/modules/documents/services/documentService";
 import type { DocumentKind, DocumentRow, IndexStatus, UnansweredQuestions } from "@/modules/documents/types";
@@ -33,6 +34,7 @@ export function Documentos() {
   const q = useDocuments(complexId, sinRespuesta.data?.assistantAvailable);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [nuevo, setNuevo] = useState(false);
+  const { avisar, aviso } = useAviso();
 
   const columnas: Column<DocumentRow>[] = [
     { key: "titulo", header: t("cols.title"), mobile: "title", emphasis: true, render: (r) => r.title },
@@ -70,8 +72,9 @@ export function Documentos() {
         empty={<EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />}
       />
       <SinRespuesta datos={sinRespuesta.data} error={sinRespuesta.isError} onRetry={() => void sinRespuesta.refetch()} />
-      {nuevo && <Subir complexId={complexId} onClose={() => setNuevo(false)} />}
-      <Detalle complexId={complexId} id={abierto} onClose={() => setAbierto(null)} />
+      {nuevo && <Subir complexId={complexId} onClose={() => setNuevo(false)} avisar={avisar} />}
+      <Detalle complexId={complexId} id={abierto} onClose={() => setAbierto(null)} avisar={avisar} />
+      {aviso}
     </>
   );
 }
@@ -113,7 +116,7 @@ function SinRespuesta({ datos, error, onRetry }: { datos?: UnansweredQuestions; 
 
 const CAMPOS = { title: "titulo", kind: "tipo", version: "version", effectiveFrom: "vigencia", file: "archivo" };
 
-function Subir({ complexId, onClose }: { complexId: string | null; onClose: () => void }) {
+function Subir({ complexId, onClose, avisar }: { complexId: string | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("documentos");
   const subir = useUploadDocument(complexId);
   const [titulo, setTitulo] = useState("");
@@ -141,7 +144,10 @@ function Subir({ complexId, onClose }: { complexId: string | null; onClose: () =
     form.set("effectiveFrom", vigencia);
     form.set("file", archivo!);
     subir.mutate(form, {
-      onSuccess: onClose,
+      onSuccess: () => {
+        onClose();
+        avisar(t("done.uploaded"));
+      },
       onError: (err) => {
         const campos = fieldErrors(err, CAMPOS);
         if (Object.keys(campos).length) return setErrores(campos as Record<string, string>);
@@ -180,10 +186,11 @@ function Subir({ complexId, onClose }: { complexId: string | null; onClose: () =
   );
 }
 
-function Detalle({ complexId, id, onClose }: { complexId: string | null; id: string | null; onClose: () => void }) {
+function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null; id: string | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("documentos");
   const q = useDocument(complexId, id);
   const retirar = useRetireDocument(complexId);
+  const deshacer = useUndoRetireDocument(complexId);
   const [nueva, setNueva] = useState(false);
   const [error, setError] = useState("");
   const d = q.data?.document;
@@ -197,7 +204,11 @@ function Detalle({ complexId, id, onClose }: { complexId: string | null; id: str
   function retirarlo() {
     setError("");
     retirar.mutate(id!, {
-      onSuccess: cerrar,
+      onSuccess: () => {
+        const retirado = id!;
+        cerrar();
+        avisar(t("done.retired"), () => deshacer.mutateAsync(retirado));
+      },
       onError: (e) => setError(isApiError(e) && e.status === 409 ? e.title : t("failed")),
     });
   }
@@ -250,12 +261,12 @@ function Detalle({ complexId, id, onClose }: { complexId: string | null; id: str
           </div>
         )}
       </Dialog>
-      {nueva && id && <NuevaVersion complexId={complexId} id={id} onClose={() => setNueva(false)} />}
+      {nueva && id && <NuevaVersion complexId={complexId} id={id} onClose={() => setNueva(false)} onSaved={() => { cerrar(); avisar(t("done.version")); }} />}
     </>
   );
 }
 
-function NuevaVersion({ complexId, id, onClose }: { complexId: string | null; id: string; onClose: () => void }) {
+function NuevaVersion({ complexId, id, onClose, onSaved }: { complexId: string | null; id: string; onClose: () => void; onSaved: () => void }) {
   const t = useTranslations("documentos");
   const agregar = useAddVersion(complexId);
   const [version, setVersion] = useState("");
@@ -277,7 +288,7 @@ function NuevaVersion({ complexId, id, onClose }: { complexId: string | null; id
     form.set("effectiveFrom", vigencia);
     form.set("file", archivo!);
     agregar.mutate({ id, form }, {
-      onSuccess: onClose,
+      onSuccess: onSaved,
       onError: (err) => {
         const campos = fieldErrors(err, CAMPOS);
         if (Object.keys(campos).length) return setErrores(campos as Record<string, string>);

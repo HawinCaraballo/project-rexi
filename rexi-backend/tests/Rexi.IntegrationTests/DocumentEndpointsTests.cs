@@ -106,6 +106,10 @@ public class DocumentEndpointsTests(RexiApiFactory factory)
             Assert.DoesNotContain((await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/documents")).EnumerateArray(), d => d.GetProperty("id").GetString() == id);
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/v1/me/documents/{id}/file")).StatusCode);
             Assert.True((await admin.GetFromJsonAsync<JsonElement>(Base)).EnumerateArray().Single(d => d.GetProperty("id").GetString() == id).GetProperty("retired").GetBoolean());
+            // Deshacer el retiro: el residente lo vuelve a ver.
+            Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{Base}/{id}/undo", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{Base}/{id}/undo", null)).StatusCode);
+            Assert.Contains((await owner.GetFromJsonAsync<JsonElement>("/api/v1/me/documents")).EnumerateArray(), d => d.GetProperty("id").GetString() == id);
             Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"{Base}/{Guid.NewGuid()}")).StatusCode);
         }
         finally { await Clean(ids.ToArray()); }

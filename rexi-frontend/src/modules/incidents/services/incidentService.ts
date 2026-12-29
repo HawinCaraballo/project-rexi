@@ -10,6 +10,8 @@ export const incidentService = {
   one: (complexId: string, id: string) => apiClient.get<IncidentDetail>(`/complexes/${complexId}/incidents/${id}`).then((r) => r.data),
   setStatus: (complexId: string, id: string, status: IncidentStatus, note?: string) =>
     apiClient.post<IncidentDetail>(`/complexes/${complexId}/incidents/${id}/status`, { status, note }).then((r) => r.data),
+  /** Deshace el último cambio de estado, en el primer minuto. */
+  undo: (complexId: string, id: string) => apiClient.post<IncidentDetail>(`/complexes/${complexId}/incidents/${id}/undo`).then((r) => r.data),
   setPriority: (complexId: string, id: string, priority: IncidentPriority, category?: IncidentCategory) =>
     apiClient.put<IncidentDetail>(`/complexes/${complexId}/incidents/${id}/priority`, { priority, category }).then((r) => r.data),
   addNote: (complexId: string, id: string, note: string) =>

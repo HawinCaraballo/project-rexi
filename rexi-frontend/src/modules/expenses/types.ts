@@ -1,7 +1,7 @@
 /** Control de gastos (openspec/changes/control-de-gastos). Espejo de rexi-backend › Rexi.Application/Expenses. */
 export type ExpenseStatus = "active" | "voided";
 
-export type ExpenseEventKind = "created" | "edited" | "voided";
+export type ExpenseEventKind = "created" | "edited" | "voided" | "undone";
 
 export interface ExpenseCategory {
   id: string;

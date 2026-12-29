@@ -49,6 +49,12 @@ export function useDecideFine(complexId: string | null) {
   });
 }
 
+/** Deshace la última decisión sobre la multa. */
+export function useUndoFine(complexId: string | null) {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (id: string) => complexFineService.undo(complexId!, id), onSuccess: refresh });
+}
+
 export function useMyFines(enabled: boolean) {
   return useQuery({ queryKey: [...clave, "mine"], queryFn: myFineService.list, enabled });
 }

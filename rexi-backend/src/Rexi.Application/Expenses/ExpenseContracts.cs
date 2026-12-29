@@ -70,6 +70,7 @@ public static class ExpenseErrors
 {
     public static readonly Error NotFound = new(ErrorKind.NotFound, "Este gasto no existe. Actualiza la lista.");
     public static readonly Error NotActive = new(ErrorKind.Conflict, "Este gasto ya está anulado. Actualiza la lista.");
+    public static readonly Error CannotUndo = new(ErrorKind.Conflict, "Ya no se puede deshacer. Actualiza la página.");
     public static readonly Error SupportMissing = new(ErrorKind.NotFound, "Este gasto no tiene soporte.");
     public const string FutureDate = "No puede ser una fecha futura";
 }

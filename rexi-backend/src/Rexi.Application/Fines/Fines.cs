@@ -262,6 +262,24 @@ public sealed class ResolveAppealHandler(
     }
 }
 
+/// <summary>Deshace la última decisión, dentro del primer minuto. El aviso que ya recibió el residente no se retira (*Supuesto*).</summary>
+public sealed record UndoFineDecisionCommand(Guid ComplexId, Guid Id) : IRequest<Result>;
+
+public sealed class UndoFineDecisionHandler(
+    IFineRepository repo, IResidentRepository residents, IResidentialRepository complexes, IIdentityService identity, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<UndoFineDecisionCommand, Result>
+{
+    public async Task<Result> Handle(UndoFineDecisionCommand r, CancellationToken ct)
+    {
+        var found = await FineView.OfComplexAsync(repo, residents, complexes, user, r.ComplexId, r.Id, ct);
+        if (found.IsFailure) return Result.Failure(found.Error!);
+        var by = await FineView.ActorAsync(identity, user, ct);
+        if (!FineView.Apply(found.Value.Fine.Undo(by, clock.GetUtcNow()), repo)) return Result.Failure(FineErrors.CannotUndo);
+        await repo.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+}
+
 /// <summary>Evidencia del vigilante o soporte de la apelación, solo para la administración.</summary>
 public sealed record GetFineFileQuery(Guid ComplexId, Guid Id, bool Appeal) : IRequest<Result<ReceiptFile>>;
 

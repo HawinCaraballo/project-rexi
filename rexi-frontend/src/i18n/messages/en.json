@@ -137,7 +137,8 @@
     "event": {
       "created": "Recorded",
       "edited": "Corrected",
-      "voided": "Voided"
+      "voided": "Voided",
+      "undone": "Voiding undone"
     },
     "noBudget": "No budget",
     "cols": {
@@ -260,6 +261,13 @@
       "totals": "Expenses: {expenses} | Collected: {collected}",
       "byCategory": "Expenses by category",
       "reserveBalance": "Fund balance: {amount}"
+    },
+    "done": {
+      "registered": "Expense recorded.",
+      "edited": "Expense corrected.",
+      "voided": "Expense voided.",
+      "category": "Category created.",
+      "budget": "Budget saved."
     }
   },
   "encuestas": {
@@ -350,6 +358,11 @@
       "failed": "We couldn't save your vote.",
       "participation": "Participation {percent} %",
       "closedSoon": "It no longer accepts votes."
+    },
+    "done": {
+      "published": "Survey published.",
+      "closed": "Survey closed.",
+      "cancelled": "Survey cancelled."
     }
   },
   "mantenimiento": {
@@ -383,7 +396,8 @@
       "resolved": "Resolved",
       "closed": "Closed",
       "reopened": "Reopened",
-      "note": "Note"
+      "note": "Note",
+      "undone": "Change undone"
     },
     "views": {
       "label": "View",
@@ -480,7 +494,8 @@
       "descriptionRequired": "Describe the task",
       "everyInvalid": "Enter a number between 1 and 365",
       "nextRequired": "Choose the next date",
-      "nextPast": "It must be today or a future date"
+      "nextPast": "It must be today or a future date",
+      "retireDescription": "It stops creating requests and can't be reactivated. If you need it later, create a new one."
     },
     "mine": {
       "title": "Maintenance",
@@ -498,6 +513,23 @@
       "reopen": "Reopen",
       "confirmed": "Thanks, we closed the request.",
       "reopened": "We reopened the request."
+    },
+    "back": "Back",
+    "done": {
+      "created": "Request created.",
+      "assigned": "Request assigned.",
+      "reassigned": "Request reassigned.",
+      "inProgress": "Request in progress.",
+      "resolved": "Request resolved.",
+      "closed": "Request closed.",
+      "note": "Note saved.",
+      "providerSaved": "Provider saved.",
+      "providerOn": "Provider activated.",
+      "providerOff": "Provider deactivated.",
+      "taskSaved": "Task saved.",
+      "taskPaused": "Task paused.",
+      "taskResumed": "Task resumed.",
+      "taskRetired": "Task retired."
     }
   },
   "notificaciones": {
@@ -635,7 +667,8 @@
       "inReview": "In review",
       "attended": "Attended",
       "discarded": "Discarded",
-      "note": "Note"
+      "note": "Note",
+      "undone": "Change undone"
     },
     "actions": {
       "priority": "Priority",
@@ -661,6 +694,13 @@
       "photoHelp": "Optional. JPG, PNG, HEIC or WEBP up to 10 MB.",
       "send": "Send report",
       "failed": "We could not send the report. Try again."
+    },
+    "done": {
+      "inReview": "Report in review.",
+      "attended": "Report resolved.",
+      "discarded": "Report discarded.",
+      "priority": "Priority saved.",
+      "note": "Note saved."
     }
   },
   "documentos": {
@@ -749,6 +789,11 @@
       "emptyDescription": "When a resident asks something that is not in the documents, you'll see it here.",
       "noResults": "No question matches",
       "noResultsDescription": "Try another word."
+    },
+    "done": {
+      "uploaded": "Document saved.",
+      "version": "New version saved.",
+      "retired": "Document retired."
     }
   },
   "asistente": {
@@ -873,7 +918,8 @@
       "becameFinal": "Became final",
       "charged": "Billed in the fee",
       "released": "Removed from the fee",
-      "annulled": "Annulled"
+      "annulled": "Annulled",
+      "undone": "Decision undone"
     },
     "cols": {
       "unit": "Unit",
@@ -935,8 +981,7 @@
       "confirmAccept": "Accept appeal",
       "confirmRejectAppeal": "Reject appeal",
       "back": "Back",
-      "failed": "We couldn't save the decision. Check your connection and try again.",
-      "done": "Done. The decision was saved."
+      "failed": "We couldn't save the decision. Check your connection and try again."
     },
     "gate": {
       "title": "Propose a fine",
@@ -977,6 +1022,13 @@
       "appealSent": "Appeal sent. The administration will answer here.",
       "resolution": "Administration's answer",
       "chargedNote": "This fine was already billed to your account."
+    },
+    "done": {
+      "approve": "Fine approved.",
+      "reject": "Fine rejected.",
+      "annul": "Fine annulled.",
+      "accept": "Appeal accepted.",
+      "dismiss": "Appeal rejected."
     }
   },
   "perfil": {
@@ -1013,5 +1065,10 @@
       "save": "The changes couldn't be saved. Check your connection and try again.",
       "logout": "We couldn't log you out. Check your connection and try again."
     }
+  },
+  "avisos": {
+    "undo": "Undo",
+    "undone": "Done, the change was undone.",
+    "undoFailed": "We couldn't undo it. Check your connection and try again."
   }
 }

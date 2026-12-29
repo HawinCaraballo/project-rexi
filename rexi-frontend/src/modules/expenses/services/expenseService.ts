@@ -15,6 +15,8 @@ export const expenseService = {
     apiClient.put<ExpenseDetail>(`/complexes/${complexId}/expenses/${id}`, form, multipart).then((r) => r.data),
   void: (complexId: string, id: string, reason: string) =>
     apiClient.post(`/complexes/${complexId}/expenses/${id}/void`, { reason }).then(() => undefined),
+  /** Deshace la anulación, en el primer minuto. */
+  undoVoid: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/expenses/${id}/undo`).then(() => undefined),
   /** Descarga con la sesión y devuelve una URL temporal para abrir el soporte. */
   support: (complexId: string, id: string) =>
     apiClient.get<Blob>(`/complexes/${complexId}/expenses/${id}/support`, { responseType: "blob" }).then((r) => URL.createObjectURL(r.data)),

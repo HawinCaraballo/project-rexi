@@ -77,6 +77,52 @@ public class TicketTests
         t.Close(null, "Admin", Now);
         Assert.Null(t.AddNote("Tarde", "Admin", Now));
     }
+
+    // ───────────── Deshacer ─────────────
+
+    [Fact]
+    public void Deshacer_vuelve_un_paso_atras_y_no_dos()
+    {
+        var t = Fresh();
+        t.Events.Add(t.Assign(Guid.NewGuid(), "Ascensores del Norte", null, "Admin", Now)!);
+        t.Events.Add(t.Start(null, "Admin", Now.AddSeconds(1))!);
+        t.Events.Add(t.Resolve("Listo", "Admin", Now.AddSeconds(2))!);
+        t.Events.Add(t.Undo("Admin", Now.AddSeconds(3))!);
+        Assert.Equal(TicketStatus.InProgress, t.Status);
+        Assert.Null(t.ResolvedAt);
+        Assert.Null(t.Undo("Admin", Now.AddSeconds(4)));
+        // Después de deshacer sigue el flujo, y lo nuevo también se puede deshacer.
+        t.Events.Add(t.Resolve("Ahora sí", "Admin", Now.AddSeconds(5))!);
+        Assert.NotNull(t.Undo("Admin", Now.AddSeconds(6)));
+        Assert.Equal(TicketStatus.InProgress, t.Status);
+    }
+
+    [Fact]
+    public void Deshacer_la_primera_asignacion_quita_el_proveedor_y_reasignar_no_se_deshace()
+    {
+        var t = Fresh();
+        t.Events.Add(t.Assign(Guid.NewGuid(), "Uno", null, "Admin", Now)!);
+        Assert.NotNull(t.Undo("Admin", Now.AddSeconds(5)));
+        Assert.Equal(TicketStatus.New, t.Status);
+        Assert.Null(t.ProviderId);
+
+        var other = Fresh();
+        other.Events.Add(other.Assign(Guid.NewGuid(), "Uno", null, "Admin", Now)!);
+        other.Events.Add(other.Assign(Guid.NewGuid(), "Dos", null, "Admin", Now.AddSeconds(1))!);
+        Assert.Null(other.Undo("Admin", Now.AddSeconds(2)));
+        Assert.NotNull(other.ProviderId);
+    }
+
+    [Fact]
+    public void Un_ticket_no_se_deshace_tarde_ni_despues_de_una_nota()
+    {
+        var t = Fresh();
+        t.Events.Add(t.Assign(Guid.NewGuid(), "Uno", null, "Admin", Now)!);
+        Assert.Null(t.Undo("Admin", Now.AddSeconds(61)));
+        t.Events.Add(t.AddNote("Llamé", "Admin", Now.AddSeconds(5))!);
+        Assert.Null(t.Undo("Admin", Now.AddSeconds(6)));
+        Assert.Equal(TicketStatus.Assigned, t.Status);
+    }
 }
 
 public class PreventiveTaskTests

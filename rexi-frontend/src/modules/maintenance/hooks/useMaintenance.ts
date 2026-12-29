@@ -44,6 +44,12 @@ export function useTicketAction(complexId: string | null) {
   });
 }
 
+/** Deshace el último cambio de estado. */
+export function useUndoTicket(complexId: string | null) {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (id: string) => maintenanceService.undo(complexId!, id), onSuccess: refresh });
+}
+
 export function useProviders(complexId: string | null) {
   return useQuery({ queryKey: [...clave, "providers", complexId], queryFn: () => maintenanceService.providers(complexId!), enabled: Boolean(complexId) });
 }

@@ -22,6 +22,8 @@ public enum TicketEventKind
     Closed,
     Reopened,
     Note,
+    /// <summary>La administración deshizo su último cambio de estado.</summary>
+    Undone,
 }
 
 /// <summary>Un paso de la bitácora del ticket: quién y cuándo. No se edita.</summary>
@@ -105,6 +107,40 @@ public sealed class Ticket : AuditableEntity
         ResolvedAt = null;
         return Move(TicketStatus.Assigned, TicketEventKind.Reopened, null, by, now);
     }
+
+    /// <summary>
+    /// Deshace el último cambio de estado y vuelve al anterior, según la bitácora. Cambiar de proveedor no se deshace aquí: se reasigna.
+    /// </summary>
+    public TicketEvent? Undo(string by, DateTimeOffset now)
+    {
+        var steps = new Stack<TicketStatus>([TicketStatus.New]);
+        TicketEvent? last = null;
+        foreach (var e in Events.OrderBy(e => e.At))
+        {
+            last = e;
+            if (e.Kind == TicketEventKind.Undone) steps.Pop();
+            else if (StatusOf(e.Kind) is { } s) steps.Push(s);
+        }
+        if (last is null || last.Kind == TicketEventKind.Reopened || StatusOf(last.Kind) is null || !UndoRules.Allows(last.By, last.At, by, now)) return null;
+        steps.Pop();
+        var previous = steps.Peek();
+        if (last.Kind == TicketEventKind.Assigned)
+        {
+            if (previous != TicketStatus.New) return null;
+            ProviderId = null;
+        }
+        if (last.Kind == TicketEventKind.Resolved) ResolvedAt = null;
+        return Move(previous, TicketEventKind.Undone, null, by, now);
+    }
+
+    private static TicketStatus? StatusOf(TicketEventKind kind) => kind switch
+    {
+        TicketEventKind.Assigned or TicketEventKind.Reopened => TicketStatus.Assigned,
+        TicketEventKind.Started => TicketStatus.InProgress,
+        TicketEventKind.Resolved => TicketStatus.Resolved,
+        TicketEventKind.Closed => TicketStatus.Closed,
+        _ => null,
+    };
 
     /// <summary>Nota de la administración en cualquier estado menos «cerrado».</summary>
     public TicketEvent? AddNote(string note, string by, DateTimeOffset now)

@@ -1,6 +1,6 @@
 /** Tickets de mantenimiento y preventivo (openspec/changes/tickets-mantenimiento). Espejo de rexi-backend › Rexi.Application/Maintenance. */
 export type TicketStatus = "new" | "assigned" | "inProgress" | "resolved" | "closed";
-export type TicketEventKind = "created" | "assigned" | "started" | "resolved" | "closed" | "reopened" | "note";
+export type TicketEventKind = "created" | "assigned" | "started" | "resolved" | "closed" | "reopened" | "note" | "undone";
 
 export interface TicketRow {
   id: string;

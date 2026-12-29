@@ -8,11 +8,12 @@ import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { Dialog } from "@/components/ui/Dialog";
 import { Select, TextArea } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
+import { useAviso, type Avisar } from "@/components/ui/useAviso";
 import { isApiError } from "@/lib/apiErrors";
 import { fechaConAnio, fechaCorta } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { EstadoNovedad, PrioridadNovedad } from "@/modules/incidents/Estados";
-import { useIncident, useIncidentAction, useIncidents } from "@/modules/incidents/hooks/useIncidents";
+import { useIncident, useIncidentAction, useIncidents, useUndoIncident } from "@/modules/incidents/hooks/useIncidents";
 import { incidentService } from "@/modules/incidents/services/incidentService";
 import type { IncidentPriority, IncidentRow, IncidentStatus } from "@/modules/incidents/types";
 import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
@@ -35,6 +36,7 @@ export function Novedades() {
   const [estado, setEstado] = useState<IncidentStatus | "">("");
   const [pagina, setPagina] = useState(1);
   const [abierta, setAbierta] = useState<string | null>(null);
+  const { avisar, aviso } = useAviso();
   const q = useIncidents(complexId, estado || undefined, pagina, PAGE);
 
   const columnas: Column<IncidentRow>[] = [
@@ -76,17 +78,20 @@ export function Novedades() {
         empty={<EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />}
       />
       <Pagination page={pagina} pageSize={PAGE} total={q.data?.total ?? 0} onChange={setPagina} label={t("pages")} />
-      <Detalle complexId={complexId} id={abierta} onClose={() => setAbierta(null)} />
+      <Detalle complexId={complexId} id={abierta} onClose={() => setAbierta(null)} avisar={avisar} />
+      {aviso}
     </>
   );
 }
 
-function Detalle({ complexId, id, onClose }: { complexId: string | null; id: string | null; onClose: () => void }) {
+function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null; id: string | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("novedades");
   const q = useIncident(complexId, id);
   const accion = useIncidentAction(complexId);
+  const deshacer = useUndoIncident(complexId);
   const [nota, setNota] = useState("");
   const [error, setError] = useState("");
+  const [guardado, setGuardado] = useState("");
   const d = q.data;
   const i = d?.incident;
   const abierta = i && i.status !== "attended" && i.status !== "discarded";
@@ -94,12 +99,26 @@ function Detalle({ complexId, id, onClose }: { complexId: string | null; id: str
   function cerrar() {
     setNota("");
     setError("");
+    setGuardado("");
     onClose();
   }
 
   function ejecutar(v: Parameters<typeof accion.mutate>[0]) {
     setError("");
-    accion.mutate(v, { onSuccess: () => setNota(""), onError: (e) => setError(mensaje(e, t("failed"))) });
+    setGuardado("");
+    accion.mutate(v, {
+      onSuccess: () => {
+        // La prioridad y la nota no cierran el detalle: se confirman ahí mismo. Un cambio de estado cierra y se puede deshacer.
+        if (v.kind === "priority") return setGuardado(t("done.priority"));
+        if (v.kind === "note") {
+          setNota("");
+          return setGuardado(t("done.note"));
+        }
+        cerrar();
+        avisar(t(`done.${v.status as "inReview" | "attended" | "discarded"}`), () => deshacer.mutateAsync(v.id));
+      },
+      onError: (e) => setError(mensaje(e, t("failed"))),
+    });
   }
 
   async function verFoto() {
@@ -124,6 +143,7 @@ function Detalle({ complexId, id, onClose }: { complexId: string | null; id: str
       ) : !d || !i ? null : (
         <div className="flex flex-col gap-4">
           {error && <Banner tone="error">{error}</Banner>}
+          <p role="status" className="type-body empty:hidden">{guardado}</p>
           <p className="flex flex-wrap items-center gap-2">
             <EstadoNovedad status={i.status} />
             <PrioridadNovedad priority={i.priority} />

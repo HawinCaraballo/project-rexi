@@ -40,7 +40,7 @@ public class SurveysEndpointsTests(RexiApiFactory factory)
     }
 
     private static object Body(string question = "¿Pintamos la fachada de azul o gris?", string[]? options = null, object? towerIds = null, int audience = 0, DateTimeOffset? closes = null) =>
-        new { question, options = options ?? ["Azul", "Gris"], audience, towerIds, closesAt = closes ?? DateTimeOffset.UtcNow.AddDays(7) };
+        new { question, options = options ?? ["Azul", "Gris"], audience, towerIds, closesAt = (closes ?? DateTimeOffset.UtcNow.AddDays(7)).ToOffset(TimeSpan.FromHours(-5)) };
 
     private static async Task<JsonElement> Create(HttpClient admin, object body)
     {

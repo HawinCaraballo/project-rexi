@@ -9,13 +9,14 @@ import { Dialog } from "@/components/ui/Dialog";
 import { MoneyField, Select, TextArea } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { Segmented } from "@/components/ui/Segmented";
+import { useAviso, type Avisar } from "@/components/ui/useAviso";
 import { isApiError } from "@/lib/apiErrors";
 import { fechaConAnio, fechaCorta } from "@/lib/fechas";
 import { formatCOP } from "@/lib/format";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { EstadoMulta } from "@/modules/fines/EstadoMulta";
 import { complexFineService } from "@/modules/fines/services/fineService";
-import { useComplexFines, useDecideFine, useFine, useFineAppeals } from "@/modules/fines/hooks/useFines";
+import { useComplexFines, useDecideFine, useFine, useFineAppeals, useUndoFine } from "@/modules/fines/hooks/useFines";
 import type { FineRow, FineStatus } from "@/modules/fines/types";
 import { useActiveComplexId, useStructure } from "@/modules/residential/hooks/useResidential";
 
@@ -39,6 +40,7 @@ export function Multas() {
   const apelaciones = useFineAppeals(complexId);
   const estructura = useStructure(complexId, undefined, 1, 1);
   const [abierta, setAbierta] = useState<string | null>(null);
+  const { avisar, aviso } = useAviso();
 
   const q = vista === "list" ? lista : apelaciones;
   const filas = vista === "list" ? (lista.data?.page.items ?? []) : (apelaciones.data ?? []);
@@ -109,29 +111,29 @@ export function Multas() {
       {vista === "list" && lista.data && (
         <Pagination page={pagina} pageSize={PAGE} total={lista.data.page.totalCount} onChange={setPagina} label={t("title")} />
       )}
-      <Detalle complexId={complexId} id={abierta} onClose={() => setAbierta(null)} />
+      <Detalle complexId={complexId} id={abierta} onClose={() => setAbierta(null)} avisar={avisar} />
+      {aviso}
     </>
   );
 }
 
 /** Detalle de una multa con su historial y las decisiones que su estado permite. */
-function Detalle({ complexId, id, onClose }: { complexId: string | null; id: string | null; onClose: () => void }) {
+function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null; id: string | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("multas");
   const q = useFine(complexId, id);
   const decidir = useDecideFine(complexId);
+  const deshacer = useUndoFine(complexId);
   const [accion, setAccion] = useState<Accion | null>(null);
   const [valor, setValor] = useState("");
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState("");
   const [campo, setCampo] = useState("");
-  const [aviso, setAviso] = useState("");
   const f = q.data;
 
   function cerrar() {
     setAccion(null);
     setError("");
     setCampo("");
-    setAviso("");
     onClose();
   }
 
@@ -144,11 +146,11 @@ function Detalle({ complexId, id, onClose }: { complexId: string | null; id: str
       { id: id!, action: accion!, amount: accion === "approve" ? monto : undefined, reason: motivo.trim() },
       {
         onSuccess: () => {
-          setAccion(null);
           setValor("");
           setMotivo("");
-          setError("");
-          setAviso(t("decide.done"));
+          cerrar();
+          // Anular no se deshace: la multa ya salió de su cuota.
+          avisar(t(`done.${accion!}`), accion === "annul" ? undefined : () => deshacer.mutateAsync(id!));
         },
         // Un 409 (ya la decidieron, ya se cobró) trae su título listo para mostrar.
         onError: (e) => setError(isApiError(e) && e.status === 409 ? [e.title, e.detail].filter(Boolean).join(". ") : t("decide.failed")),
@@ -195,7 +197,6 @@ function Detalle({ complexId, id, onClose }: { complexId: string | null; id: str
           <Banner tone="error">{t("loadError")}</Banner>
         ) : !f ? null : (
           <div className="flex flex-col gap-4">
-            {aviso && <p role="status" className="type-body">{aviso}</p>}
             <p className="flex items-center gap-2"><EstadoMulta status={f.status} /> <span className="type-body font-medium">{f.amount === null ? t("noAmount") : formatCOP(f.amount)}</span></p>
             <section>
               <h3 className="type-label">{t("detail.description")}</h3>

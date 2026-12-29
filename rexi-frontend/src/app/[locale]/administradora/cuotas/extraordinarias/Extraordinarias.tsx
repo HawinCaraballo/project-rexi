@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckCircle, Plus } from "@phosphor-icons/react";
+import { Plus } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Estado } from "@/components/ui/Estado";
 import { Field, MoneyField, TextArea } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
+import { useAviso } from "@/components/ui/useAviso";
 import { fieldErrors, isApiError } from "@/lib/apiErrors";
 import { nombrePeriodo } from "@/lib/fechas";
 import { formatCOP } from "@/lib/format";
@@ -43,7 +44,7 @@ export function Extraordinarias() {
   const [cancelando, setCancelando] = useState<ExtraordinaryFee | null>(null);
   const [motivo, setMotivo] = useState("");
   const [fallaCancelar, setFallaCancelar] = useState("");
-  const [aviso, setAviso] = useState("");
+  const { avisar, aviso } = useAviso();
 
   const columnas: Column<ExtraordinaryFee>[] = [
     { key: "nombre", header: t("cols.name"), mobile: "title", render: (f) => f.name },
@@ -81,7 +82,7 @@ export function Extraordinarias() {
       {
         onSuccess: () => {
           setEditando(null);
-          setAviso(t("saved"));
+          avisar(t("saved"));
         },
         onError: (e) => {
           const campos = fieldErrors(e, { name: "name", chargeDate: "chargeDate", amount: "amount", reason: "reason", actReference: "actReference" } as const);
@@ -110,12 +111,6 @@ export function Extraordinarias() {
           {t("add")}
         </Button>
       </div>
-      {aviso && (
-        <p role="status" className="flex items-start gap-2 type-body">
-          <CheckCircle size={24} aria-hidden className="shrink-0 text-secondary" />
-          {aviso}
-        </p>
-      )}
       <DataTable
         caption={t("title")}
         columns={columnas}
@@ -212,7 +207,7 @@ export function Extraordinarias() {
                   {
                     onSuccess: () => {
                       setCancelando(null);
-                      setAviso(t("cancelled"));
+                      avisar(t("cancelled"));
                     },
                     onError: (e) => setFallaCancelar(isApiError(e) && e.status === 409 ? [e.title, e.detail].filter(Boolean).join(". ") : t("cancelDialog.failed")),
                   },
@@ -232,6 +227,7 @@ export function Extraordinarias() {
           <TextArea label={t("cancelDialog.reason")} name="motivo" maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </div>
       </Dialog>
+      {aviso}
     </>
   );
 }
