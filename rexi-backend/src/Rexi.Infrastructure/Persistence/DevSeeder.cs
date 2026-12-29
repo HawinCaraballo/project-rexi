@@ -528,7 +528,7 @@ public static class DevSeeder
 
     private static async Task LinkManagerAsync(RexiDbContext db, Guid userId, CancellationToken ct)
     {
-        if (await db.ComplexManagers.AnyAsync(m => m.ComplexId == DemoComplexId && m.UserId == userId, ct)) return;
+        if (await db.ComplexManagers.IgnoreQueryFilters().AnyAsync(m => m.ComplexId == DemoComplexId && m.UserId == userId, ct)) return;
         db.ComplexManagers.Add(new ComplexManager { ComplexId = DemoComplexId, UserId = userId });
         await db.SaveChangesAsync(ct);
     }

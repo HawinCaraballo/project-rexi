@@ -11,6 +11,8 @@ public sealed class AppUser : IdentityUser<Guid>
     /// <summary>Conjunto activo. Null para SuperAdmin.</summary>
     public Guid? ComplexId { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>Con valor, la contraseña la puso la administración: vence en esa fecha y se cambia al ingresar.</summary>
+    public DateTimeOffset? TemporaryPasswordExpiresAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

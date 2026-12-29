@@ -33,6 +33,8 @@ public sealed class LoginHandler(IIdentityService identity, ITokenService tokens
         {
             PasswordCheck.Success => Result.Success(await SessionFactory.CreateAsync(user, tokens, refreshTokens, complexes, ct)),
             PasswordCheck.LockedOut => Result.Failure<AuthSession>(AuthErrors.LockedOut),
+            PasswordCheck.Temporary => Result.Failure<AuthSession>(AuthErrors.TemporaryPassword),
+            PasswordCheck.TemporaryExpired => Result.Failure<AuthSession>(AuthErrors.TemporaryPasswordExpired),
             _ => Result.Failure<AuthSession>(AuthErrors.InvalidCredentials),
         };
     }

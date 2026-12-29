@@ -208,7 +208,7 @@ Notas: La deuda nunca pasa al vendedor, queda en la unidad. *Supuesto* en el có
 Ruta: `/administradora/porteria` | Archivos: `app/administradora/porteria/page.tsx`, `app/administradora/porteria/Porteria.tsx`, `app/administradora/porteria/datos.ts`
 | Estado (parámetro) | Qué ve el usuario (texto exacto) | Qué debe hacer el sistema |
 |---|---|---|
-| Con datos (`normal`) | Título «Portería» y descripción «Cada vigilante ingresa con su usuario y PIN. Todo lo que registra queda a su nombre.». Botón «Nuevo vigilante». Banner de advertencia «Al volver la conexión, un registro quedó para revisar. A las 7:12 entró Pedro Gómez con un QR que el residente de A-302 había cancelado mientras la caseta estaba sin internet.» con «Marcar revisado». Segmentado «Vigilantes» \| «Turnos». Tabla de vigilantes con Nombre, Estado («Activo», etiqueta «Falta cambiar el PIN», etiqueta «Bloqueado por intentos», «Dado de baja»), Usuario y Empresa de seguridad. Botones «Restablecer PIN» y «Dar de baja» (no aparecen en los dados de baja) | Lista los vigilantes. Solo «Bloqueado» y «Falta cambiar el PIN» llevan color |
+| Con datos (`normal`) | Título «Portería» y descripción «Cada vigilante ingresa con su correo o con su usuario y PIN. Todo lo que registra queda a su nombre.». Botón «Nuevo vigilante». Banner de advertencia «Al volver la conexión, un registro quedó para revisar. A las 7:12 entró Pedro Gómez con un QR que el residente de A-302 había cancelado mientras la caseta estaba sin internet.» con «Marcar revisado». Segmentado «Vigilantes» \| «Turnos». Tabla de vigilantes con Nombre, Estado («Activo», etiqueta «Falta cambiar el PIN», etiqueta «Bloqueado por intentos», «Dado de baja»), Usuario y Empresa de seguridad. Botones «Restablecer PIN» y «Dar de baja» (no aparecen en los dados de baja) | Lista los vigilantes. Solo «Bloqueado» y «Falta cambiar el PIN» llevan color |
 | Vista Turnos | Tabla con Vigilante, Estado («Abierto ahora», «Cerrado por cambio de usuario», «Cerrado por el vigilante»), Abrió y Cerró (por ejemplo «11 de dic, 06:00») | Paginada de a 20 |
 | Marcar revisado | «Registro revisado. Sigue en la bitácora.» | Quita la alerta. El registro sigue en la bitácora |
 | Cargando (`cargando`) | Esqueletos en las tablas. Se ve la alerta de conflicto | — |
@@ -222,16 +222,28 @@ Ruta: `/administradora/porteria` | Archivos: `app/administradora/porteria/page.t
 | Al volver de Nuevo (`?creado=1`) | «Vigilante creado. Entrégale en persona el usuario y el PIN temporal.» | Aviso de éxito |
 Notas: *Supuesto* en `datos.ts`: el PIN es de 6 dígitos y el método de ingreso seguro lo confirma ingeniería. Tras 5 intentos fallidos el usuario se bloquea 16 minutos (`INTENTOS_PIN`, `MINUTOS_BLOQUEO`). En el prototipo, restablecer el PIN no cierra el turno en la tabla de turnos.
 
-### A3 | Nuevo vigilante
-Ruta: `/administradora/porteria/nuevo` | Archivos: `app/administradora/porteria/nuevo/page.tsx`, `app/administradora/porteria/nuevo/NuevoVigilante.tsx`
-| Estado (parámetro) | Qué ve el usuario (texto exacto) | Qué debe hacer el sistema |
+Desde el 2026-12-29 «Vigilantes» es la lista de A8 Usuarios filtrada por portería: los diálogos de restablecer, dar de baja y crear son los de esa pantalla y reemplazan los de esta tabla. Con la API no salen la alerta de conflicto ni «Turnos» (CU-1.09.10, pendiente).
+
+### A8 | Usuarios
+Ruta: `/administradora/usuarios` | Archivos: `administradora/usuarios/page.tsx`, `modules/staff/components/ListaUsuarios.tsx`. Textos en `i18n/messages` › `usuarios`
+| Estado (parámetro) | Qué ve el usuario | Qué debe hacer el sistema |
 |---|---|---|
-| Vacío (`normal`) | Título «Nuevo vigilante» y descripción «Ingresa con usuario y PIN, sin correo.». Panel «Datos del vigilante»: «Nombre completo», «Documento», «Celular» (ayuda «Para llamarlo si hace falta. No se usa para ingresar.»), «Empresa de seguridad» y la casilla «El vigilante autorizó el uso de sus datos» (ayuda «Solo para el control de portería: saber quién registró cada entrada y llamarlo si hace falta.»). Nota «Al guardar te mostramos el usuario y un PIN temporal.». Botones «Crear vigilante» y «Cancelar» | Crea al vigilante, genera el usuario y un PIN temporal |
-| Errores de los campos | «Escribe el nombre y el apellido» \| «Escribe el documento» \| «Ya es vigilante: Edwin Montes Lora» \| «Escribe el celular de 10 dígitos» \| «Escribe la empresa de seguridad» \| «Confirma que el vigilante autorizó» | El documento no puede repetirse con un vigilante que no esté dado de baja. Foco en el primer error |
-| Creado | Panel «Usuario de Luis Alberto Negrete» con «Usuario» y «PIN temporal» (482915), «Entrégaselos en persona. En su primer ingreso en la caseta cambia el PIN por uno propio.» y «No lo envíes por chat ni por correo. Si lo olvida, lo restableces desde Portería.». Botón «Listo» | El usuario es la inicial más la segunda palabra del nombre. Si ya existe, agrega «2». «Listo» lleva a `porteria?creado=1` |
-| Error al guardar (`error`) | Banner «No pudimos crear al vigilante. Revisa la conexión y vuelve a intentarlo. Lo que escribiste sigue aquí.» con el formulario lleno. Botón «Reintentar» | Conserva lo escrito |
-| Tiempo agotado al crear (`tiempo-agotado`) | ResultadoIncierto: `revisar` = «la lista de vigilantes», etiqueta «Ver vigilantes», href `/administradora/porteria`. Sin barra de acciones | No deja reintentar a ciegas, porque duplicaría el usuario |
-Notas: El usuario es la inicial del nombre y el primer apellido, sin tildes (*Supuesto*: con 4 palabras el apellido es la tercera; con 2 o 3, la segunda). Si ya existe, se le agrega un número. La muestra del estado Error es «Luis Negrete Hoyos», que da «lnegrete».
+| Con datos (`normal`) | Título «Usuarios», botón «Nuevo usuario», buscador, «Filtrar» (rol y estado) y tabla con nombre, estado («Activo», «Sin ingresar», «Bloqueado», «Dado de baja»), rol, correo y usuario | La propia cuenta sale con «(tú)» y sin acciones |
+| Cargando, Error | Esqueletos; banner «No pudimos cargar los usuarios. Revisa la conexión.» con «Reintentar» | — |
+| Sin coincidencias | «Nadie coincide con la búsqueda» con «Limpiar la búsqueda» | — |
+| Restablecer PIN o contraseña | Diálogo de confirmación y luego el dato temporal, con «Solo se muestran ahora.» | El dato actual deja de servir, se cierran sus sesiones y se desbloquea. 409 si la cuenta también administra otro conjunto |
+| Dar de baja, Reactivar | Diálogo «¿Dar de baja a …?»; aviso al terminar | No se puede dar de baja a sí mismo ni a la única administración activa. Conserva el historial |
+
+### A8 | Nuevo usuario
+Ruta: `/administradora/usuarios/nuevo` (`?rol=guard` llega con Portería elegida) | Archivo: `administradora/usuarios/nuevo/NuevoUsuario.tsx`. Usa los mismos campos de persona que Nuevo propietario (`components/ui/DatosPersona.tsx`)
+| Estado (parámetro) | Qué ve el usuario | Qué debe hacer el sistema |
+|---|---|---|
+| Vacío (`normal`) | Rol («Administración» o «Portería»), nombre, documento, celular, correo, empresa de seguridad (solo portería) y la autorización de datos | — |
+| Errores de los campos | Un mensaje por campo; correo o documento repetido: «Ya es usuario de este conjunto: …» | Foco en el primer error |
+| Creado | Correo y contraseña temporal; en portería, además usuario y PIN temporal. Si la persona ya administraba otro conjunto: ingresa con su contraseña de siempre | Los datos temporales se muestran una sola vez y vencen en 7 días (*Supuesto*) |
+| Error (`error`) | Banner con el formulario lleno y «Reintentar» | Conserva lo escrito |
+| Tiempo agotado (`tiempo-agotado`) | ResultadoIncierto con «Ver usuarios» | No deja reintentar a ciegas |
+Notas: el usuario es la inicial del nombre y el primer apellido, sin tildes (*Supuesto*: con 4 palabras el apellido es la tercera; con 2 o 3, la segunda). Si ya existe, se le agrega un número.
 
 ### A4 | Vehículos
 Ruta: `/administradora/vehiculos` | Archivos: `app/administradora/vehiculos/page.tsx`, `app/administradora/vehiculos/Vehiculos.tsx`, `app/administradora/vehiculos/datos.ts`

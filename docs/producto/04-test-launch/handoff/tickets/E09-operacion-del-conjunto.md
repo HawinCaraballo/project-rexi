@@ -84,13 +84,15 @@
   - Las visitas en curso siguen; el bloqueo aplica a las entradas nuevas. Las reservas ya hechas se mantienen.
 - **Dependencias:** CU-1.09.03, E02.
 
+> **Decisión del CEO con Hawin (2026-12-29):** la administración crea las cuentas de su equipo, administradores y porteros, en A8 Usuarios. El portero ingresa con **correo y contraseña o con usuario y PIN**; el administrador, solo con correo y contraseña. Donde CU-1.09.07 a .09 dicen «sin correo», manda esta nota. Hecho con `api/v1/complexes/{id}/users` (crear, `reset-password`, `reset-pin`, `deactivate`, `activate`) y `api/v1/auth/pin`, `first-pin` y `first-password`.
+
 ## CU-1.09.07 Crear un vigilante
 **Como** administradora **quiero** crear un usuario por vigilante con un PIN temporal **para** saber quién registró cada entrada.
 
-- **Pantalla:** A8 Portería › Nuevo vigilante.
-- **Referencia de diseño:** prototipo `/administradora/porteria/nuevo`; componente `administradora/porteria/nuevo/NuevoVigilante.tsx`; estados en `states-edge-cases.md` › «Nuevo vigilante».
+- **Pantalla:** A8 Usuarios › Nuevo usuario (rol Portería).
+- **Referencia de diseño:** `/administradora/usuarios/nuevo?rol=guard`; componente `administradora/usuarios/nuevo/NuevoUsuario.tsx`; estados en `states-edge-cases.md` › «Nuevo usuario».
 - **Reglas:** *Fuente:* F9b.
-  - Sin correo: ingresa con usuario y PIN. El celular no se usa para ingresar.
+  - Lleva correo e ingresa con él y su contraseña, o con usuario y PIN (2026-12-29). El celular no se usa para ingresar.
   - Usuario = inicial del nombre + primer apellido; si ya existe, se agrega «2».
   - Autorización de datos del vigilante obligatoria.
   - Documento repetido de un vigilante que no está dado de baja: se rechaza.
@@ -170,5 +172,5 @@
 
 ## Fuera de estos tickets
 - **Supervisor que restablece el PIN de noche** (propuesta de F9b sin aprobar).
-- **Usuarios y roles de la administración** (A8): sin pantalla en el prototipo.
+- **Permisos por módulo (Ver o Editar)**: todo administrador tiene acceso total. Las cuentas de administradores sí entran desde el 2026-12-29 (A8 Usuarios).
 - Horarios y cupos de cada zona común: se configuran en Zonas comunes (E07).

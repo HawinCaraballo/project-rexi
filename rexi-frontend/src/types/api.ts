@@ -23,6 +23,8 @@ export interface ApiError {
   status: number;
   title: string;
   detail?: string;
+  /** Caso que la pantalla maneja distinto, como «clave-temporal». */
+  code?: string;
   /** Errores de validación por campo (FluentValidation). */
   errors?: Record<string, string[]>;
 }

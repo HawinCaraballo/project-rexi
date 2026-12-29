@@ -69,7 +69,7 @@ apiClient.interceptors.response.use(
       }
       // Fuera de React no hay router: la sesión venció y se vuelve a ingresar con recarga completa.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      if (typeof window !== "undefined") window.location.assign("/residente/ingresar");
+      if (typeof window !== "undefined") window.location.assign(/\/porteria(\/|$)/.test(window.location.pathname) && !window.location.pathname.includes("/administradora") ? "/porteria/ingreso" : "/residente/ingresar");
     }
     return Promise.reject(toApiError(error));
   },

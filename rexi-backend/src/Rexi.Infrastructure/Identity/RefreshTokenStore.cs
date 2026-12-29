@@ -50,6 +50,14 @@ public sealed class RefreshTokenStore(RexiDbContext db, IOptions<JwtOptions> opt
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
     }
 
+    public async Task RevokeAllAsync(Guid userId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        await db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+    }
+
     private (string Raw, RefreshToken Entity) Create(Guid userId)
     {
         var raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));

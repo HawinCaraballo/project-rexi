@@ -61,7 +61,7 @@ Las pantallas viven en `03-design-build/prototype` (`npm run dev`) y cada una ti
 | A5 | `/administradora/cuotas/generar`, `/cuotas/comprobantes`, `/cuotas/estado-de-cuenta` |
 | A6 | `/administradora/comunicados`, `/comunicados/nuevo`, `/comunicados/detalle`, `/pqrs`, `/pqrs/detalle`, `/zonas`, `/zonas/editar`, `/reservas` |
 | A7 | `/administradora/informes/asamblea` |
-| A8 | `/administradora/reglas`, `/reglas/historial`. Usuarios y roles quedan fuera del MVP 1: una sola administradora con acceso total (`edge-cases.md` E7, aprobado el 2026-12-12) |
+| A8 | `/administradora/reglas`, `/reglas/historial`. Desde el 2026-12-29 (CEO) también `/administradora/usuarios` y `/usuarios/nuevo`: cuentas de administradores y porteros. Los permisos por módulo siguen fuera del MVP 1 (`edge-cases.md` E7) |
 | B0 | `/porteria/ingreso` |
 | B1 | `/porteria` |
 | B2 | `/porteria/adentro` |

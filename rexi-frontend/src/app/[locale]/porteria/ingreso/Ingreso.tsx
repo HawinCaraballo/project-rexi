@@ -6,6 +6,7 @@ import { CheckCircle } from "@phosphor-icons/react";
 import { conjunto, visitasAdentro } from "@/data";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Field } from "@/components/ui/Field";
 import { Datum, Panel } from "@/app/_wireframes/Shell";
 import { SinConexion } from "@/components/ui/Estados";
@@ -171,7 +172,7 @@ export function Ingreso({ escenario, cerrado }: { escenario: string; cerrado: bo
       {escenario === "sin-conexion" && <SinConexion>Solo entra quien ya ingresó en este equipo.</SinConexion>}
       {bloqueado && (
         <Banner tone="error">
-          Por seguridad, {bloqueado} queda bloqueado {MINUTOS_BLOQUEO} minutos. Si no recuerdas el PIN, la administración lo restablece desde Portería.
+          Por seguridad, {bloqueado} queda bloqueado {MINUTOS_BLOQUEO} minutos. Si no recuerdas el PIN, la administración lo restablece desde Usuarios.
         </Banner>
       )}
       <Panel>
@@ -182,7 +183,8 @@ export function Ingreso({ escenario, cerrado }: { escenario: string; cerrado: bo
       <Button type="submit" size="lg" block>
         Ingresar
       </Button>
-      <p className="type-body-sm text-text-secondary">¿Olvidaste el PIN? La administración lo restablece desde Portería.</p>
+      <ButtonLink href="/residente/ingresar" variant="ghost">Ingresar con correo</ButtonLink>
+      <p className="type-body-sm text-text-secondary">¿Olvidaste el PIN? La administración lo restablece desde Usuarios.</p>
     </form>
   );
 }

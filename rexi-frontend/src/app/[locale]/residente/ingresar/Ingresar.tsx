@@ -6,12 +6,13 @@ import { CheckCircle } from "@phosphor-icons/react";
 import { Chulo } from "@/components/ui/Movimiento";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Checkbox } from "@/components/ui/Choice";
 import { Field } from "@/components/ui/Field";
 import { Panel } from "@/app/_wireframes/Shell";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { USE_DEMO_DATA } from "@/lib/constants";
-import { authService } from "@/modules/auth/services/authService";
+import { authService, type Session } from "@/modules/auth/services/authService";
 import { useAuthStore } from "@/store/authStore";
 import { HOME_BY_ROLE } from "@/types/permissions";
 import type { ApiError } from "@/types/api";
@@ -41,6 +42,8 @@ export function Ingresar({ escenario, correo: correoEnlace, token }: { escenario
   /** Error de la API que no es «no coinciden»: bloqueo por intentos o falla del servidor. */
   const [errorApi, setErrorApi] = useState<string | null>(null);
   const [sinRed, setSinRed] = useState(false);
+  /** Primer ingreso de administración o portería: la contraseña temporal coincidió y hay que crear la propia. */
+  const [temporal, setTemporal] = useState<{ correo: string; clave: string } | null>(null);
 
   /** Status 0 = no hubo respuesta: sin conexión (E4). */
   function fallo(e: unknown, alNoCoincidir?: () => void) {
@@ -69,11 +72,20 @@ export function Ingresar({ escenario, correo: correoEnlace, token }: { escenario
     if (USE_DEMO_DATA) return void setTimeout(() => router.push("/residente/inicio"), 800);
     authService
       .login(correo, clave)
-      .then((sesion) => {
-        setAuth(sesion.user, sesion.accessToken);
-        router.push(HOME_BY_ROLE[sesion.user.role]);
-      })
-      .catch((e) => fallo(e, () => setNoCoinciden(true)));
+      .then(entrar)
+      .catch((e: ApiError) => {
+        if (e.code !== "clave-temporal") return fallo(e, () => setNoCoinciden(true));
+        setEnviando(false);
+        setNoCoinciden(false);
+        setVer(false);
+        setTemporal({ correo, clave });
+        setModo("nueva");
+      });
+  }
+
+  function entrar(sesion: Session) {
+    setAuth(sesion.user, sesion.accessToken);
+    router.push(HOME_BY_ROLE[sesion.user.role]);
   }
 
   function recuperar(e: FormEvent<HTMLFormElement>) {
@@ -98,6 +110,7 @@ export function Ingresar({ escenario, correo: correoEnlace, token }: { escenario
     const clave = String(d.get("clave") ?? "");
     const repetir = String(d.get("repetir") ?? "");
     const next = { clave: clave.length >= MINIMO ? undefined : `Usa al menos ${MINIMO} caracteres`, repetir: undefined as string | undefined };
+    if (temporal && clave === temporal.clave) next.clave = "Elige una distinta a la temporal";
     if (!next.clave && repetir !== clave) next.repetir = "No coincide con la contraseña nueva";
     setErrNueva(next);
     if (next.clave || next.repetir) return (e.currentTarget.elements.namedItem(next.clave ? "clave" : "repetir") as HTMLElement | null)?.focus();
@@ -107,6 +120,8 @@ export function Ingresar({ escenario, correo: correoEnlace, token }: { escenario
       setModo("lista");
     };
     if (USE_DEMO_DATA) return void setTimeout(listo, 800);
+    setErrorApi(null);
+    if (temporal) return void authService.firstPassword(temporal.correo, temporal.clave, clave).then(entrar).catch((e) => fallo(e));
     if (!correoEnlace || !token) return setModo("vencido");
     authService
       .resetPassword(correoEnlace, token, clave)
@@ -142,8 +157,11 @@ export function Ingresar({ escenario, correo: correoEnlace, token }: { escenario
     return (
       <form noValidate onSubmit={crearNueva} className="flex flex-col gap-6">
         {errorApi && <Banner tone="error">{errorApi}</Banner>}
-        <Panel>
-          <Field label="Contraseña nueva" name="clave" type={ver ? "text" : "password"} autoComplete="new-password" help={`Al menos ${MINIMO} caracteres`} error={errNueva.clave} required />
+        {sinRed && <Banner tone="warning">Sin conexión. Revisa internet e intenta de nuevo.</Banner>}
+        {/* Otra `key`: el campo no hereda la contraseña temporal que quedó escrita. */}
+        <Panel key="nueva" title={temporal ? "Crea tu contraseña" : undefined}>
+          {temporal && <p className="type-body text-text-secondary">Es tu primer ingreso. Cambia la contraseña temporal por una que solo sepas tú.</p>}
+          <Field label="Contraseña nueva" name="clave" type={ver ? "text" : "password"} autoComplete="new-password" help={`Al menos ${MINIMO} caracteres`} error={errNueva.clave} required autoFocus={Boolean(temporal)} />
           <Field label="Repite la contraseña" name="repetir" type={ver ? "text" : "password"} autoComplete="new-password" error={errNueva.repetir} required />
           <Checkbox label="Mostrar la contraseña" checked={ver} onChange={(e) => setVer(e.target.checked)} />
         </Panel>
@@ -225,6 +243,9 @@ export function Ingresar({ escenario, correo: correoEnlace, token }: { escenario
         </Button>
       </ButtonGroup>
       <p className="type-body-sm text-text-secondary">¿Aún no tienes cuenta? La administración te envía la invitación a tu correo.</p>
+      <div>
+        <ButtonLink href="/porteria/ingreso" variant="ghost">Soy de portería: ingresar con PIN</ButtonLink>
+      </div>
     </form>
   );
 }

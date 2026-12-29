@@ -35,6 +35,7 @@ import {
   ShieldCheck,
   SquareHalf,
   SquaresFour,
+  UserGear,
   UsersThree,
   Wallet,
 
@@ -95,6 +96,7 @@ const navAdministradora: { grupo?: string; items: Item[] }[] = [
     items: [
       { href: "/administradora/conjuntos", label: "myComplexes", icon: Buildings },
       { href: "/administradora/estructura", label: "structure", icon: SquareHalf },
+      { href: "/administradora/usuarios", label: "users", icon: UserGear },
       { href: "/administradora/reglas", label: "rules", icon: Scales },
       { href: "/administradora/informes/asamblea", label: "assemblyReport", icon: FileText },
     ],

@@ -3004,6 +3004,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<DateTimeOffset?>("DeactivatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deactivated_at");
+
                     b.HasKey("ComplexId", "UserId")
                         .HasName("pk_complex_managers");
 
@@ -3211,6 +3215,70 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_residents_complex_id_unit_id");
 
                     b.ToTable("residents", "residential");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Residential.StaffProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DataAuthorizedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_authorized_at");
+
+                    b.Property<string>("Document")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("document");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("PinHash")
+                        .HasColumnType("text")
+                        .HasColumnName("pin_hash");
+
+                    b.Property<string>("SecurityCompany")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("security_company");
+
+                    b.Property<DateTimeOffset?>("TemporaryPinExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("temporary_pin_expires_at");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)")
+                        .HasColumnName("username");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_staff_profiles");
+
+                    b.HasIndex("ComplexId")
+                        .HasDatabaseName("ix_staff_profiles_complex_id");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("ix_staff_profiles_username");
+
+                    b.ToTable("staff_profiles", "residential");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Residential.StructureImport", b =>
@@ -4093,6 +4161,10 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("security_stamp");
 
+                    b.Property<DateTimeOffset?>("TemporaryPasswordExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("temporary_password_expires_at");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("two_factor_enabled");
@@ -4713,6 +4785,16 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_residents_units_unit_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Residential.StaffProfile", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_profiles_complexes_complex_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Residential.StructureImport", b =>

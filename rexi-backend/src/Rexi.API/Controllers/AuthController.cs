@@ -21,6 +21,9 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwt, IWe
     /// <summary>Respuesta de sesión. El token de refresco no va aquí: viaja en la cookie httpOnly.</summary>
     public sealed record SessionResponse(string AccessToken, DateTimeOffset ExpiresAt, UserProfileDto User);
     public sealed record LoginRequest(string Email, string Password);
+    public sealed record FirstPasswordRequest(string Email, string Password, string NewPassword);
+    public sealed record PinLoginRequest(string Username, string Pin);
+    public sealed record FirstPinRequest(string Username, string Pin, string NewPin);
     public sealed record EmailRequest(string Email);
     public sealed record ResetPasswordRequest(string Email, string Token, string NewPassword);
     public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
@@ -32,6 +35,36 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwt, IWe
     public async Task<IActionResult> Login(LoginRequest body, CancellationToken ct)
     {
         var result = await sender.Send(new LoginCommand(body.Email, body.Password), ct);
+        return result.IsSuccess ? Session(result.Value!) : this.ToProblem(result.Error!);
+    }
+
+    /// <summary>Primer ingreso: cambia la contraseña temporal por la propia y deja la sesión abierta.</summary>
+    [HttpPost("first-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> FirstPassword(FirstPasswordRequest body, CancellationToken ct)
+    {
+        var result = await sender.Send(new FirstPasswordCommand(body.Email, body.Password, body.NewPassword), ct);
+        return result.IsSuccess ? Session(result.Value!) : this.ToProblem(result.Error!);
+    }
+
+    /// <summary>Portería: ingresar con usuario y PIN (E09 › CU-1.09.09).</summary>
+    [HttpPost("pin")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> PinLogin(PinLoginRequest body, CancellationToken ct)
+    {
+        var result = await sender.Send(new PinLoginCommand(body.Username, body.Pin), ct);
+        return result.IsSuccess ? Session(result.Value!) : this.ToProblem(result.Error!);
+    }
+
+    /// <summary>Portería, primer ingreso: cambia el PIN temporal por uno propio y deja la sesión abierta.</summary>
+    [HttpPost("first-pin")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> FirstPin(FirstPinRequest body, CancellationToken ct)
+    {
+        var result = await sender.Send(new FirstPinCommand(body.Username, body.Pin, body.NewPin), ct);
         return result.IsSuccess ? Session(result.Value!) : this.ToProblem(result.Error!);
     }
 

@@ -78,7 +78,7 @@ Son casi todas **tareas de plataforma** (componentes y utilidades compartidas), 
 
 **Como** usuaria de Rexi **quiero** entrar con una sola cuenta y ver solo lo que mi rol usa **para** no perderme entre funciones que no me tocan.
 
-- **Roles del MVP 1:** administradora (acceso total, una sola por conjunto), residente (propietario o arrendatario, que vive o no en la unidad) y portería (vigilante con usuario y PIN). *Fuente:* `screens.md`, `edge-cases.md` E7 (fuera del MVP: permisos Ver o Editar por módulo).
+- **Roles del MVP 1:** administradora (acceso total; un conjunto puede tener varias desde el 2026-12-29, decisión del CEO), residente (propietario o arrendatario, que vive o no en la unidad) y portería (vigilante con correo y contraseña o con usuario y PIN). *Fuente:* `screens.md`, `edge-cases.md` E7 (fuera del MVP: permisos Ver o Editar por módulo).
 - **Reglas:**
   - Un correo es una sola cuenta. Si ya existe, la unidad se agrega a esa misma cuenta, no se crea otra. *Fuente:* `design-system.md` › Ajustes de la auditoría de F6 (M01).
   - El propietario con varias unidades elige la unidad en un selector arriba.

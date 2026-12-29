@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Checkbox } from "@/components/ui/Choice";
 import { Combobox } from "@/components/ui/Combobox";
+import { DatosPersona } from "@/components/ui/DatosPersona";
 import { Field } from "@/components/ui/Field";
 import { ResultadoIncierto } from "@/components/ui/Estados";
 import { Panel } from "@/app/_wireframes/Shell";
@@ -127,12 +128,7 @@ export function FormularioPropietario({ estado, api }: { estado: string; api?: M
       {incierto && <ResultadoIncierto revisar="el directorio de residentes" href="/administradora/residentes" etiqueta="Ver residentes" />}
       {conError && <Banner tone="error">No pudimos guardar al propietario. Revisa la conexión y vuelve a intentarlo; lo que escribiste sigue aquí.</Banner>}
       <Panel title="Datos">
-        {/* C11: campos en el ancho de lectura; documento y celular en pareja. */}
-        <Field label="Nombre completo" name="nombre" defaultValue={v?.nombre} autoComplete="off" error={err.nombre} required className="tablet:max-w-reading" />
-        <div className="grid gap-6 tablet:max-w-reading tablet:grid-cols-2 tablet:items-start">
-          <Field label="Documento" name="documento" defaultValue={v?.documento} help="Con el tipo, como CC 1234567890" error={err.documento} required />
-          <Field label="Celular" name="celular" type="tel" inputMode="tel" defaultValue={v?.celular} error={err.celular} required />
-        </div>
+        <DatosPersona valores={v} errores={err} />
         <div className="flex flex-col gap-2 tablet:max-w-reading">
           <Field
             label="Correo"
