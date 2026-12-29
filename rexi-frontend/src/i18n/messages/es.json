@@ -2,13 +2,30 @@
   "metadata": {
     "description": "Rexi: administración de propiedad horizontal"
   },
+  "residentMore": {
+    "title": "Más",
+    "groupUnit": "Mi unidad",
+    "groupRequests": "Pedir o reportar",
+    "groupComplex": "El conjunto",
+    "home": "Mi hogar",
+    "vehicles": "Mis vehículos",
+    "fines": "Multas",
+    "requests": "PQRS",
+    "maintenance": "Mantenimiento",
+    "incidents": "Novedades",
+    "announcements": "Comunicados",
+    "surveys": "Encuestas",
+    "documents": "Documentos",
+    "assistant": "Pregunta por el reglamento"
+  },
   "nav": {
     "surfaceAdmin": "Administradora",
     "surfaceResident": "Residente",
     "surfaceGuard": "Portería",
     "groupFinance": "Finanzas",
     "groupCommunity": "Comunidad",
-    "groupAccess": "Acceso",
+    "groupRequests": "Solicitudes y multas",
+    "groupAccess": "Acceso y reservas",
     "groupComplex": "Conjunto",
     "home": "Inicio",
     "fees": "Cuotas",

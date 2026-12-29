@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Buildings,
   CalendarBlank,
+  CaretDown,
   Car,
   ChatCircleText,
   Clock,
@@ -20,6 +21,7 @@ import {
   FileText,
   Files,
   Gavel,
+  HandCoins,
   House,
   ListChecks,
   Warning,
@@ -48,17 +50,27 @@ export type Surface = "administradora" | "porteria" | "residente" | "acceso" | "
 /** `label` y `grupo` son claves de `nav` en src/i18n/messages. */
 type Item = { href: string; label: string; icon: typeof House };
 
-/** Barra lateral de la administradora, agrupada por tareas (dirección B, 2026-12-11). */
+/** Barra lateral de la administradora: grupos que se pliegan, con solo el grupo en uso abierto (CEO, 2026-12-29). */
 const navAdministradora: { grupo?: string; items: Item[] }[] = [
   { items: [{ href: "/administradora", label: "home", icon: SquaresFour }] },
   {
     grupo: "groupFinance",
     items: [
       { href: "/administradora/cuotas/generar", label: "fees", icon: CurrencyCircleDollar },
-      { href: "/administradora/cuotas/extraordinarias", label: "extraordinaryFees", icon: CurrencyCircleDollar },
+      { href: "/administradora/cuotas/extraordinarias", label: "extraordinaryFees", icon: HandCoins },
       { href: "/administradora/gastos", label: "expenses", icon: Coins },
       { href: "/administradora/cuotas/comprobantes", label: "receipts", icon: Receipt },
       { href: "/administradora/cuotas/estado-de-cuenta", label: "accountStatement", icon: Wallet },
+    ],
+  },
+  {
+    // PQRS, Mantenimiento y Novedades se parecen pero son cosas distintas: siguen separadas.
+    grupo: "groupRequests",
+    items: [
+      { href: "/administradora/pqrs", label: "requests", icon: ChatCircleText },
+      { href: "/administradora/mantenimiento", label: "maintenance", icon: Wrench },
+      { href: "/administradora/novedades", label: "incidents", icon: Warning },
+      { href: "/administradora/multas", label: "fines", icon: Gavel },
     ],
   },
   {
@@ -66,18 +78,14 @@ const navAdministradora: { grupo?: string; items: Item[] }[] = [
     items: [
       { href: "/administradora/residentes", label: "residents", icon: UsersThree },
       { href: "/administradora/comunicados", label: "announcements", icon: Megaphone },
-      { href: "/administradora/pqrs", label: "requests", icon: ChatCircleText },
-      { href: "/administradora/multas", label: "fines", icon: Gavel },
       { href: "/administradora/encuestas", label: "surveys", icon: ListChecks },
-      { href: "/administradora/mantenimiento", label: "maintenance", icon: Wrench },
-      { href: "/administradora/novedades", label: "incidents", icon: Warning },
       { href: "/administradora/documentos", label: "documents", icon: Files },
-      { href: "/administradora/reservas", label: "bookings", icon: CalendarBlank },
     ],
   },
   {
     grupo: "groupAccess",
     items: [
+      { href: "/administradora/reservas", label: "bookings", icon: CalendarBlank },
       { href: "/administradora/vehiculos", label: "vehicles", icon: Car },
       { href: "/administradora/porteria", label: "gate", icon: ShieldCheck },
     ],
@@ -102,19 +110,27 @@ const navResidente: Item[] = [
   { href: "/residente/mas", label: "more", icon: DotsThreeCircle },
 ];
 
-const navPorteria: Item[] = [
+/** Portería: lo de uso continuo (*Supuesto*) va en la barra inferior del celular; el resto, en «Más». Desde tablet se ven todos arriba. */
+const principalesPorteria: Item[] = [
   { href: "/porteria", label: "search", icon: MagnifyingGlass },
   { href: "/porteria/adentro", label: "inside", icon: UsersThree },
   { href: "/porteria/encomiendas", label: "packages", icon: Package },
-  { href: "/porteria/multas", label: "fines", icon: Gavel },
+];
+export const masPorteria: Item[] = [
   { href: "/porteria/novedades", label: "incidents", icon: Warning },
+  { href: "/porteria/multas", label: "fines", icon: Gavel },
   { href: "/porteria/bitacora", label: "log", icon: Clock },
 ];
+const navPorteria = [...principalesPorteria, ...masPorteria];
+const navPorteriaCelular: Item[] = [...principalesPorteria, { href: "/porteria/mas", label: "more", icon: DotsThreeCircle }];
+
+/** Inicios de superficie: solo se marcan en su propia pantalla, no en las que no están en el menú (Notificaciones). */
+const INICIOS = ["/administradora", "/porteria"];
 
 /** El destino activo es el más largo que coincide con la ruta actual. */
 function activo(items: Item[], current: string) {
   const ruta = current.split("?")[0];
-  return items.filter((i) => ruta === i.href || ruta.startsWith(`${i.href}/`)).toSorted((a, b) => b.href.length - a.href.length)[0]?.href;
+  return items.filter((i) => ruta === i.href || (!INICIOS.includes(i.href) && ruta.startsWith(`${i.href}/`))).toSorted((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
 /** Marcador de la marca. *Dato pendiente:* logo de Rexi. En la demo lleva al selector de perfil. */
@@ -133,7 +149,27 @@ function Marca({ claro }: { claro?: boolean }) {
 }
 
 /** Selección solo con relleno, peso e ícono lleno (13,32:1). Sin raya de color al lado (ui-craft-audit S1). */
-function Lateral({ current }: { current: string }) {
+function DestinoLateral({ item, on }: { item: Item; on: boolean }) {
+  const tn = useTranslations("nav");
+  const Icono = item.icon;
+  return (
+    <Link
+      href={item.href}
+      aria-current={on ? "page" : undefined}
+      className={cx("flex min-h-10 items-center gap-3 rounded-md px-3 type-label", on ? "bg-primary-tint font-semibold text-primary" : "text-on-primary/80 hover:bg-white/10 hover:text-on-primary")}
+    >
+      <Icono size={20} weight={on ? "fill" : "regular"} aria-hidden />
+      {tn(item.label)}
+    </Link>
+  );
+}
+
+/**
+ * Los grupos son <details> con el mismo `name`: el navegador cierra uno al abrir otro, sin JavaScript.
+ * El `name` lleva `id` (la barra fija y el menú de celular pueden estar a la vez) y la ruta: al navegar, Next deja
+ * la pantalla anterior oculta en la página y sus grupos cerrarían los de la nueva.
+ */
+function Lateral({ current, id }: { current: string; id: string }) {
   const tn = useTranslations("nav");
   const sel = activo(navAdministradora.flatMap((g) => g.items), current);
   return (
@@ -141,29 +177,50 @@ function Lateral({ current }: { current: string }) {
       <div className="px-2">
         <Marca claro />
       </div>
-      <nav aria-label={tn("surfaceAdmin")} className="flex flex-col gap-6">
-        {navAdministradora.map((g, i) => (
-          <div key={g.grupo ?? i} className="flex flex-col gap-1">
-            {g.grupo && <p className="px-3 pb-1 type-caption font-medium text-on-primary/60">{tn(g.grupo)}</p>}
-            {g.items.map((item) => {
-              const on = item.href === sel;
-              const Icono = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={on ? "page" : undefined}
-                  className={cx("flex min-h-10 items-center gap-3 rounded-md px-3 type-label", on ? "bg-primary-tint font-semibold text-primary" : "text-on-primary/80 hover:bg-white/10 hover:text-on-primary")}
-                >
-                  <Icono size={20} weight={on ? "fill" : "regular"} aria-hidden />
-                  {tn(item.label)}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+      <nav aria-label={tn("surfaceAdmin")} className="flex flex-col gap-2">
+        {navAdministradora.map((g) => {
+          const destinos = g.items.map((item) => <DestinoLateral key={item.href} item={item} on={item.href === sel} />);
+          if (!g.grupo) return destinos;
+          const enUso = g.items.some((item) => item.href === sel);
+          return (
+            <details key={g.grupo} name={`${id}:${current}`} open={enUso} className="group">
+              <summary className={cx("flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-3 type-label hover:bg-white/10 [&::-webkit-details-marker]:hidden", enUso ? "text-on-primary" : "text-on-primary/80 hover:text-on-primary")}>
+                {tn(g.grupo)}
+                <CaretDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="flex flex-col gap-1 pt-1 pb-2">{destinos}</div>
+            </details>
+          );
+        })}
       </nav>
     </div>
+  );
+}
+
+/** Menú inferior de la app: residente, y portería en celular. */
+function MenuInferior({ items, sel, label, className, ancho }: { items: Item[]; sel?: string; label: string; className?: string; ancho: string }) {
+  const tn = useTranslations("nav");
+  return (
+    <nav aria-label={label} className={cx("fixed inset-x-0 bottom-0 z-(--z-sticky) bg-surface shadow-floating", className)}>
+      <ul className={cx("mx-auto grid auto-cols-fr grid-flow-col", ancho)}>
+        {items.map((item) => {
+          const on = item.href === sel;
+          const Icono = item.icon;
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={on ? "page" : undefined}
+                className={cx("flex min-h-16 flex-col items-center justify-center gap-1 text-center type-caption", on ? "font-semibold text-primary" : "text-text-secondary hover:text-text")}
+              >
+                <Icono size={24} weight={on ? "fill" : "regular"} aria-hidden />
+                {tn(item.label)}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -211,12 +268,12 @@ function Marco({
     return (
       <div className="flex min-h-full fondo-lienzo">
         <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto bg-primary text-on-primary desktop:flex">
-          <Lateral current={current} />
+          <Lateral current={current} id="menu-lateral" />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-(--z-sticky) flex min-h-16 items-center gap-3 bg-surface px-page">
             <MenuMovil claseLateral="bg-primary text-on-primary">
-              <Lateral current={current} />
+              <Lateral current={current} id="menu-celular" />
             </MenuMovil>
             <SelectorConjunto />
             <label className="ml-auto hidden min-h-10 w-80 items-center gap-2 rounded-md border-2 border-border-control bg-surface px-3 has-focus-visible:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus tablet:flex">
@@ -256,26 +313,7 @@ function Marco({
           {volver}
           {children}
         </main>
-        <nav aria-label={tn("surfaceResident")} className="fixed inset-x-0 bottom-0 z-(--z-sticky) bg-surface shadow-floating">
-          <ul className="mx-auto grid max-w-residente grid-cols-5">
-            {navResidente.map((item) => {
-              const on = item.href === sel;
-              const Icono = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={on ? "page" : undefined}
-                    className={cx("flex min-h-16 flex-col items-center justify-center gap-1 type-caption", on ? "font-semibold text-primary" : "text-text-secondary hover:text-text")}
-                  >
-                    <Icono size={24} weight={on ? "fill" : "regular"} aria-hidden />
-                    {tn(item.label)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <MenuInferior items={navResidente} sel={sel} label={tn("surfaceResident")} ancho="max-w-residente" />
       </div>
     );
   }
@@ -284,12 +322,13 @@ function Marco({
     // Las listas (tablas) usan el ancho completo; 720 queda para Buscar y los formularios.
     const listasPorteria = ["/porteria/adentro", "/porteria/bitacora", "/porteria/encomiendas"];
     const sel = activo(navPorteria, current);
+    const enBarra = principalesPorteria.some((i) => i.href === sel) ? sel : "/porteria/mas";
     return (
-      <div className="flex min-h-dvh flex-col fondo-lienzo">
+      <div className="flex min-h-dvh flex-col fondo-lienzo [--bottom-nav:64px] tablet:[--bottom-nav:0px]">
         <header data-surface="dark" className="bg-primary-strong text-on-primary">
           <div className="mx-auto flex max-w-content flex-wrap items-center gap-x-6 gap-y-2 px-page py-3">
             <Marca claro />
-            <nav aria-label={tn("surfaceGuard")} className="order-last -mx-2 flex w-full gap-1 overflow-x-auto tablet:order-none tablet:w-auto">
+            <nav aria-label={tn("surfaceGuard")} className="order-last -mx-2 hidden w-full gap-1 overflow-x-auto tablet:flex desktop:order-none desktop:w-auto">
               {navPorteria.map((d) => {
                 const on = d.href === sel;
                 const Icono = d.icon;
@@ -314,10 +353,11 @@ function Marco({
           </div>
         </header>
         {states}
-        <main className={cx("mx-auto flex w-full flex-1 flex-col gap-6 px-page pt-8 pb-12", listasPorteria.includes(current) ? "max-w-content" : "max-w-porteria")}>
+        <main className={cx("mx-auto flex w-full flex-1 flex-col gap-6 px-page pt-8 pb-28 tablet:pb-12", listasPorteria.includes(current) ? "max-w-content" : "max-w-porteria")}>
           {volver}
           {children}
         </main>
+        <MenuInferior items={navPorteriaCelular} sel={enBarra} label={tn("surfaceGuard")} ancho="max-w-porteria" className="tablet:hidden" />
       </div>
     );
   }
