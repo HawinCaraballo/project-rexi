@@ -24,10 +24,8 @@ internal static class ExpenseView
     {
         var list = await repo.CategoriesAsync(complexId, ct);
         if (list.Count > 0) return list;
-        var created = ExpenseCatalog.Defaults.Select(n => new ExpenseCategory { ComplexId = complexId, Name = n, CreatedAt = clock.GetUtcNow() }).ToList();
-        foreach (var c in created) repo.Add(c);
-        await repo.SaveChangesAsync(ct);
-        return created;
+        await repo.AddMissingCategoriesAsync(complexId, ExpenseCatalog.Defaults, clock.GetUtcNow(), ct);
+        return await repo.CategoriesAsync(complexId, ct);
     }
 
     /// <summary>Gasto en una categoría sin presupuesto ese año: se guarda y se marca «Sin presupuesto».</summary>

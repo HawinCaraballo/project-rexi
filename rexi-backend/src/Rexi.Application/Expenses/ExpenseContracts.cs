@@ -7,6 +7,8 @@ public interface IExpenseRepository
 {
     Task<IReadOnlyList<ExpenseCategory>> CategoriesAsync(Guid complexId, CancellationToken ct);
     void Add(ExpenseCategory category);
+    /// <summary>Crea las que falten, aunque otra petición las esté creando a la vez.</summary>
+    Task AddMissingCategoriesAsync(Guid complexId, IReadOnlyList<string> names, DateTimeOffset now, CancellationToken ct);
 
     void Add(Expense expense);
     void Add(ExpenseEvent e);

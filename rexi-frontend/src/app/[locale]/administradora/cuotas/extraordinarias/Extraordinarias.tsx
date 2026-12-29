@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "@phosphor-icons/react";
+import { PageTitle } from "@/app/_wireframes/Shell";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
@@ -96,9 +97,12 @@ export function Extraordinarias() {
 
   if (q.isError && !q.data)
     return (
-      <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>{t("retry")}</Button>}>
-        {t("loadError")}
-      </Banner>
+      <>
+        <PageTitle title={t("title")} description={t("description")} />
+        <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>{t("retry")}</Button>}>
+          {t("loadError")}
+        </Banner>
+      </>
     );
 
   const monto = Number(form.amount) || 0;
@@ -106,11 +110,7 @@ export function Extraordinarias() {
 
   return (
     <>
-      <div>
-        <Button icon={Plus} onClick={() => abrir(null)}>
-          {t("add")}
-        </Button>
-      </div>
+      <PageTitle title={t("title")} description={t("description")} aside={<Button icon={Plus} onClick={() => abrir(null)}>{t("add")}</Button>} />
       <DataTable
         caption={t("title")}
         columns={columnas}

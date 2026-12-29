@@ -4,7 +4,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Rexi.Application.Expenses;
+using Rexi.Domain.Expenses;
 using Rexi.Domain.Finance;
+using Rexi.Domain.Residential;
 using Rexi.Infrastructure.Persistence;
 
 namespace Rexi.IntegrationTests;
@@ -260,6 +263,31 @@ public class ExpensesEndpointsTests(RexiApiFactory factory)
             Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
         }
         finally { await Clean(2022); }
+    }
+
+    [Fact]
+    public async Task Las_categorias_iniciales_se_crean_una_vez_aunque_lleguen_peticiones_a_la_vez()
+    {
+        var complex = new Complex { Name = "Sin categorías", Nit = "900000000-1", Address = "Calle 1", City = "Montería", IsActive = false };
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RexiDbContext>();
+        db.Complexes.Add(complex);
+        await db.SaveChangesAsync();
+        try
+        {
+            await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => Task.Run(async () =>
+            {
+                using var own = factory.Services.CreateScope();
+                await own.ServiceProvider.GetRequiredService<IExpenseRepository>().AddMissingCategoriesAsync(complex.Id, ExpenseCatalog.Defaults, DateTimeOffset.UtcNow, default);
+            })));
+            var names = await db.ExpenseCategories.Where(c => c.ComplexId == complex.Id).Select(c => c.Name).ToListAsync();
+            Assert.Equal(ExpenseCatalog.Defaults.Order(), names.Order());
+        }
+        finally
+        {
+            await db.ExpenseCategories.Where(c => c.ComplexId == complex.Id).ExecuteDeleteAsync();
+            await db.Complexes.Where(c => c.Id == complex.Id).ExecuteDeleteAsync();
+        }
     }
 
     [Fact]

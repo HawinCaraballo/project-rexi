@@ -156,7 +156,7 @@
       "status": "Estado",
       "allStatuses": "Todos los estados"
     },
-    "total": "Total de gastos registrados: {amount}",
+    "total": "Total de gastos registrados",
     "register": "Registrar gasto",
     "open": "Ver",
     "close": "Cerrar",
@@ -173,6 +173,7 @@
       "description": "El gasto queda en el mes de su fecha. Las correcciones quedan en el historial.",
       "category": "Categoría",
       "chooseCategory": "Elige la categoría",
+      "categoryHelp": "Si falta una, agrégala en Presupuesto.",
       "descriptionLabel": "Descripción",
       "supplier": "Proveedor",
       "supplierHelp": "Solo el nombre del proveedor.",
@@ -938,7 +939,8 @@
       "allStatuses": "Todos los estados",
       "tower": "Torre",
       "allTowers": "Todas las torres",
-      "pending": "Por aprobar: {count}"
+      "pending": "{count, plural, one {# multa espera} other {# multas esperan}} tu decisión.",
+      "showPending": "Ver por aprobar"
     },
     "empty": {
       "title": "No hay multas",
