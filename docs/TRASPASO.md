@@ -86,7 +86,7 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #90 | Gastos y Multas con los filtros en una línea; acción principal en el encabezado de Gastos, Extraordinarias, Documentos y Encuestas; «Agregar categoría» en Presupuesto; aviso «Ver por aprobar» en Multas. Corrige un 500 la primera vez que un conjunto abría Gastos: la lista y las categorías creaban a la vez el catálogo inicial y se bloqueaban (`AddMissingCategoriesAsync`) |
 | #91 | Menús agrupados, aprobados por el CEO. Administradora: grupos `<details>` que se pliegan (`Lateral` en `_wireframes/Shell.tsx`). Portería en celular: barra inferior y `/porteria/mas`. Residente › Más en tres grupos, con textos en `residentMore`. `ListaDestinos` y `MenuInferior` son compartidos |
 | #92 | `GET` y `PUT api/v1/me/notification-preferences` devuelven solo los tipos que le pueden llegar al rol (`NotificationRules.Reaches`); al agregar un `NotificationType`, ubícalo ahí. Títulos de Notificaciones y de Portería › Multas |
-| (en `fix/pantallas-con-datos`) | Segunda revisión de las pantallas nuevas, con datos y dentro de los diálogos. Cambian `DataTable`, `Dialog` y `TextArea` (el contador lee `value`). Una columna de texto largo lleva `wide: true` para que la tabla no se corte a 1280 |
+| #93 | Segunda revisión de las pantallas nuevas, con datos y dentro de los diálogos. Cambian `DataTable`, `Dialog` y `TextArea` (el contador lee `value`). Una columna de texto largo lleva `wide: true` para que la tabla no se corte a 1280 |
 
 Pruebas: `dotnet test` da 206 de 206 (120 unitarias, 4 de arquitectura, 82 de integración). `AnnouncementEndpointsTests.Programar_cancelar_y_publicar_a_su_hora` falló una vez y pasó al repetir (inestable por tiempo).
 

@@ -188,7 +188,8 @@ public class AssistantEndpointsTests(RexiApiFactory factory) : IAsyncLifetime
         var texts = list.GetProperty("questions").EnumerateArray().Select(q => q.GetProperty("text").GetString()!).ToList();
         Assert.Equal(2, texts.Count);
         Assert.Contains(texts, t => t.StartsWith("¿Puedo instalar paneles solares?"));
-        Assert.DoesNotContain("504", body);
+        // En los textos, no en todo el cuerpo: un id al azar puede traer «504».
+        Assert.All(texts, t => Assert.DoesNotContain("504", t));
         Assert.DoesNotContain("yo@ejemplo.test", body);
         Assert.Equal(["askedOn", "id", "text"], list.GetProperty("questions")[0].EnumerateObject().Select(p => p.Name).Order());
 
