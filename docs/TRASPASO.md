@@ -4,7 +4,7 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 
 ## Reglas de trabajo (vienen del CEO, no se vuelven a preguntar)
 - Habla y escribe en español: commits, PR y comentarios.
-- Nunca trabajes en `main`: rama `feat/…` o `fix/…`, PR, esperar CI verde, **fusionar sin pedir permiso** y dejar un comentario para Hawin («fusionado para avanzar, con OK del CEO; correcciones en otro PR»).
+- Nunca trabajes en `main`: rama `feat/…` o `fix/…`, PR, esperar CI verde, **fusionar sin pedir permiso** (Hawin confirmó el 2026-12-29 que podemos aprobar y fusionar sin él) y dejar un comentario para Hawin («fusionado para avanzar, con OK del CEO; correcciones en otro PR»).
 - Orden de las tareas: lo decide el agente, sin preguntar.
 - Las reglas de negocio de `docs/producto` (tickets y `.feature`) ganan sobre `docs/architecture` y `docs/tasks`.
 - Lo que no tenga fuente se marca *Supuesto* o *Dato pendiente*; no se inventa.
