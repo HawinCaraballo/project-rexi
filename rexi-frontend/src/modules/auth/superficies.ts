@@ -10,11 +10,14 @@ export const ROLES_POR_SUPERFICIE = {
 
 export type SuperficieProtegida = keyof typeof ROLES_POR_SUPERFICIE;
 
+/** Dónde se ingresa: la caseta tiene su propia pantalla. */
+export const rutaIngreso = (porteria: boolean) => (porteria ? "/porteria/ingreso" : "/residente/ingresar");
+
 /**
  * Adónde va cada uno: sin sesión, a ingresar; con otro rol, a su inicio.
- * Pendiente: el ingreso de portería (/porteria/ingreso) aún es de la demo; mientras tanto portería ingresa por el mismo formulario.
+ * Portería ingresa en la caseta con usuario y PIN, y desde ahí puede pasar al ingreso con correo.
  */
 export function destinoGuardia(superficie: SuperficieProtegida, role: Role | null): string | null {
-  if (!role) return "/residente/ingresar";
+  if (!role) return rutaIngreso(superficie === "porteria");
   return (ROLES_POR_SUPERFICIE[superficie] as readonly Role[]).includes(role) ? null : HOME_BY_ROLE[role];
 }

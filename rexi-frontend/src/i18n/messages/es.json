@@ -54,7 +54,8 @@
     "surveys": "Encuestas",
     "maintenance": "Mantenimiento",
     "incidents": "Novedades",
-    "documents": "Documentos"
+    "documents": "Documentos",
+    "users": "Usuarios"
   },
   "shell": {
     "changeProfile": "cambiar de perfil",
@@ -1088,5 +1089,138 @@
     "undo": "Deshacer",
     "undone": "Listo, se deshizo el cambio.",
     "undoFailed": "No se pudo deshacer. Revisa la conexión e intenta de nuevo."
+  },
+  "usuarios": {
+    "title": "Usuarios",
+    "description": "Quién administra el conjunto y quién atiende la portería. Cada persona ingresa con su propia cuenta.",
+    "new": "Nuevo usuario",
+    "all": "Todos",
+    "search": "Buscar",
+    "searchHint": "Nombre, correo o documento",
+    "captionGuards": "Vigilantes del conjunto",
+    "me": "{name} (tú)",
+    "activate": "Reactivar",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "ready": "Listo",
+    "loadError": "No pudimos cargar los usuarios. Revisa la conexión.",
+    "failed": "No pudimos completar la acción. Intenta de nuevo.",
+    "role": {
+      "admin": "Administración",
+      "guard": "Portería"
+    },
+    "state": {
+      "active": "Activo",
+      "pending": "Sin ingresar",
+      "locked": "Bloqueado",
+      "deactivated": "Dado de baja"
+    },
+    "cols": {
+      "name": "Nombre",
+      "state": "Estado",
+      "role": "Rol",
+      "email": "Correo",
+      "username": "Usuario",
+      "company": "Empresa de seguridad"
+    },
+    "empty": {
+      "title": "Aún no hay usuarios",
+      "guards": "Aún no hay vigilantes",
+      "description": "Crea una cuenta por persona. Así queda claro quién hizo cada registro."
+    },
+    "noMatch": {
+      "title": "Nadie coincide con la búsqueda",
+      "description": "Prueba con otro nombre, correo o documento.",
+      "clear": "Limpiar la búsqueda"
+    },
+    "done": {
+      "activated": "{name} puede volver a ingresar.",
+      "deactivated": "{name} quedó dado de baja."
+    },
+    "reset": {
+      "pin": "Restablecer PIN",
+      "password": "Restablecer contraseña",
+      "titlePin": "¿Restablecer el PIN de {name}?",
+      "titlePassword": "¿Restablecer la contraseña de {name}?",
+      "descriptionPin": "El PIN actual deja de servir y recibe uno temporal. Se cierran sus sesiones abiertas.",
+      "descriptionPassword": "La contraseña actual deja de servir y recibe una temporal. Se cierran sus sesiones abiertas.",
+      "confirm": "Restablecer",
+      "failed": "No se pudo restablecer. Sus datos actuales siguen sirviendo."
+    },
+    "deactivate": {
+      "action": "Dar de baja",
+      "title": "¿Dar de baja a {name}?",
+      "description": "No puede volver a ingresar a este conjunto. Lo que registró se conserva y puedes reactivar la cuenta después."
+    },
+    "access": {
+      "titleFor": "Acceso de {name}",
+      "withEmail": "Ingreso con correo",
+      "withPin": "Ingreso con PIN",
+      "email": "Correo",
+      "password": "Contraseña temporal",
+      "username": "Usuario",
+      "pin": "PIN temporal",
+      "deliver": "Entrégaselos en persona. Vencen en 7 días y los cambia en su primer ingreso.",
+      "deliverBoth": "Puede ingresar con cualquiera de los dos. Entrégaselos en persona: vencen en 7 días y los cambia en su primer ingreso.",
+      "warning": "Solo se muestran ahora. Si se pierden, los restableces desde Usuarios.",
+      "existing": "Ya tenía cuenta en Rexi. Ingresa con {email} y su contraseña de siempre, y encuentra este conjunto en Mis conjuntos."
+    },
+    "created": {
+      "title": "Usuario creado",
+      "admin": "{name} ya hace parte de la administración.",
+      "guard": "{name} ya puede atender la portería."
+    },
+    "form": {
+      "description": "Crea la cuenta y entrégale los datos para su primer ingreso.",
+      "roleLegend": "Qué hace en el conjunto",
+      "adminHelp": "Ve y maneja todo el conjunto, igual que tú.",
+      "guardHelp": "Solo ve el módulo de portería.",
+      "data": "Datos",
+      "name": "Nombre completo",
+      "document": "Documento",
+      "documentHelp": "Con el tipo, como CC 1234567890",
+      "phone": "Celular",
+      "emailHelp": "Con este correo ingresa a Rexi.",
+      "authorized": "Autorizó el uso de sus datos",
+      "authorizedHelp": "Solo para darle acceso, saber quién hizo cada registro y llamarla si hace falta.",
+      "create": "Crear usuario",
+      "noteAdmin": "Al guardar te mostramos su contraseña temporal.",
+      "noteGuard": "Al guardar te mostramos su contraseña y su PIN temporales.",
+      "failed": "No pudimos crear el usuario. Revisa la conexión y vuelve a intentarlo. Lo que escribiste sigue aquí.",
+      "checkList": "la lista de usuarios",
+      "seeUsers": "Ver usuarios"
+    },
+    "errors": {
+      "name": "Escribe el nombre y el apellido",
+      "document": "Escribe el documento",
+      "phone": "Escribe el celular de 10 dígitos",
+      "email": "Escribe el correo",
+      "emailInvalid": "Revisa el correo. Le falta algo, como nombre@correo.com",
+      "company": "Escribe la empresa de seguridad",
+      "authorized": "Confirma que la persona autorizó"
+    }
+  },
+  "ingresoPorteria": {
+    "title": "Ingreso a portería",
+    "description": "Lo que registres queda a tu nombre.",
+    "username": "Usuario",
+    "pin": "PIN",
+    "submit": "Ingresar",
+    "withEmail": "Ingresar con correo",
+    "forgot": "¿Olvidaste el PIN? La administración lo restablece desde Usuarios.",
+    "usernameRequired": "Escribe tu usuario",
+    "pinRequired": "Escribe tu PIN",
+    "createTitle": "Crea tu PIN",
+    "createDescription": "Es tu primer ingreso. Cambia el PIN temporal por uno que solo sepas tú.",
+    "newPin": "PIN nuevo",
+    "newPinHelp": "6 números, sin repetir ni seguidos",
+    "repeatPin": "Repite el PIN",
+    "savePin": "Guardar PIN",
+    "pinShort": "Escribe 6 números",
+    "pinSame": "Elige uno distinto al temporal",
+    "pinWeak": "Es fácil de adivinar. Evita números iguales o seguidos",
+    "pinMismatch": "No coincide con el PIN nuevo",
+    "offline": "Sin conexión. Para ingresar necesitas internet.",
+    "failed": "No pudimos ingresar. Intenta de nuevo."
   }
 }

@@ -5,7 +5,7 @@ using Rexi.Application.Common.Interfaces;
 
 namespace Rexi.Infrastructure.Identity;
 
-public sealed class IdentityService(UserManager<AppUser> users) : IIdentityService
+public sealed class IdentityService(UserManager<AppUser> users, TimeProvider clock) : IIdentityService
 {
     public async Task<AuthUser?> FindByEmailAsync(string email, CancellationToken ct)
     {
@@ -29,7 +29,9 @@ public sealed class IdentityService(UserManager<AppUser> users) : IIdentityServi
         if (await users.CheckPasswordAsync(user, password))
         {
             await users.ResetAccessFailedCountAsync(user);
-            return PasswordCheck.Success;
+            return user.TemporaryPasswordExpiresAt is not { } end ? PasswordCheck.Success
+                : end < clock.GetUtcNow() ? PasswordCheck.TemporaryExpired
+                : PasswordCheck.Temporary;
         }
 
         await users.AccessFailedAsync(user);
@@ -47,9 +49,17 @@ public sealed class IdentityService(UserManager<AppUser> users) : IIdentityServi
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null) return ["invalid"];
         var result = await users.ResetPasswordAsync(user, token, newPassword);
-        if (result.Succeeded) await users.ResetAccessFailedCountAsync(user);
+        if (result.Succeeded)
+        {
+            user.TemporaryPasswordExpiresAt = null;
+            await users.ResetAccessFailedCountAsync(user);
+            await users.UpdateAsync(user);
+        }
         return Errors(result);
     }
+
+    public async Task<IReadOnlyList<string>> SetOwnPasswordAsync(Guid userId, string newPassword, CancellationToken ct) =>
+        await ResetPasswordAsync(userId, await GeneratePasswordResetTokenAsync(userId, ct), newPassword, ct);
 
     public async Task<IReadOnlyList<string>> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken ct)
     {

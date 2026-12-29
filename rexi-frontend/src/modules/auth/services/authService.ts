@@ -15,6 +15,12 @@ export interface Session {
  */
 export const authService = {
   login: (email: string, password: string) => apiClient.post<Session>("/auth/login", { email, password }).then((r) => r.data),
+  /** Primer ingreso: cambia la contraseña temporal por la propia y abre la sesión. */
+  firstPassword: (email: string, password: string, newPassword: string) =>
+    apiClient.post<Session>("/auth/first-password", { email, password, newPassword }).then((r) => r.data),
+  /** Portería: usuario y PIN. */
+  pin: (username: string, pin: string) => apiClient.post<Session>("/auth/pin", { username, pin }).then((r) => r.data),
+  firstPin: (username: string, pin: string, newPin: string) => apiClient.post<Session>("/auth/first-pin", { username, pin, newPin }).then((r) => r.data),
   logout: () => apiClient.post<void>("/auth/logout").then(() => undefined),
   me: () => apiClient.get<UserProfile>("/auth/me").then((r) => r.data),
   /** Nombre y correo de ingreso. `currentPassword` solo hace falta si cambia el correo. */

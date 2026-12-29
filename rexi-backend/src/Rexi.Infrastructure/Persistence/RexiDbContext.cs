@@ -40,6 +40,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Complex> Complexes => Set<Complex>();
     public DbSet<ComplexManager> ComplexManagers => Set<ComplexManager>();
+    public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
     public DbSet<UnitResident> UnitResidents => Set<UnitResident>();
     public DbSet<Resident> Residents => Set<Resident>();
     public DbSet<HouseholdMember> HouseholdMembers => Set<HouseholdMember>();
@@ -149,7 +150,21 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.ToTable("complex_managers", ResidentialSchema);
             b.HasKey(m => new { m.ComplexId, m.UserId });
             b.HasIndex(m => m.UserId);
+            b.HasQueryFilter(m => m.DeactivatedAt == null);
             b.HasOne<Complex>().WithMany().HasForeignKey(m => m.ComplexId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StaffProfile>(b =>
+        {
+            b.ToTable("staff_profiles", ResidentialSchema);
+            b.HasKey(s => s.UserId);
+            b.HasIndex(s => s.ComplexId);
+            b.HasIndex(s => s.Username).IsUnique();
+            b.Property(s => s.Document).HasMaxLength(30);
+            b.Property(s => s.Phone).HasMaxLength(30);
+            b.Property(s => s.SecurityCompany).HasMaxLength(120);
+            b.Property(s => s.Username).HasMaxLength(140);
+            b.HasOne<Complex>().WithMany().HasForeignKey(s => s.ComplexId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Resident>(b =>

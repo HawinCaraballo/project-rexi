@@ -22,4 +22,6 @@ public interface IRefreshTokenStore
     /// </summary>
     Task<RefreshRotation?> RotateAsync(string token, CancellationToken ct);
     Task RevokeAsync(string token, CancellationToken ct);
+    /// <summary>Cierra todas las sesiones del usuario.</summary>
+    Task RevokeAllAsync(Guid userId, CancellationToken ct);
 }

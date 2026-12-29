@@ -44,13 +44,6 @@ export const vigilantePorId = (id: string) => vigilantes.find((v) => v.id === id
 /** El que está de turno en el prototipo (encabezado de portería). */
 export const deTurno = vigilantes[0];
 
-export const textoEstadoVigilante: Record<EstadoVigilante, string> = {
-  activo: "Activo",
-  pin_temporal: "Falta cambiar el PIN",
-  bloqueado: "Bloqueado por intentos",
-  dado_de_baja: "Dado de baja",
-};
-
 /** Intentos de PIN antes de bloquear al usuario, y minutos que dura el bloqueo. */
 export const INTENTOS_PIN = 5;
 export const MINUTOS_BLOQUEO = 16;

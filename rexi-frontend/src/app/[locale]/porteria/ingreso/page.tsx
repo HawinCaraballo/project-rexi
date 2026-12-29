@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { Shell } from "@/app/_wireframes/Shell";
 import { StateBar, param, type SearchParams } from "@/app/_wireframes/States";
+import { USE_DEMO_DATA } from "@/lib/constants";
 import { Ingreso } from "./Ingreso";
+import { IngresoApi } from "./IngresoApi";
 
 export const metadata = { title: "Ingreso a portería | Rexi" };
 
@@ -29,7 +31,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         />
       }
     >
-      <Ingreso key={escenario} escenario={escenario} cerrado={param(p, "cerrado") === "1"} />
+      {USE_DEMO_DATA ? <Ingreso key={escenario} escenario={escenario} cerrado={param(p, "cerrado") === "1"} /> : <IngresoApi />}
     </Shell>
   );
 }

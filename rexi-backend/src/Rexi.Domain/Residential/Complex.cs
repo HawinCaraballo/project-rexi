@@ -60,4 +60,6 @@ public sealed class ComplexManager
 {
     public Guid ComplexId { get; init; }
     public Guid UserId { get; init; }
+    /// <summary>Con fecha, ya no administra este conjunto. Las consultas normales no traen estas filas (filtro global).</summary>
+    public DateTimeOffset? DeactivatedAt { get; set; }
 }

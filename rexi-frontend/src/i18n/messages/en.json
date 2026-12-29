@@ -54,7 +54,8 @@
     "surveys": "Surveys",
     "maintenance": "Maintenance",
     "incidents": "Incidents",
-    "documents": "Documents"
+    "documents": "Documents",
+    "users": "Users"
   },
   "shell": {
     "changeProfile": "change profile",
@@ -1088,5 +1089,138 @@
     "undo": "Undo",
     "undone": "Done, the change was undone.",
     "undoFailed": "We couldn't undo it. Check your connection and try again."
+  },
+  "usuarios": {
+    "title": "Users",
+    "description": "Who manages the complex and who works at the gate. Each person signs in with their own account.",
+    "new": "New user",
+    "all": "All",
+    "search": "Search",
+    "searchHint": "Name, email or ID",
+    "captionGuards": "Guards in the complex",
+    "me": "{name} (you)",
+    "activate": "Reactivate",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "ready": "Done",
+    "loadError": "We couldn't load the users. Check your connection.",
+    "failed": "We couldn't complete the action. Try again.",
+    "role": {
+      "admin": "Management",
+      "guard": "Gate"
+    },
+    "state": {
+      "active": "Active",
+      "pending": "Not signed in yet",
+      "locked": "Locked",
+      "deactivated": "Deactivated"
+    },
+    "cols": {
+      "name": "Name",
+      "state": "Status",
+      "role": "Role",
+      "email": "Email",
+      "username": "Username",
+      "company": "Security company"
+    },
+    "empty": {
+      "title": "No users yet",
+      "guards": "No guards yet",
+      "description": "Create one account per person, so it's clear who made each record."
+    },
+    "noMatch": {
+      "title": "No one matches your search",
+      "description": "Try another name, email or ID.",
+      "clear": "Clear search"
+    },
+    "done": {
+      "activated": "{name} can sign in again.",
+      "deactivated": "{name} was deactivated."
+    },
+    "reset": {
+      "pin": "Reset PIN",
+      "password": "Reset password",
+      "titlePin": "Reset the PIN for {name}?",
+      "titlePassword": "Reset the password for {name}?",
+      "descriptionPin": "The current PIN stops working and they get a temporary one. Open sessions are closed.",
+      "descriptionPassword": "The current password stops working and they get a temporary one. Open sessions are closed.",
+      "confirm": "Reset",
+      "failed": "We couldn't reset it. Their current details still work."
+    },
+    "deactivate": {
+      "action": "Deactivate",
+      "title": "Deactivate {name}?",
+      "description": "They can no longer sign in to this complex. Their records are kept and you can reactivate the account later."
+    },
+    "access": {
+      "titleFor": "Access for {name}",
+      "withEmail": "Sign in with email",
+      "withPin": "Sign in with PIN",
+      "email": "Email",
+      "password": "Temporary password",
+      "username": "Username",
+      "pin": "Temporary PIN",
+      "deliver": "Hand these over in person. They expire in 7 days and are changed at first sign-in.",
+      "deliverBoth": "They can sign in with either one. Hand these over in person: they expire in 7 days and are changed at first sign-in.",
+      "warning": "Shown only now. If they are lost, reset them from Users.",
+      "existing": "This person already had a Rexi account. They sign in with {email} and their usual password, and find this complex in My complexes."
+    },
+    "created": {
+      "title": "User created",
+      "admin": "{name} is now part of the management team.",
+      "guard": "{name} can now work at the gate."
+    },
+    "form": {
+      "description": "Create the account and hand over the details for the first sign-in.",
+      "roleLegend": "What they do in the complex",
+      "adminHelp": "Sees and manages the whole complex, just like you.",
+      "guardHelp": "Only sees the gate module.",
+      "data": "Details",
+      "name": "Full name",
+      "document": "ID",
+      "documentHelp": "With its type, such as CC 1234567890",
+      "phone": "Mobile",
+      "emailHelp": "They use this email to sign in to Rexi.",
+      "authorized": "Agreed to the use of their data",
+      "authorizedHelp": "Only to give them access, know who made each record and call them if needed.",
+      "create": "Create user",
+      "noteAdmin": "We'll show you the temporary password when you save.",
+      "noteGuard": "We'll show you the temporary password and PIN when you save.",
+      "failed": "We couldn't create the user. Check your connection and try again. What you typed is still here.",
+      "checkList": "the user list",
+      "seeUsers": "See users"
+    },
+    "errors": {
+      "name": "Enter the first and last name",
+      "document": "Enter the ID",
+      "phone": "Enter the 10-digit mobile number",
+      "email": "Enter the email",
+      "emailInvalid": "Check the email. Something is missing, as in name@email.com",
+      "company": "Enter the security company",
+      "authorized": "Confirm that the person agreed"
+    }
+  },
+  "ingresoPorteria": {
+    "title": "Gate sign-in",
+    "description": "What you record is saved under your name.",
+    "username": "Username",
+    "pin": "PIN",
+    "submit": "Sign in",
+    "withEmail": "Sign in with email",
+    "forgot": "Forgot your PIN? The management team resets it from Users.",
+    "usernameRequired": "Enter your username",
+    "pinRequired": "Enter your PIN",
+    "createTitle": "Create your PIN",
+    "createDescription": "This is your first sign-in. Replace the temporary PIN with one only you know.",
+    "newPin": "New PIN",
+    "newPinHelp": "6 digits, not all equal or in sequence",
+    "repeatPin": "Repeat the PIN",
+    "savePin": "Save PIN",
+    "pinShort": "Enter 6 digits",
+    "pinSame": "Choose one different from the temporary PIN",
+    "pinWeak": "Too easy to guess. Avoid equal or consecutive digits",
+    "pinMismatch": "It doesn't match the new PIN",
+    "offline": "No connection. You need internet to sign in.",
+    "failed": "We couldn't sign you in. Try again."
   }
 }

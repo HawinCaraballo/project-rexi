@@ -63,6 +63,7 @@ public static class DependencyInjection
         }
         services.AddSingleton<IPdfService, Rexi.Infrastructure.Documents.SimplePdfService>();
         services.AddScoped<IResidentialRepository, ResidentialRepository>();
+        services.AddScoped<Rexi.Application.Staff.IStaffRepository, Rexi.Infrastructure.Staff.StaffRepository>();
         services.AddScoped<Rexi.Application.Finance.IFinanceRepository, Rexi.Infrastructure.Finance.FinanceRepository>();
         services.AddScoped<Rexi.Application.Vehicles.IVehicleRepository, Rexi.Infrastructure.Vehicles.VehicleRepository>();
         services.AddScoped<Rexi.Application.Visitors.IVisitRepository, Rexi.Infrastructure.Visitors.VisitRepository>();

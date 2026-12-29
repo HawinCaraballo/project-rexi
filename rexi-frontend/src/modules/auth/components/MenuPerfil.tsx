@@ -11,7 +11,7 @@ import { USE_DEMO_DATA } from "@/lib/constants";
 import { useAuthStore } from "@/store/authStore";
 import { useComplexStore } from "@/store/complexStore";
 import { deTurno } from "@/app/[locale]/administradora/porteria/datos";
-import type { SuperficieProtegida } from "../superficies";
+import { rutaIngreso, type SuperficieProtegida } from "../superficies";
 import { authService } from "../services/authService";
 import { DialogoContrasena, DialogoDatos, type DatosPerfil } from "./DialogosPerfil";
 
@@ -65,7 +65,7 @@ export function MenuPerfil({ superficie }: { superficie: SuperficieProtegida }) 
     useComplexStore.getState().setActiveComplex(null);
     // Recarga completa: borra de la memoria los datos de la sesión y la pantalla de ingreso, que Next conserva
     // oculta con el correo y la contraseña escritos. Quien siga en este equipo no debe verlos.
-    window.location.assign(getPathname({ href: "/residente/ingresar", locale }));
+    window.location.assign(getPathname({ href: rutaIngreso(superficie === "porteria"), locale }));
   }
 
   return (
