@@ -153,6 +153,20 @@ public class NotificationsEndpointsTests(RexiApiFactory factory)
     }
 
     [Fact]
+    public async Task Las_preferencias_ofrecen_solo_los_avisos_del_perfil()
+    {
+        async Task<string[]> Types(string email) => (await (await As(email)).GetFromJsonAsync<JsonElement>("/api/v1/me/notification-preferences"))
+            .EnumerateArray().Select(r => r.GetProperty("type").GetString()!).ToArray();
+
+        var admin = await Types("admin@ejemplo.test");
+        Assert.Contains("pqrsReceived", admin);
+        Assert.DoesNotContain("parcelDelivered", admin);
+        var owner = await Types("propietario@ejemplo.test");
+        Assert.Contains("parcelDelivered", owner);
+        Assert.DoesNotContain("pqrsReceived", owner);
+    }
+
+    [Fact]
     public async Task El_mismo_evento_no_se_duplica_y_sin_destinatarios_no_crea_nada()
     {
         var owner = await As("propietario@ejemplo.test");

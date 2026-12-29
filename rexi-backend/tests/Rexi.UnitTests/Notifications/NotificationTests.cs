@@ -1,3 +1,4 @@
+using Rexi.Domain.Enums;
 using Rexi.Domain.Notifications;
 
 namespace Rexi.UnitTests.Notifications;
@@ -23,6 +24,16 @@ public class NotificationTests
     [InlineData(NotificationType.ParcelArrived, false)]
     [InlineData(NotificationType.AnnouncementPublished, false)]
     public void Solo_mora_y_seguridad_son_criticos(NotificationType type, bool critical) => Assert.Equal(critical, NotificationRules.IsCritical(type));
+
+    [Theory]
+    [InlineData(Roles.Admin, new[] { NotificationType.IncidentUrgent, NotificationType.PqrsReceived, NotificationType.PqrsDueSoon, NotificationType.BookingRequested, NotificationType.TenantAccess, NotificationType.AccountSecurity })]
+    [InlineData(Roles.Guard, new[] { NotificationType.IncidentAttended, NotificationType.AccountSecurity })]
+    public void Cada_rol_ve_solo_los_avisos_que_le_pueden_llegar(string role, NotificationType[] expected) =>
+        Assert.Equal(expected, Enum.GetValues<NotificationType>().Where(t => NotificationRules.Reaches(t, role)));
+
+    [Fact]
+    public void Todo_aviso_le_llega_a_algun_rol() =>
+        Assert.All(Enum.GetValues<NotificationType>(), t => Assert.Contains(Roles.All, role => NotificationRules.Reaches(t, role)));
 }
 
 public class DeliveryTests

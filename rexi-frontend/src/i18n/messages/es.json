@@ -553,6 +553,7 @@
   "notificaciones": {
     "title": "Notificaciones",
     "description": "Avisos de lo que pasa en tu conjunto: encomiendas, comunicados y más.",
+    "descriptionAdmin": "Avisos de lo que espera tu gestión: PQRS, reservas y novedades urgentes.",
     "bell": "Notificaciones",
     "bellUnread": "Notificaciones, {count} sin leer",
     "inbox": "Bandeja",
@@ -561,6 +562,7 @@
     "loading": "Cargando tus notificaciones…",
     "emptyTitle": "No tienes notificaciones",
     "emptyDescription": "Cuando llegue una encomienda o se publique un comunicado, lo verás aquí.",
+    "emptyDescriptionAdmin": "Cuando llegue una PQRS, una reserva por aprobar o una novedad urgente, lo verás aquí.",
     "loadError": "No pudimos cargar tus notificaciones.",
     "retry": "Reintentar",
     "pages": "Páginas",

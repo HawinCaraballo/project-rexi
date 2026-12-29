@@ -18,7 +18,7 @@ const POR_PAGINA = 20;
 type Canal = "inApp" | "email" | "push";
 
 /** Bandeja de notificaciones y preferencias de aviso (openspec/changes/centro-notificaciones; *Supuesto* hasta que el CEO apruebe los textos). */
-export function Bandeja() {
+export function Bandeja({ vacio }: { vacio: string }) {
   const t = useTranslations("notificaciones");
   const listo = useRequireSession();
   const [page, setPage] = useState(1);
@@ -44,7 +44,7 @@ export function Bandeja() {
     <>
       <section aria-labelledby="bandeja-titulo" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="bandeja-titulo" className="type-title">
+          <h2 id="bandeja-titulo" className="type-title-3">
             {t("inbox")}
           </h2>
           <Button variant="secondary" size="sm" disabled={!q.data?.unread || todas.isPending} onClick={() => todas.mutate()}>
@@ -56,7 +56,7 @@ export function Bandeja() {
         ) : items.length === 0 ? (
           <div className="rounded-lg bg-surface p-card shadow-card">
             <p className="type-body-lg font-semibold">{t("emptyTitle")}</p>
-            <p className="type-body text-text-secondary">{t("emptyDescription")}</p>
+            <p className="type-body text-text-secondary">{vacio}</p>
           </div>
         ) : (
           <ul className="flex flex-col rounded-lg bg-surface px-card shadow-card">
@@ -108,7 +108,7 @@ function Preferencias({ enabled }: { enabled: boolean }) {
   const otros: Canal[] = [...(canales?.email ? (["email"] as const) : []), ...(canales?.push && canales.devices > 0 ? (["push"] as const) : [])];
   return (
     <section aria-labelledby="prefs-titulo" className="flex flex-col gap-3">
-      <h2 id="prefs-titulo" className="type-title">
+      <h2 id="prefs-titulo" className="type-title-3">
         {t(otros.length ? "prefs.titleChannels" : "prefs.title")}
       </h2>
       <p className="type-body text-text-secondary">{t(otros.length ? "prefs.descriptionChannels" : "prefs.description")}</p>
@@ -116,7 +116,7 @@ function Preferencias({ enabled }: { enabled: boolean }) {
       {aviso && <p role="status" className="type-body">{aviso}</p>}
       <ul className="flex flex-col rounded-lg bg-surface px-card shadow-card">
         {rows.map((r) => (
-          <li key={r.type} className={`border-b-2 border-divider last:border-0 ${otros.length > 0 ? "pt-4 pb-2" : ""}`}>
+          <li key={r.type} className={`border-b-2 border-divider last:border-0 ${otros.length > 0 ? "pt-4 pb-2" : r.critical ? "pb-3" : ""}`}>
             {otros.length === 0 ? (
               <Checkbox
                 label={t(`types.${r.type}`)}

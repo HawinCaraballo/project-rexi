@@ -13,8 +13,8 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("notificaciones");
   return (
     <Shell surface="administradora" current={path} back="/" states={<StateBar path={path} current={estado} options={baseStates} />}>
-      <PageTitle title={t("title")} description={t("description")} />
-      <Bandeja />
+      <PageTitle title={t("title")} description={t("descriptionAdmin")} />
+      <Bandeja vacio={t("emptyDescriptionAdmin")} />
     </Shell>
   );
 }

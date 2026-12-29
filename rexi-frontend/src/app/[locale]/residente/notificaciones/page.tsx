@@ -14,7 +14,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Shell surface="residente" current={path} back="/residente/mas" states={<StateBar path={path} current={estado} options={baseStates} />}>
       <PageTitle title={t("title")} description={t("description")} />
-      <Bandeja />
+      <Bandeja vacio={t("emptyDescription")} />
     </Shell>
   );
 }
