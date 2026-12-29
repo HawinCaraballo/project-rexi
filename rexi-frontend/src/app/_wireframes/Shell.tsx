@@ -337,7 +337,7 @@ function Marco({
                     key={d.href}
                     href={d.href}
                     aria-current={on ? "page" : undefined}
-                    className={cx("inline-flex min-h-target shrink-0 items-center gap-2 rounded-md px-3 type-label", on ? "bg-primary-tint font-semibold text-primary" : "text-on-primary/80 hover:bg-white/10 hover:text-on-primary")}
+                    className={cx("inline-flex min-h-target shrink-0 items-center gap-2 rounded-md px-2 type-label desktop:px-3", on ? "bg-primary-tint font-semibold text-primary" : "text-on-primary/80 hover:bg-white/10 hover:text-on-primary")}
                   >
                     <Icono size={20} weight={on ? "fill" : "regular"} aria-hidden />
                     {tn(d.label)}
