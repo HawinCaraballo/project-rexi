@@ -85,12 +85,13 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #89 | Avisos y «Deshacer» en Multas, Gastos, Mantenimiento, Encuestas, Extraordinarias, Documentos y Novedades (`components/ui/useAviso`). Endpoints `POST …/fines/{id}/undo`, `/incidents/{id}/undo`, `/maintenance/tickets/{id}/undo`, `/expenses/{id}/undo` y `/documents/{id}/undo`: solo quien decidió y durante 1 minuto (`UndoRules`, *Supuesto*); si no, 409. Los documentos no guardan quién los retiró, así que ahí solo se revisa el tiempo. Deshacer no retira los avisos que ya llegaron al residente (*Supuesto*). Filtros y acción principal de Mantenimiento reubicados. Corrige que publicar una encuesta desde la web daba 500: la fecha de cierre llegaba en hora de Colombia y ahora se guarda en UTC |
 | #90 | Gastos y Multas con los filtros en una línea; acción principal en el encabezado de Gastos, Extraordinarias, Documentos y Encuestas; «Agregar categoría» en Presupuesto; aviso «Ver por aprobar» en Multas. Corrige un 500 la primera vez que un conjunto abría Gastos: la lista y las categorías creaban a la vez el catálogo inicial y se bloqueaban (`AddMissingCategoriesAsync`) |
 | #91 | Menús agrupados, aprobados por el CEO. Administradora: grupos `<details>` que se pliegan (`Lateral` en `_wireframes/Shell.tsx`). Portería en celular: barra inferior y `/porteria/mas`. Residente › Más en tres grupos, con textos en `residentMore`. `ListaDestinos` y `MenuInferior` son compartidos |
-| (en `fix/notificaciones-y-titulos`) | `GET` y `PUT api/v1/me/notification-preferences` devuelven solo los tipos que le pueden llegar al rol (`NotificationRules.Reaches`); al agregar un `NotificationType`, ubícalo ahí. Títulos de Notificaciones y de Portería › Multas |
+| #92 | `GET` y `PUT api/v1/me/notification-preferences` devuelven solo los tipos que le pueden llegar al rol (`NotificationRules.Reaches`); al agregar un `NotificationType`, ubícalo ahí. Títulos de Notificaciones y de Portería › Multas |
+| (en `fix/pantallas-con-datos`) | Segunda revisión de las pantallas nuevas, con datos y dentro de los diálogos. Cambian `DataTable`, `Dialog` y `TextArea` (el contador lee `value`). Una columna de texto largo lleva `wide: true` para que la tabla no se corte a 1280 |
 
 Pruebas: `dotnet test` da 206 de 206 (120 unitarias, 4 de arquitectura, 82 de integración). `AnnouncementEndpointsTests.Programar_cancelar_y_publicar_a_su_hora` falló una vez y pasó al repetir (inestable por tiempo).
 
 ## Siguiente, en este orden
-1. **Ajustes de diseño de las pantallas nuevas** (pedido del CEO): la primera lista está hecha (`docs/producto/03-design-build/ajustes-pantallas-nuevas.md`). Sigue repetir la revisión con datos reales y dentro de los diálogos.
+1. **Ajustes de diseño de las pantallas nuevas** (pedido del CEO): hechos, con dos revisiones (`docs/producto/03-design-build/ajustes-pantallas-nuevas.md`). Se reabren si el CEO ve algo más.
 2. **E09:** no queda nada sin depender del PIN. Vigilantes y turnos (CU-1.09.07 en adelante) esperan el método de ingreso con PIN.
 
 Bloqueado por una decisión externa (no se implementa hasta que llegue):

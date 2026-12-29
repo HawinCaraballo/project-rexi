@@ -58,7 +58,7 @@ Cada control tiene normal, hover (solo con puntero), presionado, foco y deshabil
 
 | Pieza | Para qué | Variantes | Estados de más | Reglas |
 |---|---|---|---|---|
-| `Field`, `Select`, `TextArea`, `MoneyField` | Capturar datos | md 44 y lg 56 con texto de 18 (portería) | Error, solo lectura | Etiqueta arriba, `*` si es obligatorio, ayuda o error debajo (el error con ícono). Borde de 2 px. Montos en `MoneyField`. `TextArea` con contador opcional. El solo lectura nunca se aplica por `:read-only`. `onClear` borra lo escrito |
+| `Field`, `Select`, `TextArea`, `MoneyField` | Capturar datos | md 44 y lg 56 con texto de 18 (portería) | Error, solo lectura | Etiqueta arriba, `*` si es obligatorio, ayuda o error debajo (el error con ícono). Borde de 2 px. Montos en `MoneyField`. `TextArea` con contador opcional, que cuenta también el texto que ya venía. El solo lectura nunca se aplica por `:read-only`. `onClear` borra lo escrito |
 | `FieldNote` | Ayuda o error de un campo o grupo | — | Error | La usan los campos y los grupos de opciones |
 | `ChoiceGroup` | Grupo de casillas u opciones | — | Error | `fieldset` y `legend` con `*`, ayuda y error del grupo |
 | `FileField` | Subir foto o PDF | `cta` dice qué archivo se espera | Con archivo, subiendo, error | Zona punteada; en celular abre cámara o galería. Muestra el nombre y se puede quitar; al quitarlo, el foco vuelve a la zona |

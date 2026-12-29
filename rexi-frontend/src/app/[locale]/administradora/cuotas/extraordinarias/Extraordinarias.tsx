@@ -48,15 +48,24 @@ export function Extraordinarias() {
   const { avisar, aviso } = useAviso();
 
   const columnas: Column<ExtraordinaryFee>[] = [
-    { key: "nombre", header: t("cols.name"), mobile: "title", render: (f) => f.name },
+    { key: "nombre", header: t("cols.name"), mobile: "title", wide: true, icon: false, render: (f) => f.name },
     { key: "estado", header: t("cols.status"), mobile: "status", render: (f) => <Estado>{t(`status.${f.status}`)}</Estado> },
     { key: "mes", header: t("cols.month"), render: (f) => nombrePeriodo(f.period) },
     {
-      key: "reparto",
-      header: t("cols.split"),
-      render: (f) => `${t(`split.${f.split}`)} | ${t(`splitDetail.${f.split}`, { amount: formatCOP(f.amount) })}`,
+      key: "total",
+      header: t("cols.total"),
+      numeric: true,
+      emphasis: true,
+      // El reparto va bajo el total: con su propia columna la tabla no cabía y cortaba el valor.
+      render: (f) => (
+        <>
+          {formatCOP(f.totalAmount)}
+          <span className="block type-caption font-normal text-text-secondary">
+            {f.split === "fixedPerUnit" ? t("perUnit", { amount: formatCOP(f.amount) }) : t("split.byCoefficient")}
+          </span>
+        </>
+      ),
     },
-    { key: "total", header: t("cols.total"), numeric: true, emphasis: true, render: (f) => formatCOP(f.totalAmount) },
   ];
 
   function abrir(f: ExtraordinaryFee | null) {
@@ -172,15 +181,19 @@ export function Extraordinarias() {
           <TextArea label={t("form.reason")} name="reason" maxLength={500} value={form.reason} error={errores.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
           <Field label={t("form.act")} name="actReference" maxLength={120} value={form.actReference} error={errores.actReference} onChange={(e) => setForm({ ...form, actReference: e.target.value })} />
           <Field label={t("form.date")} name="chargeDate" type="date" min={hoy()} value={form.chargeDate} error={errores.chargeDate} onChange={(e) => setForm({ ...form, chargeDate: e.target.value })} />
-          <Segmented
-            label={t("form.splitLabel")}
-            value={form.split}
-            onChange={(split) => setForm({ ...form, split })}
-            options={[
-              { value: "byCoefficient", label: t("split.byCoefficient") },
-              { value: "fixedPerUnit", label: t("split.fixedPerUnit") },
-            ]}
-          />
+          <div className="flex flex-col gap-2">
+            {/* El grupo ya se llama así para el lector de pantalla. */}
+            <p aria-hidden className="type-label">{t("form.splitLabel")}</p>
+            <Segmented
+              label={t("form.splitLabel")}
+              value={form.split}
+              onChange={(split) => setForm({ ...form, split })}
+              options={[
+                { value: "byCoefficient", label: t("split.byCoefficient") },
+                { value: "fixedPerUnit", label: t("split.fixedPerUnit") },
+              ]}
+            />
+          </div>
           <MoneyField label={porUnidad ? t("form.amountUnit") : t("form.amountTotal")} name="amount" value={form.amount} error={errores.amount} onValueChange={(amount) => setForm({ ...form, amount })} />
           {monto > 0 && (
             <p className="type-body text-text-secondary">

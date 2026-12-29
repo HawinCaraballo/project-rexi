@@ -79,7 +79,6 @@
     "cols": {
       "name": "Nombre",
       "month": "Mes de cobro",
-      "split": "Reparto",
       "total": "Total",
       "status": "Estado"
     },
@@ -87,10 +86,7 @@
       "byCoefficient": "Por coeficiente",
       "fixedPerUnit": "Valor fijo por unidad"
     },
-    "splitDetail": {
-      "byCoefficient": "{amount} entre todas las unidades",
-      "fixedPerUnit": "{amount} por unidad"
-    },
+    "perUnit": "{amount} por unidad",
     "status": {
       "active": "Programada",
       "charged": "Cobrada",
@@ -320,12 +316,12 @@
     "participation": "Participación {percent} % ({votes} de {eligible} unidades)",
     "secret": "El voto es secreto: se muestra cuántas unidades votaron cada opción, no cuál unidad votó cuál.",
     "cancelledReason": "Motivo de la cancelación: {reason}",
-    "closeNow": "Cerrar ahora",
+    "closeNow": "Terminar encuesta",
     "cancelSurvey": "Cancelar encuesta",
     "closeDialog": {
-      "title": "Cerrar encuesta",
+      "title": "Terminar encuesta",
       "description": "Deja de aceptar votos y los residentes ven los resultados.",
-      "confirm": "Cerrar encuesta"
+      "confirm": "Terminar encuesta"
     },
     "cancelDialog": {
       "title": "Cancelar encuesta",
@@ -474,7 +470,7 @@
       "reassign": "Reasignar",
       "start": "Poner en curso",
       "resolve": "Marcar resuelto",
-      "close": "Cerrar ticket",
+      "close": "Cerrar solicitud",
       "note": "Nota",
       "noteHelp": "La última nota la ve quien pidió el arreglo.",
       "saveNote": "Guardar nota"
@@ -499,11 +495,11 @@
       "editTitle": "Editar tarea",
       "task": "Tarea",
       "every": "Cada",
-      "everyValue": "{n} {unit}",
+      "everyValue": "{unit, select, days {{n, plural, one {# día} other {# días}}} years {{n, plural, one {# año} other {# años}}} other {{n, plural, one {# mes} other {# meses}}}}",
       "unit": "Unidad",
       "next": "Próxima fecha",
-      "nextHelp": "Ese día se crea el ticket.",
-      "notice": "Cuando llega la fecha se crea un ticket nuevo y la administración recibe un aviso 7 días antes.",
+      "nextHelp": "Ese día se crea la solicitud.",
+      "notice": "Cuando llega la fecha se crea una solicitud nueva y la administración recibe un aviso 7 días antes.",
       "pause": "Pausar",
       "resume": "Reanudar",
       "retire": "Retirar tarea",
@@ -997,6 +993,7 @@
       "reason": "Motivo",
       "reasonRequired": "Escribe el motivo",
       "amountRequired": "Escribe un valor mayor que cero",
+      "confirmApprove": "Aprobar multa",
       "confirmReject": "Rechazar multa",
       "confirmAnnul": "Anular multa",
       "confirmAccept": "Aceptar apelación",

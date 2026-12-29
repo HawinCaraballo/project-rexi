@@ -39,11 +39,11 @@ export function Documentos() {
   const { avisar, aviso } = useAviso();
 
   const columnas: Column<DocumentRow>[] = [
-    { key: "titulo", header: t("cols.title"), mobile: "title", emphasis: true, render: (r) => r.title },
+    { key: "titulo", header: t("cols.title"), mobile: "title", wide: true, emphasis: true, render: (r) => r.title },
     { key: "tipo", header: t("cols.kind"), render: (r) => t(`kind.${r.kind}`) },
     { key: "version", header: t("cols.version"), render: (r) => r.version },
     { key: "estado", header: t("cols.status"), mobile: "status", render: (r) => <Estado tono={r.retired ? "cerrado" : "bien"}>{t(r.retired ? "state.retired" : "state.current")}</Estado> },
-    { key: "vigencia", header: t("cols.effective"), render: (r) => fechaCorta(r.effectiveFrom) },
+    { key: "vigencia", header: t("cols.effective"), render: (r) => fechaConAnio(r.effectiveFrom) },
     { key: "bot", header: t("cols.bot"), wide: true, render: (r) => (r.retired ? t("bot.unused") : <Estado tono={TONO_BOT[r.index]}>{t(`bot.${r.index}`)}</Estado>) },
   ];
 
@@ -102,7 +102,7 @@ function SinRespuesta({ datos, error, onRetry }: { datos?: UnansweredQuestions; 
           <DataTable
             caption={t("unanswered.title")}
             columns={[
-              { key: "pregunta", header: t("unanswered.question"), mobile: "title", render: (p) => p.text },
+              { key: "pregunta", header: t("unanswered.question"), mobile: "title", wide: true, render: (p) => p.text },
               { key: "dia", header: t("unanswered.askedOn"), render: (p) => fechaCorta(p.askedOn) },
             ]}
             rows={filas}
@@ -237,8 +237,12 @@ function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null;
             {error && <Banner tone="error">{error}</Banner>}
             <p className="flex flex-wrap gap-2">
               <Estado tono={d.retired ? "cerrado" : "bien"}>{t(d.retired ? "state.retired" : "state.current")}</Estado>
-              {!d.retired && <Estado tono={TONO_BOT[d.index]}>{t(`bot.${d.index}`)}</Estado>}
             </p>
+            {!d.retired && (
+              <p className="flex flex-wrap items-center gap-2 type-body-sm text-text-secondary">
+                {t("cols.bot")} <Estado tono={TONO_BOT[d.index]}>{t(`bot.${d.index}`)}</Estado>
+              </p>
+            )}
             {!d.retired && d.index === "unreadable" && <Banner tone="warning">{t("bot.unreadableHelp")}</Banner>}
             <section aria-label={t("history")}>
               <h3 className="type-label mb-2">{t("history")}</h3>
@@ -246,7 +250,7 @@ function Detalle({ complexId, id, onClose, avisar }: { complexId: string | null;
                 {q.data.versions.map((v) => (
                   <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 type-body-sm">
                     <span>
-                      <span className="font-semibold">{v.version}</span> | {fechaCorta(v.effectiveFrom)} | {tamano(v.sizeBytes)}
+                      <span className="font-semibold">{v.version}</span> | {fechaConAnio(v.effectiveFrom)} | {tamano(v.sizeBytes)}
                       <span className="block text-text-secondary">{v.uploadedBy} | {fechaConAnio(v.uploadedAt)}{v.current && !d.retired ? ` | ${t("state.current")}` : ""}</span>
                     </span>
                     <Button size="sm" variant="secondary" onClick={() => void documentService.open(complexId!, d.id, v.id)}>

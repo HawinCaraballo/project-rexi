@@ -8,7 +8,7 @@ Pedido del CEO, 2026-12-29: hay errores de diseño y de jerarquía en la ubicaci
 - PQRS, Mantenimiento y Novedades **siguen separadas**, aunque se parezcan: son cosas distintas según el perfil que las ve (2026-12-29).
 
 ## Por corregir
-Los 13 puntos de la primera revisión están hechos. Falta repetirla con datos reales y dentro de los diálogos y formularios.
+Nada pendiente. Los 13 puntos de la primera revisión y los de la segunda (con datos y dentro de los diálogos) están hechos.
 
 ## Hecho
 - Menú de perfil bajo el avatar (datos, contraseña, idioma y cerrar sesión), 2026-12-29. Antes no había forma de cerrar sesión desde la app.
@@ -24,3 +24,14 @@ Los 13 puntos de la primera revisión están hechos. Falta repetirla con datos r
 - (12) Notificaciones ya no marca «Inicio» en el menú, 2026-12-29.
 - (10) Notificaciones: títulos de sección con `type-title-3` (usaban `type-title`, que no existe en el sistema). Cada perfil configura solo los avisos que le pueden llegar, y la administradora tiene sus propios textos (*Supuesto*), 2026-12-29.
 - (13) Portería › Multas: el panel ya no repite «Proponer multa», 2026-12-29. En Residente no se repetía a la vista: es el nombre de la tabla para lectores de pantalla, y se queda.
+
+### Segunda revisión, con datos y dentro de los diálogos (2026-12-29)
+- Documentos, Encuestas, Mantenimiento (Proveedores y Preventivo) y Extraordinarias: los textos largos bajan de línea; antes escondían columnas a 1280. En Extraordinarias el reparto va bajo el total.
+- El contador de los textos largos decía «0 / 500» al editar un texto que ya existía.
+- Tarjetas de celular: un correo largo ya no se sale de la tarjeta, y el dato de la derecha del título tiene el mismo tamaño que los demás.
+- Diálogos: la principal, «Cerrar» y la destructiva caben en una línea desde tableta (en Multas «Rechazar apelación» bajaba sola).
+- Encuestas: «Cerrar ahora» pasa a «Terminar encuesta»; estaba junto al «Cerrar» del diálogo.
+- Documentos: el estado del bot dice de qué es (salía «Vigente» y «Pendiente» juntos) y la vigencia lleva el año.
+- Multas: el plazo para apelar solo sale mientras se puede apelar, y el motivo de la apelación no se repite en el historial. Los pasos de confirmación dicen de qué multa se trata.
+- Mantenimiento: «solicitud» en vez de «ticket», y «1 mes» en vez de «1 meses».
+- Proveedores y Extraordinarias ya no llevan el ícono de persona. «Cómo se reparte» se ve en el formulario.

@@ -153,11 +153,11 @@ public sealed class Ticket : AuditableEntity
     /// <summary>Qué sigue desde un estado: se muestra al rechazar una transición.</summary>
     public static string NextStep(TicketStatus from) => from switch
     {
-        TicketStatus.New => "asigna el ticket a un proveedor",
-        TicketStatus.Assigned => "pásalo a «En curso»",
-        TicketStatus.InProgress => "márcalo como «Resuelto»",
-        TicketStatus.Resolved => "ciérralo o espera la confirmación del residente",
-        _ => "este ticket ya está cerrado",
+        TicketStatus.New => "asigna la solicitud a un proveedor",
+        TicketStatus.Assigned => "pásala a «En curso»",
+        TicketStatus.InProgress => "márcala como «Resuelto»",
+        TicketStatus.Resolved => "ciérrala o espera la confirmación del residente",
+        _ => "esta solicitud ya está cerrada",
     };
 
     private TicketEvent Move(TicketStatus to, TicketEventKind kind, string? note, string by, DateTimeOffset now)
