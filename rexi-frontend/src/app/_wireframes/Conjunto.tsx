@@ -52,9 +52,9 @@ export function TurnoPorteria() {
   return (
     <p className="flex min-w-0 items-center gap-3 type-body-sm">
       {vigilante && <span className="font-medium whitespace-nowrap">{vigilante}</span>}
-      {/* En celular el conjunto cede su lugar al avatar: quien atiende la portería ya sabe en cuál está. */}
-      {vigilante && nombre && <span aria-hidden className="hidden h-4 w-0.5 bg-on-primary/40 sm:block" />}
-      {nombre && <span className={cx("truncate text-on-primary/80", vigilante && "hidden sm:block")}>{nombre}</span>}
+      {/* Hasta 1280 el conjunto cede su lugar al avatar: quien atiende la portería ya sabe en cuál está. */}
+      {vigilante && nombre && <span aria-hidden className="hidden h-4 w-0.5 bg-on-primary/40 desktop:block" />}
+      {nombre && <span className={cx("truncate text-on-primary/80", vigilante && "hidden desktop:block")}>{nombre}</span>}
     </p>
   );
 }

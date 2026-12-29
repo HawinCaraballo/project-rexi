@@ -4,7 +4,7 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 
 ## Reglas de trabajo (vienen del CEO, no se vuelven a preguntar)
 - Habla y escribe en español: commits, PR y comentarios.
-- Nunca trabajes en `main`: rama `feat/…` o `fix/…`, PR, esperar CI verde, **fusionar sin pedir permiso** y dejar un comentario para Hawin («fusionado para avanzar, con OK del CEO; correcciones en otro PR»).
+- Nunca trabajes en `main`: rama `feat/…` o `fix/…`, PR, esperar CI verde, **fusionar sin pedir permiso** (Hawin confirmó el 2026-12-29 que podemos aprobar y fusionar sin él) y dejar un comentario para Hawin («fusionado para avanzar, con OK del CEO; correcciones en otro PR»).
 - Orden de las tareas: lo decide el agente, sin preguntar.
 - Las reglas de negocio de `docs/producto` (tickets y `.feature`) ganan sobre `docs/architecture` y `docs/tasks`.
 - Lo que no tenga fuente se marca *Supuesto* o *Dato pendiente*; no se inventa.
@@ -83,7 +83,8 @@ Léelo **antes de tocar nada**. Lo actualiza cada sesión al terminar. Fecha del
 | #87 | Menú de perfil (`modules/auth/components/MenuPerfil`): el avatar de los tres perfiles abre un panel con nombre y correo, «Editar mis datos», «Cambiar contraseña», idioma y «Cerrar sesión». `PUT api/v1/auth/me` cambia nombre y correo de ingreso; el correo pide la contraseña actual. En residentes actualiza también su ficha del directorio, sin tocar el documento (*Supuesto*). El correo nuevo no se verifica con un enlace (*Dato pendiente*: proveedor de correo) |
 | #88 | Las iniciales del avatar hacen parte de su nombre accesible |
 | #89 | Avisos y «Deshacer» en Multas, Gastos, Mantenimiento, Encuestas, Extraordinarias, Documentos y Novedades (`components/ui/useAviso`). Endpoints `POST …/fines/{id}/undo`, `/incidents/{id}/undo`, `/maintenance/tickets/{id}/undo`, `/expenses/{id}/undo` y `/documents/{id}/undo`: solo quien decidió y durante 1 minuto (`UndoRules`, *Supuesto*); si no, 409. Los documentos no guardan quién los retiró, así que ahí solo se revisa el tiempo. Deshacer no retira los avisos que ya llegaron al residente (*Supuesto*). Filtros y acción principal de Mantenimiento reubicados. Corrige que publicar una encuesta desde la web daba 500: la fecha de cierre llegaba en hora de Colombia y ahora se guarda en UTC |
-| (en `feat/barras-gastos-multas`) | Gastos y Multas con los filtros en una línea; acción principal en el encabezado de Gastos, Extraordinarias, Documentos y Encuestas; «Agregar categoría» en Presupuesto; aviso «Ver por aprobar» en Multas. Corrige un 500 la primera vez que un conjunto abría Gastos: la lista y las categorías creaban a la vez el catálogo inicial y se bloqueaban (`AddMissingCategoriesAsync`) |
+| #90 | Gastos y Multas con los filtros en una línea; acción principal en el encabezado de Gastos, Extraordinarias, Documentos y Encuestas; «Agregar categoría» en Presupuesto; aviso «Ver por aprobar» en Multas. Corrige un 500 la primera vez que un conjunto abría Gastos: la lista y las categorías creaban a la vez el catálogo inicial y se bloqueaban (`AddMissingCategoriesAsync`) |
+| (en `feat/menus-agrupados`) | Menús agrupados, aprobados por el CEO. Administradora: grupos `<details>` que se pliegan (`Lateral` en `_wireframes/Shell.tsx`). Portería en celular: barra inferior y `/porteria/mas`. Residente › Más en tres grupos, con textos en `residentMore`. `ListaDestinos` y `MenuInferior` son compartidos |
 
 Pruebas: `dotnet test` da 206 de 206 (120 unitarias, 4 de arquitectura, 82 de integración). `AnnouncementEndpointsTests.Programar_cancelar_y_publicar_a_su_hora` falló una vez y pasó al repetir (inestable por tiempo).
 

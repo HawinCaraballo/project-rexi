@@ -96,7 +96,7 @@ Cada control tiene normal, hover (solo con puntero), presionado, foco y deshabil
 
 | Pieza | Para qué | Reglas |
 |---|---|---|
-| `Shell` | Marco de cada superficie | Administradora: barra lateral azul noche agrupada en Finanzas, Comunidad, Acceso y Conjunto, y barra superior con conjunto, búsqueda, notificaciones y cuenta. Residente: barra superior y menú inferior (Inicio, Mi cuenta, Visitantes, Reservas y Más). Portería: barra oscura con los destinos y el vigilante de turno. El ítem activo es el destino más largo que coincide con la ruta |
+| `Shell` | Marco de cada superficie | Administradora: barra lateral azul noche con grupos que se pliegan: Finanzas, Solicitudes y multas, Comunidad, Acceso y reservas y Conjunto, y barra superior con conjunto, búsqueda, notificaciones y cuenta. Residente: barra superior y menú inferior (Inicio, Mi cuenta, Visitantes, Reservas y Más). Portería: barra oscura con los destinos y el vigilante de turno; en celular, los destinos van en un menú inferior (Buscar, En el conjunto, Encomiendas y Más). El ítem activo es el destino más largo que coincide con la ruta |
 | `PageTitle`, `Panel` | Título de pantalla y caja de sección | Toda pantalla interna lleva «Volver». `Panel` va blanco, relleno y sin borde. El título del panel lleva el ícono de su sección (`iconoDeSeccion`), o el de `icon`; `icon={false}` lo quita. Los mensajes y la portería van sin ícono |
 | `MenuMovil` | Menú lateral en celular | Radix Dialog: atrapa el foco, Esc o tocar afuera lo cierran, se cierra al elegir un enlace |
 

@@ -12,12 +12,7 @@ Prioridad: **1** confunde o puede causar un error; **2** rompe la jerarquía o u
 
 | # | P | Dónde | Qué pasa | Ajuste |
 |---|---|---|---|---|
-| 7 | 2 | Menú de la administradora | «Comunidad» tiene 9 entradas y el menú ya no cabe en 900 px de alto | Reagrupar; propuesta por hacer |
-| 8 | 2 | Portería en celular | 6 destinos: a 390 px solo se ven 3 y el tercero sale cortado | Dejar los de uso continuo y llevar el resto a «Más»; propuesta por hacer |
-| 9 | 2 | Residente › Más | 10 opciones seguidas, sin grupos | Agrupar, por ejemplo: Mi hogar, Pedir o reportar, Conjunto |
 | 10 | 2 | Notificaciones | «Bandeja» y «Qué te avisamos en la app» son más débiles que el texto de sus tarjetas. La administradora ve avisos de residente («Entregan tu encomienda») | Título de sección (`type-title-3`); cada perfil, solo sus avisos |
-| 11 | 3 | Menú | «Cuotas» y «Cuotas extraordinarias» usan el mismo ícono | Un ícono para cada una |
-| 12 | 3 | Notificaciones | En el menú queda marcado «Inicio» | No marcar ninguna entrada |
 | 13 | 3 | Residente › Multas y Mantenimiento; Portería › Multas | El título de la página se repite en el panel de abajo («Proponer multa») | Dejar uno solo |
 
 ## Hecho
@@ -28,3 +23,7 @@ Prioridad: **1** confunde o puede causar un error; **2** rompe la jerarquía o u
 - (4) Gastos, Extraordinarias, Documentos y Encuestas: la acción principal, siempre en el encabezado, 2026-12-29. En Gastos cambia con la vista; el reporte no tiene.
 - (5) Gastos: el total es la cifra del resumen (no sale con el filtro «Anulado», que siempre daría $ 0) y «Agregar categoría» pasa a Presupuesto, 2026-12-29.
 - (6) Multas: aviso con las que esperan decisión y el botón «Ver por aprobar», 2026-12-29.
+- (7, 11) Administradora: menú con cinco grupos que se pliegan, con solo el grupo en uso abierto (Finanzas, Solicitudes y multas, Comunidad, Acceso y reservas, Conjunto), aprobado por el CEO, 2026-12-29. Cuotas extraordinarias tiene su propio ícono.
+- (8) Portería en celular: barra inferior con Buscar, En el conjunto, Encomiendas y «Más» (Novedades, Multas y Bitácora), aprobado por el CEO, 2026-12-29. Que esas tres se usen menos es *Supuesto*. Desde tableta se ven los seis arriba.
+- (9) Residente › Más: tres grupos (Mi unidad, Pedir o reportar, El conjunto), aprobado por el CEO, 2026-12-29.
+- (12) Notificaciones ya no marca «Inicio» en el menú, 2026-12-29.

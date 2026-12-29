@@ -2,13 +2,30 @@
   "metadata": {
     "description": "Rexi: residential property management"
   },
+  "residentMore": {
+    "title": "More",
+    "groupUnit": "My unit",
+    "groupRequests": "Request or report",
+    "groupComplex": "The complex",
+    "home": "My home",
+    "vehicles": "My vehicles",
+    "fines": "Fines",
+    "requests": "Requests",
+    "maintenance": "Maintenance",
+    "incidents": "Incidents",
+    "announcements": "Announcements",
+    "surveys": "Surveys",
+    "documents": "Documents",
+    "assistant": "Ask about the rules"
+  },
   "nav": {
     "surfaceAdmin": "Property manager",
     "surfaceResident": "Resident",
     "surfaceGuard": "Gate",
     "groupFinance": "Finance",
     "groupCommunity": "Community",
-    "groupAccess": "Access",
+    "groupRequests": "Requests and fines",
+    "groupAccess": "Access and bookings",
     "groupComplex": "Complex",
     "home": "Home",
     "fees": "Fees",
