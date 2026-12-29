@@ -235,6 +235,25 @@ public sealed class VoidExpenseHandler(IExpenseRepository repo, IResidentialRepo
     }
 }
 
+/// <summary>Deshace la anulación, dentro del primer minuto.</summary>
+public sealed record UndoVoidExpenseCommand(Guid ComplexId, Guid Id) : IRequest<Result>;
+
+public sealed class UndoVoidExpenseHandler(IExpenseRepository repo, IResidentialRepository complexes, IIdentityService identity, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<UndoVoidExpenseCommand, Result>
+{
+    public async Task<Result> Handle(UndoVoidExpenseCommand r, CancellationToken ct)
+    {
+        var access = await ComplexAccess.LoadAsync(complexes, user, r.ComplexId, ct);
+        if (access.IsFailure) return Result.Failure(access.Error!);
+        var x = await repo.GetAsync(r.Id, ct);
+        if (x is null || x.ComplexId != r.ComplexId) return Result.Failure(ExpenseErrors.NotFound);
+        if (x.UndoVoid(await ExpenseView.ActorAsync(identity, user, ct), clock.GetUtcNow()) is not { } e) return Result.Failure(ExpenseErrors.CannotUndo);
+        repo.Add(e);
+        await repo.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+}
+
 public sealed record GetExpenseSupportQuery(Guid ComplexId, Guid Id) : IRequest<Result<ReceiptFile>>;
 
 public sealed class GetExpenseSupportHandler(IExpenseRepository repo, IResidentialRepository complexes, IStorageService storage, ICurrentUser user)

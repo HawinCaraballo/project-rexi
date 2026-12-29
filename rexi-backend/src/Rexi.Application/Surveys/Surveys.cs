@@ -99,7 +99,8 @@ public sealed class CreateSurveyHandler(
             Question = r.Question!.Trim(),
             Audience = r.Audience,
             TowerIds = r.Audience == AudienceKind.Towers ? [.. r.TowerIds!] : [],
-            ClosesAt = r.ClosesAt.Value,
+            // La web manda la hora de Colombia (-05:00) y PostgreSQL solo guarda UTC.
+            ClosesAt = r.ClosesAt.Value.ToUniversalTime(),
             CreatedAt = now,
             UpdatedAt = now,
             CreatedBy = user.UserId,

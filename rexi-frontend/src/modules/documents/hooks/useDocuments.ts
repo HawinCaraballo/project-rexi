@@ -37,6 +37,12 @@ export function useRetireDocument(complexId: string | null) {
   return useMutation({ mutationFn: (id: string) => documentService.retire(complexId!, id), onSuccess: refresh });
 }
 
+/** Deshace el retiro. */
+export function useUndoRetireDocument(complexId: string | null) {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (id: string) => documentService.undoRetire(complexId!, id), onSuccess: refresh });
+}
+
 export function useMyDocuments(enabled: boolean) {
   return useQuery({ queryKey: [...clave, "mine"], queryFn: myDocumentService.list, enabled });
 }

@@ -2,21 +2,26 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
+import { PageTitle } from "@/app/_wireframes/Shell";
 import { Banner } from "@/components/ui/Banner";
+import { BarraLista } from "@/components/ui/BarraLista";
 import { Button } from "@/components/ui/Button";
 import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Select, TextArea } from "@/components/ui/Field";
 import { FileField } from "@/components/ui/FileField";
+import { Filtrar } from "@/components/ui/Filtrar";
 import { Pagination } from "@/components/ui/Pagination";
 import { Segmented } from "@/components/ui/Segmented";
+import { useAviso, type Avisar } from "@/components/ui/useAviso";
 import { fieldErrors, isApiError } from "@/lib/apiErrors";
 import { fechaConAnio, fechaCorta, hoy } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useActiveComplexId } from "@/modules/residential/hooks/useResidential";
 import { EstadoProveedor, EstadoTarea, EstadoTicket } from "@/modules/maintenance/Estados";
 import {
-  useAreas, useChangeTask, useCreateTicket, usePreventiveTasks, useProviders, useSaveProvider, useSaveTask, useSetProviderActive, useTicket, useTicketAction, useTickets,
+  useAreas, useChangeTask, useCreateTicket, usePreventiveTasks, useProviders, useSaveProvider, useSaveTask, useSetProviderActive, useTicket, useTicketAction, useTickets, useUndoTicket,
 } from "@/modules/maintenance/hooks/useMaintenance";
 import { maintenanceService } from "@/modules/maintenance/services/maintenanceService";
 import type { PeriodUnit, PreventiveTask, Provider, TicketRow, TicketStatus } from "@/modules/maintenance/types";
@@ -32,8 +37,13 @@ export function Mantenimiento() {
   const { id } = useActiveComplexId();
   const complexId = listo ? id : null;
   const [vista, setVista] = useState<Vista>("tickets");
+  const [creando, setCreando] = useState(false);
+  const { avisar, fallo, aviso } = useAviso();
+  const nuevo = { tickets: t("new"), providers: t("providers.new"), preventive: t("preventive.new") }[vista];
+  const alta = { creando, onCreado: () => setCreando(false), avisar };
   return (
     <>
+      <PageTitle title={t("title")} description={t("description")} aside={<Button icon={Plus} onClick={() => setCreando(true)}>{nuevo}</Button>} />
       <Segmented
         label={t("views.label")}
         value={vista}
@@ -44,12 +54,16 @@ export function Mantenimiento() {
           { value: "preventive", label: t("views.preventive") },
         ]}
       />
-      {vista === "tickets" && <Solicitudes complexId={complexId} />}
-      {vista === "providers" && <Proveedores complexId={complexId} />}
-      {vista === "preventive" && <Preventivo complexId={complexId} />}
+      {vista === "tickets" && <Solicitudes complexId={complexId} {...alta} />}
+      {vista === "providers" && <Proveedores complexId={complexId} {...alta} fallo={fallo} />}
+      {vista === "preventive" && <Preventivo complexId={complexId} {...alta} fallo={fallo} />}
+      {aviso}
     </>
   );
 }
+
+/** «Nueva…» vive en el encabezado de la página; cada vista abre su propio formulario. */
+type Alta = { complexId: string | null; creando: boolean; onCreado: () => void; avisar: Avisar };
 
 function ErrorCarga({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("mantenimiento");
@@ -67,13 +81,12 @@ function mensaje(e: unknown, fallback: string) {
 
 // ───────────── Solicitudes ─────────────
 
-function Solicitudes({ complexId }: { complexId: string | null }) {
+function Solicitudes({ complexId, creando, onCreado, avisar }: Alta) {
   const t = useTranslations("mantenimiento");
   const [estado, setEstado] = useState<TicketStatus | "">("");
   const [zona, setZona] = useState("");
   const [pagina, setPagina] = useState(1);
   const [abierta, setAbierta] = useState<string | null>(null);
-  const [nueva, setNueva] = useState(false);
   const q = useTickets(complexId, { status: estado || undefined, area: zona || undefined }, pagina, PAGE);
   const zonas = useAreas(complexId);
 
@@ -89,20 +102,31 @@ function Solicitudes({ complexId }: { complexId: string | null }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-end gap-3">
-        <Select label={t("filters.status")} value={estado} onChange={(e) => { setEstado(e.target.value as TicketStatus | ""); setPagina(1); }}>
-          <option value="">{t("filters.all")}</option>
-          {ESTADOS.map((s) => (
-            <option key={s} value={s}>{t(`status.${s}`)}</option>
-          ))}
-        </Select>
-        <Select label={t("filters.area")} help={t("filters.areaHelp")} value={zona} onChange={(e) => { setZona(e.target.value); setPagina(1); }}>
-          <option value="">{t("filters.allAreas")}</option>
-          {(zonas.data ?? []).map((a) => (
-            <option key={a.area} value={a.area}>{a.area} ({a.tickets})</option>
-          ))}
-        </Select>
-        <Button onClick={() => setNueva(true)}>{t("new")}</Button>
+      <div className="flex flex-col gap-2">
+        <p id="ayuda-zona" className="type-body-sm text-text-secondary">{t("filters.areaHelp")}</p>
+        <BarraLista
+          filtro={
+            <Filtrar
+              grupos={[
+                {
+                  label: t("filters.status"),
+                  options: [{ value: "", label: t("filters.all") }, ...ESTADOS.map((s) => ({ value: s, label: t(`status.${s}`) }))],
+                  value: estado,
+                  porDefecto: "",
+                  onChange: (v) => { setEstado(v as TicketStatus | ""); setPagina(1); },
+                },
+              ]}
+            />
+          }
+        >
+          {/* La zona no va dentro de «Filtrar»: son tantas como tenga el conjunto y el menú no tendría fin. */}
+          <Select className="tablet:max-w-80" label={t("filters.area")} aria-describedby="ayuda-zona" value={zona} onChange={(e) => { setZona(e.target.value); setPagina(1); }}>
+            <option value="">{t("filters.allAreas")}</option>
+            {(zonas.data ?? []).map((a) => (
+              <option key={a.area} value={a.area}>{a.area} ({a.tickets})</option>
+            ))}
+          </Select>
+        </BarraLista>
       </div>
       <DataTable
         caption={t("views.tickets")}
@@ -118,13 +142,13 @@ function Solicitudes({ complexId }: { complexId: string | null }) {
         empty={<EmptyState title={t("empty.title")} description={t("empty.description")} />}
       />
       {q.data && <Pagination page={pagina} pageSize={PAGE} total={q.data.total} onChange={setPagina} label={t("views.tickets")} />}
-      {nueva && <NuevaSolicitud complexId={complexId} onClose={() => setNueva(false)} />}
-      <DetalleSolicitud complexId={complexId} id={abierta} onClose={() => setAbierta(null)} />
+      {creando && <NuevaSolicitud complexId={complexId} onClose={onCreado} avisar={avisar} />}
+      <DetalleSolicitud complexId={complexId} id={abierta} onClose={() => setAbierta(null)} avisar={avisar} />
     </>
   );
 }
 
-function NuevaSolicitud({ complexId, onClose }: { complexId: string | null; onClose: () => void }) {
+function NuevaSolicitud({ complexId, onClose, avisar }: { complexId: string | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("mantenimiento");
   const crear = useCreateTicket(complexId);
   const zonas = useAreas(complexId);
@@ -146,7 +170,10 @@ function NuevaSolicitud({ complexId, onClose }: { complexId: string | null; onCl
     form.set("description", descripcion.trim());
     if (foto) form.set("photo", foto);
     crear.mutate(form, {
-      onSuccess: onClose,
+      onSuccess: () => {
+        onClose();
+        avisar(t("done.created"));
+      },
       onError: (err) => {
         const campos = fieldErrors(err, { area: "area", description: "description" });
         if (Object.keys(campos).length) return setErrores(campos as Record<string, string>);
@@ -182,11 +209,13 @@ function NuevaSolicitud({ complexId, onClose }: { complexId: string | null; onCl
   );
 }
 
-function DetalleSolicitud({ complexId, id, onClose }: { complexId: string | null; id: string | null; onClose: () => void }) {
+function DetalleSolicitud({ complexId, id, onClose, avisar }: { complexId: string | null; id: string | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("mantenimiento");
   const q = useTicket(complexId, id);
   const proveedores = useProviders(complexId);
   const accion = useTicketAction(complexId);
+  const deshacer = useUndoTicket(complexId);
+  const [guardado, setGuardado] = useState("");
   const [proveedor, setProveedor] = useState("");
   const [nota, setNota] = useState("");
   const [campo, setCampo] = useState("");
@@ -199,14 +228,28 @@ function DetalleSolicitud({ complexId, id, onClose }: { complexId: string | null
     setNota("");
     setCampo("");
     setError("");
+    setGuardado("");
     onClose();
   }
 
   function ejecutar(v: Parameters<typeof accion.mutate>[0]) {
     setError("");
+    setGuardado("");
     setCampo("");
     accion.mutate(v, {
-      onSuccess: () => setNota(""),
+      onSuccess: () => {
+        // La nota no cierra el detalle: se confirma ahí mismo. Un cambio de estado cierra y se puede deshacer.
+        if (v.kind === "note") {
+          setNota("");
+          return setGuardado(t("done.note"));
+        }
+        const primera = s === "new";
+        cerrar();
+        const revertir = () => deshacer.mutateAsync(v.id);
+        // Reasignar no vuelve al proveedor anterior: se corrige eligiéndolo otra vez.
+        if (v.kind === "assign") return avisar(t(primera ? "done.assigned" : "done.reassigned"), primera ? revertir : undefined);
+        avisar(t(`done.${v.status as "inProgress" | "resolved" | "closed"}`), revertir);
+      },
       onError: (e) => setError(mensaje(e, t("failed"))),
     });
   }
@@ -236,6 +279,7 @@ function DetalleSolicitud({ complexId, id, onClose }: { complexId: string | null
       ) : !d ? null : (
         <div className="flex flex-col gap-4">
           {error && <Banner tone="error">{error}</Banner>}
+          <p role="status" className="type-body empty:hidden">{guardado}</p>
           <p className="flex flex-wrap items-center gap-2">
             <EstadoTicket status={d.ticket.status} />
             {d.ticket.preventive && <span className="type-body-sm text-text-secondary">{t("preventiveTag")}</span>}
@@ -290,11 +334,22 @@ function DetalleSolicitud({ complexId, id, onClose }: { complexId: string | null
 
 // ───────────── Proveedores ─────────────
 
-function Proveedores({ complexId }: { complexId: string | null }) {
+function Proveedores({ complexId, creando, onCreado, avisar, fallo }: Alta & { fallo: (m: string) => void }) {
   const t = useTranslations("mantenimiento");
   const q = useProviders(complexId);
   const cambiar = useSetProviderActive(complexId);
-  const [edicion, setEdicion] = useState<Provider | "nuevo" | null>(null);
+  const [edicion, setEdicion] = useState<Provider | null>(null);
+  const cerrar = () => (creando ? onCreado() : setEdicion(null));
+
+  function alternar(p: Provider) {
+    cambiar.mutate(
+      { id: p.id, active: !p.active },
+      {
+        onSuccess: () => avisar(t(p.active ? "done.providerOff" : "done.providerOn"), () => cambiar.mutateAsync({ id: p.id, active: p.active })),
+        onError: (e) => fallo(mensaje(e, t("failed"))),
+      },
+    );
+  }
 
   const columnas: Column<Provider>[] = [
     { key: "nombre", header: t("providers.name"), mobile: "title", emphasis: true, render: (p) => p.name },
@@ -307,9 +362,6 @@ function Proveedores({ complexId }: { complexId: string | null }) {
 
   return (
     <>
-      <div>
-        <Button onClick={() => setEdicion("nuevo")}>{t("providers.new")}</Button>
-      </div>
       <DataTable
         caption={t("views.providers")}
         columns={columnas}
@@ -321,19 +373,19 @@ function Proveedores({ complexId }: { complexId: string | null }) {
             <Button size="sm" variant="ghost" onClick={() => setEdicion(p)}>
               {t("edit")} <span className="sr-only">{p.name}</span>
             </Button>
-            <Button size="sm" variant="ghost" loading={cambiar.isPending} onClick={() => cambiar.mutate({ id: p.id, active: !p.active })}>
+            <Button size="sm" variant="ghost" loading={cambiar.isPending} onClick={() => alternar(p)}>
               {p.active ? t("providers.deactivate") : t("providers.activate")} <span className="sr-only">{p.name}</span>
             </Button>
           </div>
         )}
         empty={<EmptyState title={t("providers.emptyTitle")} description={t("providers.emptyDescription")} />}
       />
-      {edicion && <FormProveedor key={edicion === "nuevo" ? "nuevo" : edicion.id} complexId={complexId} actual={edicion === "nuevo" ? null : edicion} onClose={() => setEdicion(null)} />}
+      {(creando || edicion) && <FormProveedor key={edicion?.id ?? "nuevo"} complexId={complexId} actual={edicion} onClose={cerrar} avisar={avisar} />}
     </>
   );
 }
 
-function FormProveedor({ complexId, actual, onClose }: { complexId: string | null; actual: Provider | null; onClose: () => void }) {
+function FormProveedor({ complexId, actual, onClose, avisar }: { complexId: string | null; actual: Provider | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("mantenimiento");
   const guardar = useSaveProvider(complexId);
   const [nombre, setNombre] = useState(actual?.name ?? "");
@@ -353,7 +405,10 @@ function FormProveedor({ complexId, actual, onClose }: { complexId: string | nul
     guardar.mutate(
       { id: actual?.id, name: nombre.trim(), specialty: especialidad.trim(), contact: contacto.trim() },
       {
-        onSuccess: onClose,
+        onSuccess: () => {
+          onClose();
+          avisar(t("done.providerSaved"));
+        },
         onError: (err) => {
           const campos = fieldErrors(err, { name: "name", specialty: "specialty", contact: "contact" });
           if (Object.keys(campos).length) return setErrores(campos as Record<string, string>);
@@ -387,11 +442,23 @@ function FormProveedor({ complexId, actual, onClose }: { complexId: string | nul
 
 // ───────────── Preventivo ─────────────
 
-function Preventivo({ complexId }: { complexId: string | null }) {
+function Preventivo({ complexId, creando, onCreado, avisar, fallo }: Alta & { fallo: (m: string) => void }) {
   const t = useTranslations("mantenimiento");
   const q = usePreventiveTasks(complexId);
   const cambiar = useChangeTask(complexId);
-  const [edicion, setEdicion] = useState<PreventiveTask | "nueva" | null>(null);
+  const [edicion, setEdicion] = useState<PreventiveTask | null>(null);
+  const cerrar = () => (creando ? onCreado() : setEdicion(null));
+
+  function alternar(r: PreventiveTask) {
+    const pausada = r.state === "paused";
+    cambiar.mutate(
+      { id: r.id, action: pausada ? "resume" : "pause" },
+      {
+        onSuccess: () => avisar(t(pausada ? "done.taskResumed" : "done.taskPaused"), () => cambiar.mutateAsync({ id: r.id, action: pausada ? "pause" : "resume" })),
+        onError: (e) => fallo(mensaje(e, t("failed"))),
+      },
+    );
+  }
 
   const columnas: Column<PreventiveTask>[] = [
     { key: "zona", header: t("cols.area"), mobile: "title", emphasis: true, render: (r) => r.area },
@@ -406,9 +473,6 @@ function Preventivo({ complexId }: { complexId: string | null }) {
   return (
     <>
       <Banner tone="info">{t("preventive.notice")}</Banner>
-      <div>
-        <Button onClick={() => setEdicion("nueva")}>{t("preventive.new")}</Button>
-      </div>
       <DataTable
         caption={t("views.preventive")}
         columns={columnas}
@@ -421,7 +485,7 @@ function Preventivo({ complexId }: { complexId: string | null }) {
               <Button size="sm" variant="ghost" onClick={() => setEdicion(r)}>
                 {t("edit")} <span className="sr-only">{r.area}</span>
               </Button>
-              <Button size="sm" variant="ghost" loading={cambiar.isPending} onClick={() => cambiar.mutate({ id: r.id, action: r.state === "paused" ? "resume" : "pause" })}>
+              <Button size="sm" variant="ghost" loading={cambiar.isPending} onClick={() => alternar(r)}>
                 {r.state === "paused" ? t("preventive.resume") : t("preventive.pause")} <span className="sr-only">{r.area}</span>
               </Button>
             </div>
@@ -429,15 +493,16 @@ function Preventivo({ complexId }: { complexId: string | null }) {
         }
         empty={<EmptyState title={t("preventive.emptyTitle")} description={t("preventive.emptyDescription")} />}
       />
-      {edicion && <FormTarea key={edicion === "nueva" ? "nueva" : edicion.id} complexId={complexId} actual={edicion === "nueva" ? null : edicion} onClose={() => setEdicion(null)} />}
+      {(creando || edicion) && <FormTarea key={edicion?.id ?? "nueva"} complexId={complexId} actual={edicion} onClose={cerrar} avisar={avisar} />}
     </>
   );
 }
 
-function FormTarea({ complexId, actual, onClose }: { complexId: string | null; actual: PreventiveTask | null; onClose: () => void }) {
+function FormTarea({ complexId, actual, onClose, avisar }: { complexId: string | null; actual: PreventiveTask | null; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("mantenimiento");
   const guardar = useSaveTask(complexId);
   const retirar = useChangeTask(complexId);
+  const [retirando, setRetirando] = useState(false);
   const [zona, setZona] = useState(actual?.area ?? "");
   const [descripcion, setDescripcion] = useState(actual?.description ?? "");
   const [cada, setCada] = useState(String(actual?.every ?? 1));
@@ -460,7 +525,10 @@ function FormTarea({ complexId, actual, onClose }: { complexId: string | null; a
     guardar.mutate(
       { id: actual?.id, body: { area: zona.trim(), description: descripcion.trim(), every: n, unit: unidad, nextDate: fecha } },
       {
-        onSuccess: onClose,
+        onSuccess: () => {
+          onClose();
+          avisar(t("done.taskSaved"));
+        },
         onError: (err) => {
           const campos = fieldErrors(err, { area: "area", description: "description", every: "every", nextDate: "nextDate" });
           if (Object.keys(campos).length) return setErrores(campos as Record<string, string>);
@@ -469,6 +537,38 @@ function FormTarea({ complexId, actual, onClose }: { complexId: string | null; a
       },
     );
   }
+
+  function retirarla() {
+    retirar.mutate(
+      { id: actual!.id, action: "retire" },
+      {
+        onSuccess: () => {
+          onClose();
+          avisar(t("done.taskRetired"));
+        },
+        onError: (e) => setError(mensaje(e, t("failed"))),
+      },
+    );
+  }
+
+  // Retirar no tiene vuelta atrás, así que se confirma.
+  if (retirando)
+    return (
+      <Dialog
+        open
+        onOpenChange={(o) => !o && setRetirando(false)}
+        title={t("preventive.retire")}
+        description={t("preventive.retireDescription")}
+        footer={
+          <>
+            <Button variant="danger" loading={retirar.isPending} onClick={retirarla}>{t("preventive.retire")}</Button>
+            <Button variant="ghost" onClick={() => { setError(""); setRetirando(false); }}>{t("back")}</Button>
+          </>
+        }
+      >
+        {error && <Banner tone="error">{error}</Banner>}
+      </Dialog>
+    );
 
   return (
     <Dialog
@@ -483,7 +583,7 @@ function FormTarea({ complexId, actual, onClose }: { complexId: string | null; a
       }
       destructive={
         actual ? (
-          <Button variant="danger" loading={retirar.isPending} onClick={() => retirar.mutate({ id: actual.id, action: "retire" }, { onSuccess: onClose, onError: (e) => setError(mensaje(e, t("failed"))) })}>
+          <Button variant="danger" onClick={() => { setError(""); setRetirando(true); }}>
             {t("preventive.retire")}
           </Button>
         ) : undefined

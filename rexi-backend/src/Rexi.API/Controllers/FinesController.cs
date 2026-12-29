@@ -125,6 +125,13 @@ public sealed class ComplexFinesController(ISender sender) : ControllerBase
     public async Task<IActionResult> RejectAppeal(Guid complexId, Guid id, ReasonRequest body, CancellationToken ct) =>
         Done(await sender.Send(new ResolveAppealCommand(complexId, id, false, body.Reason), ct));
 
+    /// <summary>Deshace la última decisión en el primer minuto. No aplica a una multa anulada.</summary>
+    [HttpPost("{id:guid}/undo")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Undo(Guid complexId, Guid id, CancellationToken ct) =>
+        Done(await sender.Send(new UndoFineDecisionCommand(complexId, id), ct));
+
     /// <summary>Foto de evidencia del vigilante.</summary>
     [HttpGet("{id:guid}/evidence")]
     [ProducesResponseType(StatusCodes.Status200OK)]

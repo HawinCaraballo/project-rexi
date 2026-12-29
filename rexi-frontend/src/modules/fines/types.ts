@@ -11,7 +11,8 @@ export type FineEventKind =
   | "becameFinal"
   | "charged"
   | "released"
-  | "annulled";
+  | "annulled"
+  | "undone";
 
 export interface FineRow {
   id: string;

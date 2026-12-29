@@ -11,6 +11,7 @@ import { Field, MoneyField, Select, TextArea } from "@/components/ui/Field";
 import { FileField } from "@/components/ui/FileField";
 import { Pagination } from "@/components/ui/Pagination";
 import { Segmented } from "@/components/ui/Segmented";
+import { useAviso, type Avisar } from "@/components/ui/useAviso";
 import { Panel } from "@/app/_wireframes/Shell";
 import { fieldErrors, isApiError } from "@/lib/apiErrors";
 import { fechaConAnio, fechaCorta, hoy, nombrePeriodo } from "@/lib/fechas";
@@ -28,6 +29,7 @@ import {
   useSaveBudget,
   useSaveExpense,
   useSaveReserveFund,
+  useUndoVoidExpense,
   useVoidExpense,
 } from "@/modules/expenses/hooks/useExpenses";
 import { expenseService } from "@/modules/expenses/services/expenseService";
@@ -48,6 +50,7 @@ export function Gastos() {
   const { id } = useActiveComplexId();
   const complexId = listo ? id : null;
   const [vista, setVista] = useState<Vista>("list");
+  const { avisar, aviso } = useAviso();
   return (
     <>
       <Segmented
@@ -60,9 +63,10 @@ export function Gastos() {
           { value: "report", label: t("views.report") },
         ]}
       />
-      {vista === "list" && <Lista complexId={complexId} />}
-      {vista === "budget" && <Presupuesto complexId={complexId} />}
+      {vista === "list" && <Lista complexId={complexId} avisar={avisar} />}
+      {vista === "budget" && <Presupuesto complexId={complexId} avisar={avisar} />}
       {vista === "report" && <Reporte complexId={complexId} />}
+      {aviso}
     </>
   );
 }
@@ -78,7 +82,7 @@ function ErrorCarga({ onRetry }: { onRetry: () => void }) {
 
 // ───────────── Lista ─────────────
 
-function Lista({ complexId }: { complexId: string | null }) {
+function Lista({ complexId, avisar }: { complexId: string | null; avisar: Avisar }) {
   const t = useTranslations("gastos");
   const anio = hoy().slice(0, 4);
   const [mes, setMes] = useState("");
@@ -146,22 +150,22 @@ function Lista({ complexId }: { complexId: string | null }) {
         empty={<EmptyState title={t("empty.title")} description={t("empty.description")} />}
       />
       {q.data && <Pagination page={pagina} pageSize={PAGE} total={q.data.page.totalCount} onChange={setPagina} label={t("title")} />}
-      <Detalle complexId={complexId} id={abierto} onClose={() => setAbierto(null)} onEdit={(x) => { setAbierto(null); setEditando(x); }} />
-      <Formulario complexId={complexId} gasto={editando} onClose={() => setEditando(null)} />
-      <NuevaCategoria complexId={complexId} open={nuevaCategoria} onClose={() => setNuevaCategoria(false)} />
+      <Detalle complexId={complexId} id={abierto} onClose={() => setAbierto(null)} onEdit={(x) => { setAbierto(null); setEditando(x); }} avisar={avisar} />
+      <Formulario complexId={complexId} gasto={editando} onClose={() => setEditando(null)} avisar={avisar} />
+      <NuevaCategoria complexId={complexId} open={nuevaCategoria} onClose={() => setNuevaCategoria(false)} avisar={avisar} />
     </>
   );
 }
 
 // ───────────── Registrar o corregir ─────────────
 
-function Formulario({ complexId, gasto, onClose }: { complexId: string | null; gasto: Expense | "nuevo" | null; onClose: () => void }) {
+function Formulario({ complexId, gasto, onClose, avisar }: { complexId: string | null; gasto: Expense | "nuevo" | null; onClose: () => void; avisar: Avisar }) {
   // La clave reinicia el formulario cada vez que se abre otro gasto.
   const open = gasto !== null;
-  return open ? <FormularioAbierto key={gasto === "nuevo" ? "nuevo" : gasto.id} complexId={complexId} gasto={gasto} onClose={onClose} /> : null;
+  return open ? <FormularioAbierto key={gasto === "nuevo" ? "nuevo" : gasto.id} complexId={complexId} gasto={gasto} onClose={onClose} avisar={avisar} /> : null;
 }
 
-function FormularioAbierto({ complexId, gasto, onClose }: { complexId: string | null; gasto: Expense | "nuevo"; onClose: () => void }) {
+function FormularioAbierto({ complexId, gasto, onClose, avisar }: { complexId: string | null; gasto: Expense | "nuevo"; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("gastos");
   const categorias = useExpenseCategories(complexId);
   const guardar = useSaveExpense(complexId);
@@ -196,7 +200,10 @@ function FormularioAbierto({ complexId, gasto, onClose }: { complexId: string | 
     guardar.mutate(
       { id: actual?.id, form },
       {
-        onSuccess: onClose,
+        onSuccess: () => {
+          onClose();
+          avisar(t(actual ? "done.edited" : "done.registered"));
+        },
         onError: (err) => {
           const campos = fieldErrors(err, { categoryId: "categoryId", description: "description", supplier: "supplier", date: "date", amount: "amount" });
           if (Object.keys(campos).length) return setErrores(campos as Record<string, string>);
@@ -243,7 +250,7 @@ function FormularioAbierto({ complexId, gasto, onClose }: { complexId: string | 
   );
 }
 
-function NuevaCategoria({ complexId, open, onClose }: { complexId: string | null; open: boolean; onClose: () => void }) {
+function NuevaCategoria({ complexId, open, onClose, avisar }: { complexId: string | null; open: boolean; onClose: () => void; avisar: Avisar }) {
   const t = useTranslations("gastos");
   const crear = useCreateCategory(complexId);
   const [nombre, setNombre] = useState("");
@@ -259,7 +266,10 @@ function NuevaCategoria({ complexId, open, onClose }: { complexId: string | null
     if (!nombre.trim()) return setError(t("category.required"));
     setError("");
     crear.mutate(nombre.trim(), {
-      onSuccess: cerrar,
+      onSuccess: () => {
+        cerrar();
+        avisar(t("done.category"));
+      },
       onError: (e) => setError(fieldErrors(e, { name: "name" }).name ?? t("category.failed")),
     });
   }
@@ -284,10 +294,11 @@ function NuevaCategoria({ complexId, open, onClose }: { complexId: string | null
 
 // ───────────── Detalle y anulación ─────────────
 
-function Detalle({ complexId, id, onClose, onEdit }: { complexId: string | null; id: string | null; onClose: () => void; onEdit: (x: Expense) => void }) {
+function Detalle({ complexId, id, onClose, onEdit, avisar }: { complexId: string | null; id: string | null; onClose: () => void; onEdit: (x: Expense) => void; avisar: Avisar }) {
   const t = useTranslations("gastos");
   const q = useExpense(complexId, id);
   const anular = useVoidExpense(complexId);
+  const deshacer = useUndoVoidExpense(complexId);
   const [anulando, setAnulando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [campo, setCampo] = useState("");
@@ -308,7 +319,11 @@ function Detalle({ complexId, id, onClose, onEdit }: { complexId: string | null;
     anular.mutate(
       { id: id!, reason: motivo.trim() },
       {
-        onSuccess: cerrar,
+        onSuccess: () => {
+          const anulado = id!;
+          cerrar();
+          avisar(t("done.voided"), () => deshacer.mutateAsync(anulado));
+        },
         // Un 409 (ya estaba anulado) trae su título listo para mostrar.
         onError: (e) => setError(isApiError(e) && e.status === 409 ? [e.title, e.detail].filter(Boolean).join(". ") : t("void.failed")),
       },
@@ -383,7 +398,7 @@ function Detalle({ complexId, id, onClose, onEdit }: { complexId: string | null;
 
 // ───────────── Presupuesto ─────────────
 
-function Presupuesto({ complexId }: { complexId: string | null }) {
+function Presupuesto({ complexId, avisar }: { complexId: string | null; avisar: Avisar }) {
   const t = useTranslations("gastos");
   const actual = Number(hoy().slice(0, 4));
   const [anio, setAnio] = useState(actual);
@@ -427,8 +442,8 @@ function Presupuesto({ complexId }: { complexId: string | null }) {
           {t("budget.totals", { budgeted: formatCOP(q.data.totalBudgeted), executed: formatCOP(q.data.totalExecuted) })}
         </p>
       )}
-      <FondoReserva complexId={complexId} />
-      {editando && q.data && <EditarPresupuesto key={anio} complexId={complexId} anio={anio} filas={filas} onClose={() => setEditando(false)} />}
+      <FondoReserva complexId={complexId} avisar={avisar} />
+      {editando && q.data && <EditarPresupuesto key={anio} complexId={complexId} anio={anio} filas={filas} onClose={() => setEditando(false)} avisar={avisar} />}
     </>
   );
 }
@@ -438,11 +453,13 @@ function EditarPresupuesto({
   anio,
   filas,
   onClose,
+  avisar,
 }: {
   complexId: string | null;
   anio: number;
   filas: { categoryId: string; category: string; budgeted: number }[];
   onClose: () => void;
+  avisar: Avisar;
 }) {
   const t = useTranslations("gastos");
   const guardar = useSaveBudget(complexId, anio);
@@ -453,7 +470,7 @@ function EditarPresupuesto({
     setError("");
     guardar.mutate(
       filas.filter((f) => Number(valores[f.categoryId]) > 0).map((f) => ({ categoryId: f.categoryId, amount: Number(valores[f.categoryId]) })),
-      { onSuccess: onClose, onError: () => setError(t("budget.failed")) },
+      { onSuccess: () => { onClose(); avisar(t("done.budget")); }, onError: () => setError(t("budget.failed")) },
     );
   }
 
@@ -480,24 +497,22 @@ function EditarPresupuesto({
   );
 }
 
-function FondoReserva({ complexId }: { complexId: string | null }) {
+function FondoReserva({ complexId, avisar }: { complexId: string | null; avisar: Avisar }) {
   const t = useTranslations("gastos");
   const q = useReserveFund(complexId);
   const guardar = useSaveReserveFund(complexId);
   const [tipo, setTipo] = useState<ReserveKind | "none" | null>(null);
   const [valor, setValor] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [guardado, setGuardado] = useState(false);
   const kind = tipo ?? q.data?.kind ?? "none";
   const num = valor ?? (q.data ? String(q.data.value) : "");
 
   function enviar() {
     if (kind !== "none" && !(Number(num) > 0)) return setError(kind === "percent" ? t("reserve.percentRequired") : t("reserve.amountRequired"));
     setError("");
-    setGuardado(false);
     guardar.mutate(
       { kind, value: kind === "none" ? undefined : Number(num) },
-      { onSuccess: () => setGuardado(true), onError: (e) => setError(fieldErrors(e, { value: "value", kind: "kind" }).value ?? t("reserve.failed")) },
+      { onSuccess: () => avisar(t("reserve.saved")), onError: (e) => setError(fieldErrors(e, { value: "value", kind: "kind" }).value ?? t("reserve.failed")) },
     );
   }
 
@@ -505,17 +520,16 @@ function FondoReserva({ complexId }: { complexId: string | null }) {
     <Panel title={t("reserve.title")}>
       <p className="type-body-sm text-text-secondary">{t("reserve.description")}</p>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <Select label={t("reserve.kind")} value={kind} onChange={(e) => { setTipo(e.target.value as ReserveKind | "none"); setGuardado(false); }}>
+        <Select label={t("reserve.kind")} value={kind} onChange={(e) => { setTipo(e.target.value as ReserveKind | "none"); }}>
           <option value="none">{t("reserve.none")}</option>
           <option value="percent">{t("reserve.percent")}</option>
           <option value="fixed">{t("reserve.fixed")}</option>
         </Select>
-        {kind === "percent" && <Field label={t("reserve.percentLabel")} name="porcentaje" inputMode="decimal" value={num} error={error} onChange={(e) => { setValor(e.target.value.replace(",", ".")); setGuardado(false); }} />}
-        {kind === "fixed" && <MoneyField label={t("reserve.amountLabel")} name="valor-fondo" value={num} error={error} onValueChange={(v) => { setValor(v); setGuardado(false); }} />}
+        {kind === "percent" && <Field label={t("reserve.percentLabel")} name="porcentaje" inputMode="decimal" value={num} error={error} onChange={(e) => { setValor(e.target.value.replace(",", ".")); }} />}
+        {kind === "fixed" && <MoneyField label={t("reserve.amountLabel")} name="valor-fondo" value={num} error={error} onValueChange={setValor} />}
         <Button loading={guardar.isPending} onClick={enviar}>{t("reserve.save")}</Button>
       </div>
       {kind === "none" && error && <Banner tone="error">{error}</Banner>}
-      {guardado && <p role="status" className="type-body">{t("reserve.saved")}</p>}
     </Panel>
   );
 }

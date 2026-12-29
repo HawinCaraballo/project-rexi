@@ -24,6 +24,8 @@ export const complexFineService = {
     apiClient.post(`/complexes/${complexId}/fines/${id}/annul`, { reason }).then(() => undefined),
   resolveAppeal: (complexId: string, id: string, accept: boolean, reason: string) =>
     apiClient.post(`/complexes/${complexId}/fines/${id}/appeal/${accept ? "accept" : "reject"}`, { reason }).then(() => undefined),
+  /** Deshace la última decisión, en el primer minuto. */
+  undo: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/fines/${id}/undo`).then(() => undefined),
   /** Descarga con la sesión y devuelve una URL temporal para abrir el archivo. */
   file: (complexId: string, id: string, appeal: boolean) =>
     apiClient

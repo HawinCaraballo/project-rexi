@@ -38,6 +38,13 @@ public sealed class IncidentsController(ISender sender) : ControllerBase
     public async Task<ActionResult<IncidentDetailDto>> Status(Guid complexId, Guid id, StatusRequest body, CancellationToken ct) =>
         body.Status is null ? this.ToProblem(new Error(ErrorKind.Validation, "Elige el estado")) : Reply(await sender.Send(new ChangeIncidentStatusCommand(complexId, id, body.Status.Value, body.Note), ct));
 
+    /// <summary>Deshace el último cambio de estado en el primer minuto.</summary>
+    [HttpPost("{id:guid}/undo")]
+    [ProducesResponseType<IncidentDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<IncidentDetailDto>> Undo(Guid complexId, Guid id, CancellationToken ct) =>
+        Reply(await sender.Send(new UndoIncidentStatusCommand(complexId, id), ct));
+
     /// <summary>Corrige la prioridad (y la categoría): queda quién la cambió y la sugerencia original.</summary>
     [HttpPut("{id:guid}/priority")]
     [ProducesResponseType<IncidentDetailDto>(StatusCodes.Status200OK)]

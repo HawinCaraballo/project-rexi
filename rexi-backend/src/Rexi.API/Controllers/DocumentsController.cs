@@ -70,6 +70,16 @@ public sealed class DocumentsController(ISender sender) : ControllerBase
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
     }
 
+    /// <summary>Deshace el retiro en el primer minuto.</summary>
+    [HttpPost("{id:guid}/undo")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Undo(Guid complexId, Guid id, CancellationToken ct)
+    {
+        var result = await sender.Send(new UndoRetireDocumentCommand(complexId, id), ct);
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+    }
+
     /// <summary>El PDF vigente, o el de una versión anterior con <c>versionId</c>.</summary>
     [HttpGet("{id:guid}/file")]
     [ProducesResponseType(StatusCodes.Status200OK)]

@@ -137,7 +137,8 @@
     "event": {
       "created": "Registrado",
       "edited": "Corregido",
-      "voided": "Anulado"
+      "voided": "Anulado",
+      "undone": "Anulación deshecha"
     },
     "noBudget": "Sin presupuesto",
     "cols": {
@@ -260,6 +261,13 @@
       "totals": "Gastos: {expenses} | Recaudo: {collected}",
       "byCategory": "Gastos por categoría",
       "reserveBalance": "Saldo del fondo: {amount}"
+    },
+    "done": {
+      "registered": "Gasto registrado.",
+      "edited": "Gasto corregido.",
+      "voided": "Gasto anulado.",
+      "category": "Categoría creada.",
+      "budget": "Presupuesto guardado."
     }
   },
   "encuestas": {
@@ -350,6 +358,11 @@
       "failed": "No pudimos guardar tu voto.",
       "participation": "Participación {percent} %",
       "closedSoon": "Ya no recibe votos."
+    },
+    "done": {
+      "published": "Encuesta publicada.",
+      "closed": "Encuesta cerrada.",
+      "cancelled": "Encuesta cancelada."
     }
   },
   "mantenimiento": {
@@ -383,7 +396,8 @@
       "resolved": "Resuelta",
       "closed": "Cerrada",
       "reopened": "Reabierta",
-      "note": "Nota"
+      "note": "Nota",
+      "undone": "Cambio deshecho"
     },
     "views": {
       "label": "Vista",
@@ -480,7 +494,8 @@
       "descriptionRequired": "Describe la tarea",
       "everyInvalid": "Escribe un número entre 1 y 365",
       "nextRequired": "Elige la próxima fecha",
-      "nextPast": "Debe ser hoy o una fecha futura"
+      "nextPast": "Debe ser hoy o una fecha futura",
+      "retireDescription": "Deja de crear solicitudes y no se puede reactivar. Si la necesitas después, crea una nueva."
     },
     "mine": {
       "title": "Mantenimiento",
@@ -498,6 +513,23 @@
       "reopen": "Reabrir",
       "confirmed": "Gracias, cerramos la solicitud.",
       "reopened": "Reabrimos la solicitud."
+    },
+    "back": "Volver",
+    "done": {
+      "created": "Solicitud creada.",
+      "assigned": "Solicitud asignada.",
+      "reassigned": "Solicitud reasignada.",
+      "inProgress": "Solicitud en curso.",
+      "resolved": "Solicitud resuelta.",
+      "closed": "Solicitud cerrada.",
+      "note": "Nota guardada.",
+      "providerSaved": "Proveedor guardado.",
+      "providerOn": "Proveedor activado.",
+      "providerOff": "Proveedor desactivado.",
+      "taskSaved": "Tarea guardada.",
+      "taskPaused": "Tarea pausada.",
+      "taskResumed": "Tarea reanudada.",
+      "taskRetired": "Tarea retirada."
     }
   },
   "notificaciones": {
@@ -635,7 +667,8 @@
       "inReview": "En revisión",
       "attended": "Atendida",
       "discarded": "Descartada",
-      "note": "Nota"
+      "note": "Nota",
+      "undone": "Cambio deshecho"
     },
     "actions": {
       "priority": "Prioridad",
@@ -661,6 +694,13 @@
       "photoHelp": "Opcional. JPG, PNG, HEIC o WEBP de hasta 10 MB.",
       "send": "Enviar reporte",
       "failed": "No pudimos enviar el reporte. Inténtalo de nuevo."
+    },
+    "done": {
+      "inReview": "Novedad en revisión.",
+      "attended": "Novedad atendida.",
+      "discarded": "Novedad descartada.",
+      "priority": "Prioridad guardada.",
+      "note": "Nota guardada."
     }
   },
   "documentos": {
@@ -749,6 +789,11 @@
       "emptyDescription": "Cuando un residente pregunte algo que no está en los documentos, lo verás aquí.",
       "noResults": "Ninguna pregunta coincide",
       "noResultsDescription": "Prueba con otra palabra."
+    },
+    "done": {
+      "uploaded": "Documento guardado.",
+      "version": "Versión nueva guardada.",
+      "retired": "Documento retirado."
     }
   },
   "asistente": {
@@ -873,7 +918,8 @@
       "becameFinal": "Quedó firme",
       "charged": "Cobrada en la cuota",
       "released": "Sacada de la cuota",
-      "annulled": "Anulada"
+      "annulled": "Anulada",
+      "undone": "Decisión deshecha"
     },
     "cols": {
       "unit": "Unidad",
@@ -935,8 +981,7 @@
       "confirmAccept": "Aceptar apelación",
       "confirmRejectAppeal": "Rechazar apelación",
       "back": "Volver",
-      "failed": "No pudimos guardar la decisión. Revisa la conexión y vuelve a intentarlo.",
-      "done": "Listo. La decisión quedó guardada."
+      "failed": "No pudimos guardar la decisión. Revisa la conexión y vuelve a intentarlo."
     },
     "gate": {
       "title": "Proponer multa",
@@ -977,6 +1022,13 @@
       "appealSent": "Apelación enviada. La administración te responde aquí.",
       "resolution": "Respuesta de la administración",
       "chargedNote": "Esta multa ya se cobró en tu cuenta."
+    },
+    "done": {
+      "approve": "Multa aprobada.",
+      "reject": "Multa rechazada.",
+      "annul": "Multa anulada.",
+      "accept": "Apelación aceptada.",
+      "dismiss": "Apelación rechazada."
     }
   },
   "perfil": {
@@ -1013,5 +1065,10 @@
       "save": "No se pudieron guardar los cambios. Revisa la conexión e intenta de nuevo.",
       "logout": "No se pudo cerrar la sesión. Revisa la conexión e intenta de nuevo."
     }
+  },
+  "avisos": {
+    "undo": "Deshacer",
+    "undone": "Listo, se deshizo el cambio.",
+    "undoFailed": "No se pudo deshacer. Revisa la conexión e intenta de nuevo."
   }
 }

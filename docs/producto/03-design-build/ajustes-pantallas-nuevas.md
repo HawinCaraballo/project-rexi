@@ -12,10 +12,8 @@ Prioridad: **1** confunde o puede causar un error; **2** rompe la jerarquía o u
 
 | # | P | Dónde | Qué pasa | Ajuste |
 |---|---|---|---|---|
-| 1 | 1 | Administradora › Mantenimiento | «Estado» y «Zona» quedan a distinta altura: la ayuda «Elige una zona para ver su historial.» empuja el campo. «Nueva solicitud» va en la misma fila que los filtros | Filtros en `BarraLista` + `Filtrar`, alineados arriba; la ayuda, fuera de la fila; la acción principal, en el encabezado |
-| 2 | 1 | Multas, Gastos, Mantenimiento, Encuestas, Extraordinarias, Documentos, Novedades | Decidir o guardar no ofrece «Deshacer» ni un aviso de que quedó hecho | `Toast` al guardar y `UndoToast` en las decisiones, como en comprobantes y vehículos |
 | 3 | 2 | Administradora › Gastos y Multas | Filtros apilados, uno por fila y a todo el ancho: empujan la tabla hacia abajo | `BarraLista` + `Filtrar` en una línea (patrón del 2026-12-14) |
-| 4 | 2 | Administradora › Gastos, Extraordinarias, Documentos, Encuestas, Mantenimiento | La acción principal cambia de lugar en cada pantalla: bajo el aviso, bajo los filtros o entre ellos | Siempre en el encabezado, con `aside` de `PageTitle` |
+| 4 | 2 | Administradora › Gastos, Extraordinarias, Documentos, Encuestas | La acción principal cambia de lugar en cada pantalla: bajo el aviso, bajo los filtros o entre ellos | Siempre en el encabezado, con `aside` de `PageTitle` |
 | 5 | 2 | Administradora › Gastos | «Total de gastos registrados» y «Agregar categoría» compiten con la lista | Total como cifra del resumen; «Agregar categoría», dentro de Presupuesto |
 | 6 | 2 | Administradora › Multas | «Por aprobar: 1» es un texto suelto entre los filtros y la tabla | Aviso o filtro rápido que lleve a las que esperan decisión |
 | 7 | 2 | Menú de la administradora | «Comunidad» tiene 9 entradas y el menú ya no cabe en 900 px de alto | Reagrupar; propuesta por hacer |
@@ -28,3 +26,5 @@ Prioridad: **1** confunde o puede causar un error; **2** rompe la jerarquía o u
 
 ## Hecho
 - Menú de perfil bajo el avatar (datos, contraseña, idioma y cerrar sesión), 2026-12-29. Antes no había forma de cerrar sesión desde la app.
+- (1) Mantenimiento: «Zona» y «Filtrar» en una línea, la ayuda fuera de la fila y la acción principal de cada pestaña en el encabezado, 2026-12-29.
+- (2) Multas, Gastos, Mantenimiento, Encuestas, Extraordinarias, Documentos y Novedades: aviso al guardar y «Deshacer» en las decisiones, 2026-12-29. No tienen «Deshacer» y piden confirmación: anular una multa, cerrar o cancelar una encuesta, cancelar una extraordinaria y retirar una tarea preventiva. Reasignar una solicitud tampoco lo tiene: se vuelve a asignar.

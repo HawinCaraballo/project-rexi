@@ -154,6 +154,13 @@ public class MaintenanceEndpointsTests(RexiApiFactory factory)
             Assert.Equal("created,assigned,started,resolved", string.Join(",", kinds));
             Assert.All(resolved.GetProperty("events").EnumerateArray(), e => Assert.False(string.IsNullOrEmpty(e.GetProperty("by").GetString())));
 
+            // Deshacer vuelve un paso atrás y queda en la bitácora; dos veces seguidas, no.
+            var undone = await Json(await admin.PostAsync($"{Base}/tickets/{id}/undo", null), HttpStatusCode.OK);
+            Assert.Equal("inProgress", undone.GetProperty("ticket").GetProperty("status").GetString());
+            Assert.Equal("undone", undone.GetProperty("events").EnumerateArray().Last().GetProperty("kind").GetString());
+            Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{Base}/tickets/{id}/undo", null)).StatusCode);
+            await Json(await admin.PostAsJsonAsync($"{Base}/tickets/{id}/status", new { status = "resolved" }), HttpStatusCode.OK);
+
             var closed = await Json(await admin.PostAsJsonAsync($"{Base}/tickets/{id}/status", new { status = "closed" }), HttpStatusCode.OK);
             Assert.Equal("closed", closed.GetProperty("ticket").GetProperty("status").GetString());
             Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"{Base}/tickets/{id}/notes", new { note = "Tarde" })).StatusCode);

@@ -68,6 +68,16 @@ public sealed class KnowledgeDocument : AuditableEntity
         return true;
     }
 
+    /// <summary>Deshace el retiro recién hecho. El documento no guarda quién lo retiró, así que solo se mira el tiempo.</summary>
+    public bool UndoRetire(DateTimeOffset now)
+    {
+        if (!Retired || RetiredAt is not { } at || now - at > UndoRules.Window) return false;
+        Retired = false;
+        RetiredAt = null;
+        UpdatedAt = now;
+        return true;
+    }
+
     public bool Retire(DateTimeOffset now)
     {
         if (Retired) return false;

@@ -31,6 +31,8 @@ public enum ExpenseEventKind
     Created,
     Edited,
     Voided,
+    /// <summary>La administración deshizo la anulación.</summary>
+    Undone,
 }
 
 /// <summary>Un paso del historial del gasto: quién y cuándo. No se edita.</summary>
@@ -96,6 +98,18 @@ public sealed class Expense : AuditableEntity
         VoidedAt = now;
         UpdatedAt = now;
         return new ExpenseEvent { ExpenseId = Id, At = now, Kind = ExpenseEventKind.Voided, By = by, Detail = VoidReason };
+    }
+
+    /// <summary>Deshace la anulación recién hecha: vuelve a sumar en los totales.</summary>
+    public ExpenseEvent? UndoVoid(string by, DateTimeOffset now)
+    {
+        var last = Events.MaxBy(e => e.At);
+        if (Status != ExpenseStatus.Voided || last?.Kind != ExpenseEventKind.Voided || !UndoRules.Allows(last.By, last.At, by, now)) return null;
+        Status = ExpenseStatus.Active;
+        VoidReason = null;
+        VoidedAt = null;
+        UpdatedAt = now;
+        return new ExpenseEvent { ExpenseId = Id, At = now, Kind = ExpenseEventKind.Undone, By = by };
     }
 }
 

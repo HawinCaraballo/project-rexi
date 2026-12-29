@@ -13,6 +13,8 @@ export const documentService = {
   addVersion: (complexId: string, id: string, form: FormData) =>
     apiClient.post<DocumentDetail>(`/complexes/${complexId}/documents/${id}/versions`, form, multipart).then((r) => r.data),
   retire: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/documents/${id}/retire`).then(() => undefined),
+  /** Deshace el retiro, en el primer minuto. */
+  undoRetire: (complexId: string, id: string) => apiClient.post(`/complexes/${complexId}/documents/${id}/undo`).then(() => undefined),
   /** Descarga con la sesión y abre el PDF (el vigente, o una versión anterior). */
   open: async (complexId: string, id: string, versionId?: string) => {
     const r = await apiClient.get<Blob>(`/complexes/${complexId}/documents/${id}/file`, { params: { versionId }, responseType: "blob" });

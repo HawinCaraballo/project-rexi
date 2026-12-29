@@ -229,6 +229,26 @@ public sealed class ChangeIncidentStatusHandler(
     }
 }
 
+/// <summary>Deshace el último cambio de estado, dentro del primer minuto. El aviso que ya recibió quien reportó no se retira (*Supuesto*).</summary>
+public sealed record UndoIncidentStatusCommand(Guid ComplexId, Guid Id) : IRequest<Result<IncidentDetailDto>>;
+
+public sealed class UndoIncidentStatusHandler(
+    IIncidentRepository repo, IResidentialRepository complexes, IIdentityService identity, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts)
+    : IRequestHandler<UndoIncidentStatusCommand, Result<IncidentDetailDto>>
+{
+    public async Task<Result<IncidentDetailDto>> Handle(UndoIncidentStatusCommand r, CancellationToken ct)
+    {
+        var found = await IncidentView.OfComplexAsync(repo, complexes, user, r.ComplexId, r.Id, ct);
+        if (found.IsFailure) return Result.Failure<IncidentDetailDto>(found.Error!);
+        var i = found.Value!;
+        if (i.Undo(await IncidentView.ActorAsync(identity, user, ct), clock.GetUtcNow()) is not { } e) return Result.Failure<IncidentDetailDto>(IncidentErrors.CannotUndo);
+        repo.Add(e);
+        await repo.SaveChangesAsync(ct);
+        if (i.Priority == IncidentPriority.Urgent) await alerts.ChangedAsync(i.ComplexId, ct);
+        return Result.Success(await IncidentView.DetailAsync(repo, i, ct));
+    }
+}
+
 /// <summary>La administración corrige la prioridad (y la categoría): queda quién la cambió y la sugerencia original.</summary>
 public sealed record ChangeIncidentPriorityCommand(Guid ComplexId, Guid Id, IncidentPriority? Priority, IncidentCategory? Category) : IRequest<Result<IncidentDetailDto>>;
 

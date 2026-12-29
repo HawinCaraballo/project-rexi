@@ -86,6 +86,8 @@ public static class MaintenanceErrors
     public static readonly Error PhotoMissing = new(ErrorKind.NotFound, "Esta solicitud no tiene foto.");
     public static readonly Error NoComplex = new(ErrorKind.Forbidden, "Solo quienes están en un conjunto pueden pedir mantenimiento.");
 
+    public static readonly Error CannotUndo = new(ErrorKind.Conflict, "Ya no se puede deshacer. Actualiza la página.");
+
     public static Error Transition(TicketStatus from, string target) =>
         new(ErrorKind.Conflict, $"No se puede pasar de «{Label(from)}» a «{target}».", $"Siguiente paso: {Ticket.NextStep(from)}.");
 

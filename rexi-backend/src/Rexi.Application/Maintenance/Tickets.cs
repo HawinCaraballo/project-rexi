@@ -225,6 +225,25 @@ public sealed class ChangeTicketStatusHandler(
     }
 }
 
+/// <summary>Deshace el último cambio de estado, dentro del primer minuto. El aviso que ya recibió quien pidió el arreglo no se retira (*Supuesto*).</summary>
+public sealed record UndoTicketStatusCommand(Guid ComplexId, Guid Id) : IRequest<Result<TicketDetailDto>>;
+
+public sealed class UndoTicketStatusHandler(
+    IMaintenanceRepository repo, IResidentialRepository complexes, IIdentityService identity, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<UndoTicketStatusCommand, Result<TicketDetailDto>>
+{
+    public async Task<Result<TicketDetailDto>> Handle(UndoTicketStatusCommand r, CancellationToken ct)
+    {
+        var found = await MaintenanceView.OfComplexAsync(repo, complexes, user, r.ComplexId, r.Id, ct);
+        if (found.IsFailure) return Result.Failure<TicketDetailDto>(found.Error!);
+        var t = found.Value!;
+        if (t.Undo(await MaintenanceView.ActorAsync(identity, user, ct), clock.GetUtcNow()) is not { } e) return Result.Failure<TicketDetailDto>(MaintenanceErrors.CannotUndo);
+        repo.Add(e);
+        await repo.SaveChangesAsync(ct);
+        return Result.Success(await MaintenanceView.DetailAsync(repo, t, ct));
+    }
+}
+
 /// <summary>Nota de la administración: la última nota es la que ve el residente.</summary>
 public sealed record AddTicketNoteCommand(Guid ComplexId, Guid Id, string? Note) : IRequest<Result<TicketDetailDto>>;
 

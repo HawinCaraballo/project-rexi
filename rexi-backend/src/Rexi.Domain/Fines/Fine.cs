@@ -34,6 +34,8 @@ public enum FineEventKind
     /// <summary>La cuota en borrador que la incluía se anuló: vuelve a «Firme».</summary>
     Released,
     Annulled,
+    /// <summary>La administración deshizo su última decisión.</summary>
+    Undone,
 }
 
 /// <summary>Un paso del historial de la multa; no se edita.</summary>
@@ -146,6 +148,36 @@ public sealed class Fine : AuditableEntity
         DecisionReason = reason.Trim();
         FeeId = null;
         return Log(FineEventKind.Annulled, by, reason, now);
+    }
+
+    /// <summary>
+    /// Deshace la última decisión (aprobar, rechazar o resolver la apelación). Anular no se deshace: ya soltó la multa de su cuota
+    /// y podría cobrarse dos veces.
+    /// </summary>
+    public FineEvent? Undo(string by, DateTimeOffset now)
+    {
+        var last = Events.MaxBy(e => e.At);
+        if (last is null || FeeId is not null || !UndoRules.Allows(last.By, last.At, by, now)) return null;
+        switch (last.Kind)
+        {
+            case FineEventKind.Approved:
+                Status = FineStatus.PendingApproval;
+                Amount = null;
+                ApprovedAt = null;
+                break;
+            case FineEventKind.Rejected:
+                Status = FineStatus.PendingApproval;
+                DecisionReason = null;
+                break;
+            case FineEventKind.AppealAccepted or FineEventKind.AppealRejected:
+                Status = FineStatus.InAppeal;
+                AppealResolution = null;
+                FinalAt = null;
+                break;
+            default:
+                return null;
+        }
+        return Log(FineEventKind.Undone, by, null, now);
     }
 
     /// <summary>La cuota en borrador la toma; sigue «Firme» hasta que se envíe.</summary>

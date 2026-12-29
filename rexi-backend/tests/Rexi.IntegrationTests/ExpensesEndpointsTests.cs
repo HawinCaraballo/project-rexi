@@ -154,6 +154,12 @@ public class ExpensesEndpointsTests(RexiApiFactory factory)
             var row = month.GetProperty("page").GetProperty("items")[0];
             Assert.Equal("voided", row.GetProperty("status").GetString());
             Assert.Equal("Factura duplicada", row.GetProperty("voidReason").GetString());
+
+            // Deshacer la anulación: vuelve a sumar y queda en el historial.
+            Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{Base}/expenses/{id}/undo", null)).StatusCode);
+            Assert.Equal(1_200_000m, (await admin.GetFromJsonAsync<JsonElement>($"{Base}/expenses?month=2022-04")).GetProperty("total").GetDecimal());
+            Assert.Equal("undone", (await admin.GetFromJsonAsync<JsonElement>($"{Base}/expenses/{id}")).GetProperty("events").EnumerateArray().Last().GetProperty("kind").GetString());
+            Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{Base}/expenses/{id}/undo", null)).StatusCode);
         }
         finally { await Clean(2022); }
     }

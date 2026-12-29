@@ -40,6 +40,12 @@ export function useVoidExpense(complexId: string | null) {
   return useMutation({ mutationFn: (v: { id: string; reason: string }) => expenseService.void(complexId!, v.id, v.reason), onSuccess: refresh });
 }
 
+/** Deshace la anulación. */
+export function useUndoVoidExpense(complexId: string | null) {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (id: string) => expenseService.undoVoid(complexId!, id), onSuccess: refresh });
+}
+
 export function useExpenseCategories(complexId: string | null) {
   return useQuery({ queryKey: [...clave, "categories", complexId], queryFn: () => expenseService.categories(complexId!), enabled: Boolean(complexId) });
 }

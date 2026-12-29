@@ -16,6 +16,8 @@ export const maintenanceService = {
     apiClient.post<TicketDetail>(`/complexes/${complexId}/maintenance/tickets/${id}/assign`, { providerId, note }).then((r) => r.data),
   setStatus: (complexId: string, id: string, status: TicketStatus, note?: string) =>
     apiClient.post<TicketDetail>(`/complexes/${complexId}/maintenance/tickets/${id}/status`, { status, note }).then((r) => r.data),
+  /** Deshace el último cambio de estado, en el primer minuto. */
+  undo: (complexId: string, id: string) => apiClient.post<TicketDetail>(`/complexes/${complexId}/maintenance/tickets/${id}/undo`).then((r) => r.data),
   addNote: (complexId: string, id: string, note: string) =>
     apiClient.post<TicketDetail>(`/complexes/${complexId}/maintenance/tickets/${id}/notes`, { note }).then((r) => r.data),
   /** Descarga con la sesión y devuelve una URL temporal para abrir la foto. */

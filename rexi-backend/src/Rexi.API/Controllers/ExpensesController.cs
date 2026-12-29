@@ -74,6 +74,16 @@ public sealed class ExpensesController(ISender sender) : ControllerBase
         return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
     }
 
+    /// <summary>Deshace la anulación en el primer minuto: vuelve a sumar.</summary>
+    [HttpPost("{id:guid}/undo")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Undo(Guid complexId, Guid id, CancellationToken ct)
+    {
+        var result = await sender.Send(new UndoVoidExpenseCommand(complexId, id), ct);
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error!);
+    }
+
     [HttpGet("{id:guid}/support")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
