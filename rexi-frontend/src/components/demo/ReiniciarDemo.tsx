@@ -5,6 +5,7 @@ import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { reiniciarDemo } from "@/lib/demo/store";
+import { useComplexStore } from "@/store/complexStore";
 
 /** Vuelve la demo a los datos de ejemplo. Pide confirmación porque borra lo que se hizo en este navegador. */
 export function ReiniciarDemo() {
@@ -29,6 +30,7 @@ export function ReiniciarDemo() {
             <Button
               onClick={() => {
                 reiniciarDemo();
+                useComplexStore.getState().setActiveComplex(null);
                 setAbierto(false);
                 setListo(true);
               }}

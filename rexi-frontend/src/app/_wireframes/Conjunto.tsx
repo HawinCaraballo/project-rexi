@@ -1,40 +1,29 @@
 "use client";
 
-import { Buildings, CaretUpDown } from "@phosphor-icons/react";
 import { conjunto } from "@/data";
 import { cx } from "@/lib/format";
 import { USE_DEMO_DATA } from "@/lib/constants";
 import { useActiveComplexId, useMyComplexes } from "@/modules/residential/hooks/useResidential";
 import { useAuthStore } from "@/store/authStore";
+import { useComplexStore } from "@/store/complexStore";
+import { misConjuntos } from "@/app/[locale]/administradora/conjuntos/datos";
 import { deTurno } from "@/app/[locale]/administradora/porteria/datos";
 
 const corto = (nombre: string) => nombre.replace("Conjunto Residencial ", "");
 
 /**
  * Nombre del conjunto en la cabecera. En la demo, el de los datos de ejemplo. Con la API: la administradora ve su
- * conjunto activo (el que eligió en «Mis conjuntos»); residente y portería, el de su perfil. Sin sesión, vacío.
+ * conjunto activo (el que eligió en el selector o en «Mis conjuntos»); residente y portería, el de su perfil. Sin sesión, vacío.
  */
-function useNombreConjunto(administradora: boolean): string {
+export function useNombreConjunto(administradora: boolean): string {
   const user = useAuthStore((s) => s.user);
   const conLista = !USE_DEMO_DATA && administradora && Boolean(user);
   const { id } = useActiveComplexId(conLista);
   const lista = useMyComplexes(conLista);
-  if (USE_DEMO_DATA) return corto(conjunto.nombre);
+  const elegido = useComplexStore((s) => s.activeComplexId);
+  if (USE_DEMO_DATA) return corto((administradora && misConjuntos.find((c) => c.id === elegido)?.nombre) || conjunto.nombre);
   const nombre = (conLista ? lista.data?.find((c) => c.id === id)?.name : undefined) ?? user?.complexName;
   return nombre ? corto(nombre) : "";
-}
-
-/** Selector de conjunto de la administradora. */
-export function SelectorConjunto() {
-  const nombre = useNombreConjunto(true);
-  if (!nombre) return null;
-  return (
-    <button type="button" className="inline-flex min-h-target min-w-0 items-center gap-2 rounded-md px-2 type-label hover:bg-surface-hover">
-      <Buildings size={20} aria-hidden className="shrink-0 text-text-secondary" />
-      <span className="truncate">{nombre}</span>
-      <CaretUpDown size={16} aria-hidden className="shrink-0 text-text-tertiary" />
-    </button>
-  );
 }
 
 /** El conjunto en la cabecera del residente y de las pantallas de acceso. */

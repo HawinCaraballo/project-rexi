@@ -46,7 +46,8 @@ import {
 import { cx } from "@/lib/format";
 import { USE_DEMO_DATA } from "@/lib/constants";
 import { MenuPerfil } from "@/modules/auth/components/MenuPerfil";
-import { NombreConjunto, SelectorConjunto, TurnoPorteria } from "./Conjunto";
+import { NombreConjunto, TurnoPorteria } from "./Conjunto";
+import { SelectorConjunto } from "./SelectorConjunto";
 import { MenuMovil } from "./MenuMovil";
 
 export type Surface = "administradora" | "porteria" | "residente" | "acceso" | "porteria-acceso";
@@ -280,7 +281,7 @@ export function Marco({
             <MenuMovil claseLateral="bg-primary text-on-primary">
               <Lateral current={current} id="menu-celular" />
             </MenuMovil>
-            <SelectorConjunto />
+            <SelectorConjunto seccion={activo(navAdministradora.flatMap((g) => g.items), current) ?? "/administradora"} />
             <label className="ml-auto hidden min-h-10 w-80 items-center gap-2 rounded-md border-2 border-border-control bg-surface px-3 has-focus-visible:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus tablet:flex">
               <MagnifyingGlass size={20} aria-hidden className="text-text-tertiary" />
               <span className="sr-only">{t("search")}</span>

@@ -106,7 +106,8 @@ Archivo: [`app/_wireframes/Shell.tsx`](../../03-design-build/prototype/src/app/_
 
 - **Ítem activo:** el destino más largo que coincide con la ruta (las subpantallas marcan su sección). Lleva `aria-current="page"`, relleno, peso 600 e ícono `fill`.
 - **Marca:** «R» + «Rexi», enlace con nombre accesible «Rexi: cambiar de perfil». En la demo lleva al selector de perfil; en el producto llevará al inicio de cada perfil (*Dato pendiente*, igual que el logo).
-- **En el prototipo no hacen nada:** el selector del conjunto, la búsqueda global, las notificaciones y el avatar de la barra superior. Su comportamiento es *Dato pendiente*.
+- **Selector del conjunto (CEO, 2026-12-29):** abre la lista de conjuntos de la administradora con buscador por nombre o ciudad, porque puede crecer. El activo va marcado; elegir otro mantiene la sección y sale de detalles y formularios. Al final, «Ver todos mis conjuntos».
+- **En el prototipo no hacen nada:** la búsqueda global, las notificaciones y el avatar de la barra superior. Su comportamiento es *Dato pendiente*.
 - **Prop `states`:** es la barra del prototipo (`StateBar`). No es producto.
 
 ### Piezas de la plantilla (mismo archivo)

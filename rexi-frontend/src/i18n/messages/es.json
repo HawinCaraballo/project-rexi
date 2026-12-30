@@ -62,7 +62,16 @@
     "back": "Volver",
     "search": "Buscar",
     "searchPlaceholder": "Buscar unidad, residente o placa",
-    "notifications": "Notificaciones"
+    "notifications": "Notificaciones",
+    "changeComplex": "cambiar de conjunto",
+    "searchComplex": "Buscar conjunto o ciudad",
+    "myComplexes": "Mis conjuntos",
+    "allComplexes": "Ver todos mis conjuntos",
+    "noComplexes": "Ningún conjunto coincide. Prueba con otro nombre.",
+    "complexesFound": "{n, plural, one {# conjunto} other {# conjuntos}}",
+    "loadingComplexes": "Cargando tus conjuntos…",
+    "complexesError": "No se pudieron cargar tus conjuntos. Revisa la conexión.",
+    "retry": "Reintentar"
   },
   "language": {
     "label": "Idioma",
