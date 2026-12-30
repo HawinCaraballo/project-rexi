@@ -1608,10 +1608,35 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("kind");
 
+                    b.Property<Guid?>("LocalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("local_id");
+
                     b.Property<string>("Note")
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)")
                         .HasColumnName("note");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("review_reason");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<DateTimeOffset?>("SyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("synced_at");
+
+                    b.Property<Guid?>("SyncedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("synced_by");
 
                     b.Property<DateTimeOffset?>("UndoneAt")
                         .HasColumnType("timestamp with time zone")
@@ -1656,6 +1681,11 @@ namespace Rexi.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ComplexId", "At")
                         .HasDatabaseName("ix_events_complex_id_at");
+
+                    b.HasIndex("ComplexId", "LocalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_events_complex_id_local_id")
+                        .HasFilter("local_id IS NOT NULL");
 
                     b.ToTable("events", "gate");
                 });

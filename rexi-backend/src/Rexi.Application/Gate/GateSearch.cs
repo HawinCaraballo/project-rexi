@@ -287,7 +287,7 @@ public sealed class GetGateLogHandler(IGateRepository repo, IGateShiftRepository
 
 public static class GateEventMapping
 {
-    public static GateEventDto ToDto(this GateEvent e) => new(e.Id, e.Kind, e.Who, e.UnitLabel, e.Note, e.At, e.VoidedBy is not null);
+    public static GateEventDto ToDto(this GateEvent e) => new(e.Id, e.Kind, e.Who, e.UnitLabel, e.Note, e.At, e.VoidedBy is not null, e.SyncedAt is not null, e.ReviewReason, e.ReviewedAt is not null);
 }
 
 /// <summary>CU-1.05.03 «Dice ser residente»: se elige la unidad y se compara el documento con los de la unidad.</summary>

@@ -47,6 +47,18 @@ public interface IGateRepository
     /// <summary>Reglas del conjunto (E09): cupos de visitantes y reglas de mora.</summary>
     Task<Rexi.Application.Rules.RuleSet> RulesAsync(Guid complexId, CancellationToken ct);
     Task<Rexi.Application.Rules.UnitArrears> ArrearsAsync(Guid complexId, Guid unitId, DateOnly today, Rexi.Application.Rules.RuleSet rules, CancellationToken ct);
+    /// <summary>Placas que entran hoy: aprobadas o con una placa autorizada mientras se revisa el cambio. `Inside`: su último registro es una entrada.</summary>
+    Task<IReadOnlyList<OfflineVehicleRow>> AuthorizedVehiclesAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Visitas adentro o que podrían entrar antes de `until`. Las frecuentes, sin mirar su franja.</summary>
+    Task<IReadOnlyList<Visit>> CurrentVisitsAsync(Guid complexId, DateTimeOffset now, DateTimeOffset until, CancellationToken ct);
+    /// <summary>El registro que un equipo ya había enviado con ese id.</summary>
+    Task<GateEvent?> EventByLocalIdAsync(Guid complexId, Guid localId, CancellationToken ct);
+    /// <summary>La persona es del conjunto (portería o administración).</summary>
+    Task<bool> BelongsToComplexAsync(Guid userId, Guid complexId, CancellationToken ct);
+    /// <summary>Lo que chocó al sincronizar y la administración no ha revisado, lo más antiguo primero.</summary>
+    Task<IReadOnlyList<GateEvent>> PendingReviewsAsync(Guid complexId, CancellationToken ct);
+    /// <summary>Guarda; si el mismo registro del equipo ya llegó por otro lado, no guarda nada y devuelve false.</summary>
+    Task<bool> TrySaveNewAsync(CancellationToken ct);
     void Add(GateEvent e);
     void Add(Visit v);
     Task SaveChangesAsync(CancellationToken ct);
@@ -105,8 +117,11 @@ public sealed record GateUnitDto(Guid Id, string Label, IReadOnlyList<GateReside
 /// <summary>`ParcelsPending`: encomiendas por entregar con y sin unidad (E07).</summary>
 public sealed record GateSummaryDto(int VisitorsInside, int ParkingUsed, int ParkingTotal, int ParcelsPending);
 
-/// <summary>`Voided`: una corrección lo anuló (se sigue viendo en la bitácora, no se puede volver a corregir).</summary>
-public sealed record GateEventDto(Guid Id, GateEventKind Kind, string Who, string Unit, string? Note, DateTimeOffset At, bool Voided);
+/// <summary>
+/// `Voided`: una corrección lo anuló (se sigue viendo en la bitácora, no se puede volver a corregir).
+/// `Offline`: se registró sin conexión. `Review`: por qué chocó al sincronizar; `Reviewed`, si la administración ya lo revisó.
+/// </summary>
+public sealed record GateEventDto(Guid Id, GateEventKind Kind, string Who, string Unit, string? Note, DateTimeOffset At, bool Voided, bool Offline = false, string? Review = null, bool Reviewed = false);
 
 /// <summary>B2 «En el conjunto»: visita adentro. `Until`: fin de la visita (la frecuente, al final de su franja de hoy).</summary>
 public sealed record GateInsideDto(Guid Id, string Name, string Unit, string? Plate, DateTimeOffset EnteredAt, DateTimeOffset? Until, bool Expired, bool UsesParking);
