@@ -36,9 +36,10 @@ public sealed class StaffRepository(RexiDbContext db, UserManager<AppUser> users
             join s in db.StaffProfiles.AsNoTracking() on p.User.Id equals s.UserId into profiles
             from s in profiles.DefaultIfEmpty()
             select new { p.User, Active = p.User.IsActive, Profile = s }).ToListAsync(ct);
+        var onDuty = await db.GateShifts.Where(s => s.ComplexId == complexId && s.ClosedAt == null).ToDictionaryAsync(s => s.GuardUserId, s => s.OpenedAt, ct);
 
         return admins.Select(x => Row(x.User, StaffRole.Admin, x.Active, x.Profile))
-            .Concat(guards.Select(x => Row(x.User, StaffRole.Guard, x.Active, x.Profile)))
+            .Concat(guards.Select(x => Row(x.User, StaffRole.Guard, x.Active, x.Profile) with { ShiftOpenedAt = onDuty.TryGetValue(x.User.Id, out var opened) ? opened : null }))
             .OrderBy(r => r.FullName, StringComparer.Create(new System.Globalization.CultureInfo("es-CO"), ignoreCase: true))
             .ToList();
     }

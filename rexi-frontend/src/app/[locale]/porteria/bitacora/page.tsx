@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { PageTitle, Shell } from "@/app/_wireframes/Shell";
 import { StateBar, baseStates, param, sinConexion, tiempoAgotado, type SearchParams } from "@/app/_wireframes/States";
-import { deTurno } from "../../administradora/porteria/datos";
 import { Bitacora } from "./Bitacora";
+import { DescripcionTurno } from "./DescripcionTurno";
 
 export const metadata = { title: "Bitácora | Rexi" };
 
@@ -12,7 +12,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
   const estado = param(await searchParams, "estado") ?? "normal";
   return (
     <Shell surface="porteria" current={path} states={<StateBar path={path} current={estado} options={[...baseStates, { ...sinConexion, label: "Pendientes por sincronizar" }, tiempoAgotado]} />}>
-      <PageTitle title="Bitácora del turno" description={`Turno de ${deTurno.nombre.split(" ").slice(0, 2).join(" ")} desde las 6:00. No se puede editar ni borrar.`} />
+      <PageTitle title="Bitácora del turno" description={<DescripcionTurno />} />
       <Bitacora key={estado} estado={estado} />
     </Shell>
   );

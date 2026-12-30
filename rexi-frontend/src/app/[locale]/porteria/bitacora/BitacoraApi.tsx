@@ -9,10 +9,20 @@ import { Pagination, pagina } from "@/components/ui/Pagination";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useGateLog } from "@/modules/gate/hooks/useGate";
 import type { GateEvent, GateEventKind } from "@/modules/gate/types";
-import { columnas, franjas, horaDe } from "./Bitacora";
+import { columnas, horaDe } from "./Bitacora";
+import { CerrarTurno } from "./CerrarTurno";
 import { textoEvento, type Evento } from "./datos";
 
 const POR_PAGINA = 20;
+
+/** Un turno puede ser de día o de noche: la hora se filtra por parte del día. */
+const franjas = [
+  { value: "todas", label: "Todo el turno", desde: 0, hasta: 24 },
+  { value: "madrugada", label: "0:00 a 6:00", desde: 0, hasta: 6 },
+  { value: "manana", label: "6:00 a 12:00", desde: 6, hasta: 12 },
+  { value: "tarde", label: "12:00 a 18:00", desde: 12, hasta: 18 },
+  { value: "noche", label: "18:00 a 24:00", desde: 18, hasta: 24 },
+];
 
 export const aTipo: Record<GateEventKind, Evento["tipo"]> = {
   entry: "entrada",
@@ -30,12 +40,12 @@ const enBogota = (iso: string) => `${new Date(new Date(iso).getTime() - 5 * 3600
 const aEvento = (e: GateEvent): Evento => ({ id: e.id, hora: enBogota(e.at), tipo: aTipo[e.kind], quien: e.who, unidad: e.unit, nota: e.note ?? undefined });
 
 /**
- * B4 Bitácora contra la API (CU-1.05.11): lo de hoy en el conjunto, solo lectura.
- * Dato pendiente: el turno, su cierre y su resumen llegan con E09; mientras tanto se muestra el día.
+ * B4 Bitácora contra la API (CU-1.05.11 y CU-1.09.10): lo registrado en la portería desde que recibió el turno, solo lectura.
+ * *Supuesto*: con dos vigilantes a la vez, cada uno ve lo que registran los dos.
  */
 export function BitacoraApi() {
   const listo = useRequireSession();
-  const q = useGateLog(listo);
+  const q = useGateLog(listo, true);
   const [pag, setPag] = useState(1);
   const [franja, setFranja] = useState("todas");
   const [tipo, setTipo] = useState<"todos" | Evento["tipo"]>("todos");
@@ -50,6 +60,7 @@ export function BitacoraApi() {
   const filas = (q.data ?? []).map(aEvento).filter((e) => horaDe(e.hora) >= f.desde && horaDe(e.hora) < f.hasta && (tipo === "todos" || e.tipo === tipo));
 
   return (
+    <>
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-4">
         <Select label="Hora" value={franja} onChange={(e) => { setFranja(e.target.value); setPag(1); }} className="w-full tablet:max-w-filter">
@@ -84,5 +95,7 @@ export function BitacoraApi() {
       />
       <Pagination page={pag} pageSize={POR_PAGINA} total={q.data ? filas.length : 0} onChange={setPag} label="Páginas de la bitácora" />
     </div>
+    <CerrarTurno />
+    </>
   );
 }

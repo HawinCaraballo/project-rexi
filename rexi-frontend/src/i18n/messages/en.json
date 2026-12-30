@@ -1198,7 +1198,8 @@
       "emailInvalid": "Check the email. Something is missing, as in name@email.com",
       "company": "Enter the security company",
       "authorized": "Confirm that the person agreed"
-    }
+    },
+    "shiftCloses": "They have an open shift: it closes now."
   },
   "ingresoPorteria": {
     "title": "Gate sign-in",
@@ -1221,6 +1222,55 @@
     "pinWeak": "Too easy to guess. Avoid equal or consecutive digits",
     "pinMismatch": "It doesn't match the new PIN",
     "offline": "No connection. You need internet to sign in.",
-    "failed": "We couldn't sign you in. Try again."
+    "failed": "We couldn't sign you in. Try again.",
+    "shiftClosed": "Shift closed. The next guard sees the summary when signing in."
+  },
+  "turnos": {
+    "hello": "Hi, {name}",
+    "receiveIn": "You're taking over the shift at {complex}. Everything you record is saved under your name.",
+    "receive": "You're taking over the shift. Everything you record is saved under your name.",
+    "previousOpen": "{name}'s shift is still open. When you start yours, we'll close it marked “closed by user change”.",
+    "handover": "The gate right now",
+    "inside": "Visitors inside",
+    "overdue": "Overdue visits",
+    "parcels": "Parcels to deliver",
+    "overdueNote": "Overdue visits aren't penalized: the resident has been notified.",
+    "start": "Start shift",
+    "notMe": "Not me, sign out",
+    "startFailed": "We couldn't start the shift. Try again.",
+    "signOutFailed": "We couldn't sign you out. Try again.",
+    "handoverFailed": "We couldn't load the gate summary.",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "close": "Close shift",
+    "closeNote": "When you close it, the next guard sees the summary.",
+    "closeTitle": "Close your shift?",
+    "closeDescription": "This is the summary the next guard gets.",
+    "stay": "Stay on shift",
+    "closeFailed": "We couldn't close the shift. It's still open under your name.",
+    "closedNotOut": "The shift is closed, but you're still signed in on this device. Try again.",
+    "log": "It can't be edited or deleted.",
+    "logSince": "{name}'s shift since {time}. It can't be edited or deleted.",
+    "caption": "Gate shifts",
+    "pages": "Shift pages",
+    "listFailed": "We couldn't load the shifts.",
+    "cols": {
+      "guard": "Guard",
+      "state": "Status",
+      "opened": "Opened",
+      "closed": "Closed"
+    },
+    "closure": {
+      "open": "Open now",
+      "guard": "Closed by the guard",
+      "userChange": "Closed by user change",
+      "accessReset": "Closed by access reset",
+      "deactivated": "Closed by guard deactivation",
+      "expired": "Closed after 24 hours"
+    },
+    "empty": {
+      "title": "No shifts yet",
+      "description": "When a guard takes over the gate, their shift appears here."
+    }
   }
 }

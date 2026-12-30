@@ -12,7 +12,8 @@ export const gateService = {
   unit: (id: string) => apiClient.get<GateUnit>(`/gate/units/${id}`).then((r) => r.data),
   summary: () => apiClient.get<GateSummary>("/gate/summary").then((r) => r.data),
   alerts: () => apiClient.get<GateAlert[]>("/gate/alerts").then((r) => r.data),
-  log: () => apiClient.get<GateEvent[]>("/gate/log").then((r) => r.data),
+  /** Lo de hoy o, con `turno`, lo registrado desde que quien ingresó recibió el suyo. */
+  log: (turno = false) => apiClient.get<GateEvent[]>("/gate/log", { params: turno ? { shift: true } : undefined }).then((r) => r.data),
   move: (entry: boolean, type: GateMatchType, id: string) => apiClient.post<GateEvent>(entry ? "/gate/entries" : "/gate/exits", { type, id }).then((r) => r.data),
   deny: (body: { name?: string; unitId?: string | null; note?: string | null }) => apiClient.post<GateEvent>("/gate/denials", body).then((r) => r.data),
   emergency: (body: { unitId: string; name?: string; reason: string }) => apiClient.post<GateEvent>("/gate/emergencies", body).then((r) => r.data),

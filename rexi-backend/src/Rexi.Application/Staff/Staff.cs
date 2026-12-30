@@ -4,9 +4,11 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
+using Rexi.Application.Gate;
 using Rexi.Application.Residential;
 using Rexi.Application.Residential.Residents;
 using Rexi.Domain.Enums;
+using Rexi.Domain.Gate;
 
 namespace Rexi.Application.Staff;
 
@@ -114,7 +116,7 @@ public enum StaffSecret
 public sealed record ResetStaffAccessCommand(Guid ComplexId, Guid UserId, StaffSecret Secret) : IRequest<Result<StaffAccessDto>>;
 
 public sealed class ResetStaffAccessHandler(
-    IResidentialRepository repo, IStaffRepository staff, IRefreshTokenStore sessions, ICurrentUser user, TimeProvider clock, ILogger<ResetStaffAccessHandler> log)
+    IResidentialRepository repo, IStaffRepository staff, IGateShiftRepository shifts, IRefreshTokenStore sessions, ICurrentUser user, TimeProvider clock, ILogger<ResetStaffAccessHandler> log)
     : IRequestHandler<ResetStaffAccessCommand, Result<StaffAccessDto>>
 {
     public async Task<Result<StaffAccessDto>> Handle(ResetStaffAccessCommand request, CancellationToken ct)
@@ -142,6 +144,7 @@ public sealed class ResetStaffAccessHandler(
             await staff.ResetPasswordAsync(row.Id, password = StaffRules.NewPassword(), expires, ct);
         }
         await sessions.RevokeAllAsync(row.Id, ct);
+        await shifts.CloseAllOfAsync(row.Id, ShiftClosure.AccessReset, now, ct);
         log.LogInformation("{Secret} de {UserId} restablecido en {ComplexId} por {ActorId}", request.Secret, row.Id, request.ComplexId, user.UserId);
         return Result.Success(new StaffAccessDto(await StaffHelp.DtoAsync(staff, request.ComplexId, row.Id, now, user, ct), password, pin));
     }
@@ -151,7 +154,7 @@ public sealed class ResetStaffAccessHandler(
 public sealed record SetStaffActiveCommand(Guid ComplexId, Guid UserId, bool Active) : IRequest<Result<StaffUserDto>>;
 
 public sealed class SetStaffActiveHandler(
-    IResidentialRepository repo, IStaffRepository staff, IRefreshTokenStore sessions, ICurrentUser user, TimeProvider clock, ILogger<SetStaffActiveHandler> log)
+    IResidentialRepository repo, IStaffRepository staff, IGateShiftRepository shifts, IRefreshTokenStore sessions, ICurrentUser user, TimeProvider clock, ILogger<SetStaffActiveHandler> log)
     : IRequestHandler<SetStaffActiveCommand, Result<StaffUserDto>>
 {
     public async Task<Result<StaffUserDto>> Handle(SetStaffActiveCommand request, CancellationToken ct)
@@ -173,6 +176,7 @@ public sealed class SetStaffActiveHandler(
             if (row.Role == StaffRole.Admin && rows.Count(r => r.Role == StaffRole.Admin && r.Active) == 1) return Result.Failure<StaffUserDto>(StaffErrors.LastAdmin);
             await staff.DeactivateAsync(request.ComplexId, row.Id, row.Role, now, ct);
             await sessions.RevokeAllAsync(row.Id, ct);
+            await shifts.CloseAllOfAsync(row.Id, ShiftClosure.Deactivated, now, ct);
         }
         log.LogInformation("Usuario {UserId} de {ComplexId}: activo={Active}, por {ActorId}", row.Id, request.ComplexId, request.Active, user.UserId);
         return Result.Success(await StaffHelp.DtoAsync(staff, request.ComplexId, row.Id, now, user, ct));

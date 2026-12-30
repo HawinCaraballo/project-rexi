@@ -6,6 +6,7 @@ import type { Icon as IconType } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { Guardia } from "@/modules/auth/components/Guardia";
 import { Campana } from "@/modules/notifications/components/Campana";
+import { ExigeTurno } from "@/modules/gate/components/ExigeTurno";
 import { ROLES_POR_SUPERFICIE, type SuperficieProtegida } from "@/modules/auth/superficies";
 import {
   ArrowLeft,
@@ -239,7 +240,7 @@ function Volver({ href }: { href: string }) {
 /** Marco de la superficie, protegido por rol cuando hay API (las superficies de acceso son públicas). */
 export function Shell(props: { surface: Surface; current: string; back?: string; states?: ReactNode; children: ReactNode }) {
   const marco = <Marco {...props} />;
-  return props.surface in ROLES_POR_SUPERFICIE ? <Guardia superficie={props.surface as SuperficieProtegida}>{marco}</Guardia> : marco;
+  return props.surface in ROLES_POR_SUPERFICIE ? <Guardia superficie={props.surface as SuperficieProtegida}>{props.surface === "porteria" && <ExigeTurno />}{marco}</Guardia> : marco;
 }
 
 /**

@@ -1660,6 +1660,59 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                     b.ToTable("events", "gate");
                 });
 
+            modelBuilder.Entity("Rexi.Domain.Gate.GateShift", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("Closure")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("closure");
+
+                    b.Property<Guid>("ComplexId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("complex_id");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("device_id");
+
+                    b.Property<Guid>("GuardUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guard_user_id");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shifts");
+
+                    b.HasIndex("GuardUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shifts_guard_user_id")
+                        .HasFilter("closed_at IS NULL");
+
+                    b.HasIndex("ComplexId", "DeviceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shifts_complex_id_device_id")
+                        .HasFilter("closed_at IS NULL");
+
+                    b.HasIndex("ComplexId", "OpenedAt")
+                        .HasDatabaseName("ix_shifts_complex_id_opened_at");
+
+                    b.ToTable("shifts", "gate");
+                });
+
             modelBuilder.Entity("Rexi.Domain.Incidents.Incident", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4582,6 +4635,16 @@ namespace Rexi.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_events_complexes_complex_id");
+                });
+
+            modelBuilder.Entity("Rexi.Domain.Gate.GateShift", b =>
+                {
+                    b.HasOne("Rexi.Domain.Residential.Complex", null)
+                        .WithMany()
+                        .HasForeignKey("ComplexId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shifts_complexes_complex_id");
                 });
 
             modelBuilder.Entity("Rexi.Domain.Incidents.Incident", b =>

@@ -13,6 +13,7 @@ import { Panel } from "@/app/_wireframes/Shell";
 import { ButtonGroup } from "@/components/ui/ButtonGroup";
 import { USE_DEMO_DATA } from "@/lib/constants";
 import { authService, type Session } from "@/modules/auth/services/authService";
+import { rutaIngreso } from "@/modules/auth/superficies";
 import { useAuthStore } from "@/store/authStore";
 import { HOME_BY_ROLE } from "@/types/permissions";
 import type { ApiError } from "@/types/api";
@@ -85,7 +86,8 @@ export function Ingresar({ escenario, correo: correoEnlace, token }: { escenario
 
   function entrar(sesion: Session) {
     setAuth(sesion.user, sesion.accessToken);
-    router.push(HOME_BY_ROLE[sesion.user.role]);
+    // Portería primero recibe el turno.
+    router.push(sesion.user.role === "Guard" ? rutaIngreso(true) : HOME_BY_ROLE[sesion.user.role]);
   }
 
   function recuperar(e: FormEvent<HTMLFormElement>) {

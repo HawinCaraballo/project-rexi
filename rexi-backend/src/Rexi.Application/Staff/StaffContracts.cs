@@ -27,7 +27,8 @@ public enum StaffState
 
 /// <summary>Usuario del conjunto como está guardado. <c>Active</c> es su acceso a este conjunto.</summary>
 public sealed record StaffRow(
-    Guid Id, string FullName, string Email, StaffRole Role, bool Active, DateTimeOffset? LockedUntil, bool TemporaryPassword, StaffProfile? Profile);
+    Guid Id, string FullName, string Email, StaffRole Role, bool Active, DateTimeOffset? LockedUntil, bool TemporaryPassword, StaffProfile? Profile,
+    DateTimeOffset? ShiftOpenedAt = null);
 
 public sealed record NewStaff(
     Guid ComplexId, StaffRole Role, string FullName, string Email, string Document, string Phone, string? SecurityCompany,
@@ -57,11 +58,12 @@ public interface IStaffRepository
 
 public sealed record StaffUserDto(
     Guid Id, string FullName, string Email, StaffRole Role, StaffState State, string? Username, string? Document, string? Phone,
-    string? SecurityCompany, bool IsMe)
+    string? SecurityCompany, bool IsMe, bool OnDuty)
 {
     public static StaffUserDto From(StaffRow r, DateTimeOffset now, Guid? me) => new(
         r.Id, r.FullName, r.Email, r.Role, StaffRules.StateOf(r, now), r.Profile?.Username, r.Profile?.Document, r.Profile?.Phone,
-        r.Profile?.SecurityCompany, r.Id == me);
+        r.Profile?.SecurityCompany, r.Id == me,
+        r.ShiftOpenedAt is { } opened && now < opened + Rexi.Domain.Gate.GateShift.MaxLength);
 }
 
 /// <summary>

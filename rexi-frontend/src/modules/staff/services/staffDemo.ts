@@ -1,4 +1,4 @@
-import { PIN_TEMPORAL, usuarioDe, vigilantes, type EstadoVigilante } from "@/app/[locale]/administradora/porteria/datos";
+import { deTurno, PIN_TEMPORAL, usuarioDe, vigilantes, type EstadoVigilante } from "@/app/[locale]/administradora/porteria/datos";
 import type { NewStaff, StaffAccess, StaffSecret, StaffState, StaffUser } from "../types";
 
 /** Contraseña temporal de ejemplo (inventada). */
@@ -7,7 +7,7 @@ const CLAVE_TEMPORAL = "k7mp-3xtr-9wqa";
 const estados: Record<EstadoVigilante, StaffState> = { activo: "active", pin_temporal: "pending", bloqueado: "locked", dado_de_baja: "deactivated" };
 
 const admin = (id: string, fullName: string, email: string, state: StaffState, isMe = false): StaffUser => ({
-  id, fullName, email, role: "admin", state, username: null, document: null, phone: null, securityCompany: null, isMe,
+  id, fullName, email, role: "admin", state, username: null, document: null, phone: null, securityCompany: null, isMe, onDuty: false,
 });
 
 /** Usuarios de la demo (sin API): los vigilantes del prototipo más la administración. Todo es inventado y vive en memoria. */
@@ -16,7 +16,7 @@ let usuarios: StaffUser[] = [
   admin("adm-2", "Marta Pérez Solano", "marta.perez@example.com", "pending"),
   ...vigilantes.map((v): StaffUser => ({
     id: v.id, fullName: v.nombre, email: `${v.usuario}@example.com`, role: "guard", state: estados[v.estado], username: v.usuario,
-    document: v.documento, phone: v.celular, securityCompany: v.empresa, isMe: false,
+    document: v.documento, phone: v.celular, securityCompany: v.empresa, isMe: false, onDuty: v.id === deTurno.id,
   })),
 ];
 
@@ -40,16 +40,16 @@ export const staffDemo = {
       const libre = usuarios.some((u) => u.username === base) ? `${base}2` : base;
       const user: StaffUser = {
         id: `nuevo-${usuarios.length}`, fullName: n.name, email: correo, role: n.role, state: "pending", username: n.role === "guard" ? libre : null,
-        document: n.document, phone: n.phone, securityCompany: n.securityCompany ?? null, isMe: false,
+        document: n.document, phone: n.phone, securityCompany: n.securityCompany ?? null, isMe: false, onDuty: false,
       };
       usuarios = [...usuarios, user];
       return { user, temporaryPassword: CLAVE_TEMPORAL, temporaryPin: n.role === "guard" ? PIN_TEMPORAL : null };
     }),
   reset: (_complexId: string, id: string, secret: StaffSecret) =>
     espera((): StaffAccess => ({
-      user: cambiar(id, { state: "pending" }),
+      user: cambiar(id, { state: "pending", onDuty: false }),
       temporaryPassword: secret === "password" ? CLAVE_TEMPORAL : null,
       temporaryPin: secret === "pin" ? PIN_TEMPORAL : null,
     })),
-  setActive: (_complexId: string, id: string, active: boolean) => espera(() => cambiar(id, { state: active ? "active" : "deactivated" })),
+  setActive: (_complexId: string, id: string, active: boolean) => espera(() => cambiar(id, { state: active ? "active" : "deactivated", onDuty: false })),
 };

@@ -15,6 +15,8 @@ export interface StaffUser {
   phone: string | null;
   securityCompany: string | null;
   isMe: boolean;
+  /** Tiene un turno abierto en portería. */
+  onDuty: boolean;
 }
 
 /** Los datos temporales vienen una sola vez. Sin ninguno, la persona ya tenía cuenta y entra con la suya. */

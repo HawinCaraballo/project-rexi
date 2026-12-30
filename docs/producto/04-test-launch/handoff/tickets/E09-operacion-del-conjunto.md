@@ -136,7 +136,12 @@
   - La bitácora del turno no se edita ni se borra.
 - **Dependencias:** CU-1.09.09.
 - **Repos:** `@backend` `@web`.
-- **Endpoints (*Supuesto*):** `GET /porteria/turno/resumen`; `POST /porteria/turnos/{id}/cerrar`.
+- **Endpoints:** `GET api/v1/gate/shift`; `POST api/v1/gate/shifts`; `POST api/v1/gate/shifts/{id}/close`; `GET api/v1/complexes/{id}/gate-shifts`.
+- **Hecho (2026-12-29), con estos *Supuestos* por confirmar:**
+  - «Cambio de usuario» cierra solo el turno abierto en el mismo equipo: dos vigilantes a la vez usan cada uno el suyo (F9b).
+  - «Cerrar sesión» no cierra el turno; al volver a ingresar, sigue en él.
+  - Un turno olvidado se da por cerrado a las 24 horas.
+  - Una falla al consultar el turno no detiene la portería.
 
 ## CU-1.09.11 Portería sin conexión
 **Como** vigilante **quiero** seguir buscando y registrando cuando se cae internet **para** no detener la entrada del conjunto.

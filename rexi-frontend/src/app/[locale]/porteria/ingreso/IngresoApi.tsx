@@ -1,27 +1,26 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { CheckCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Panel } from "@/app/_wireframes/Shell";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Field } from "@/components/ui/Field";
-import { useRouter } from "@/i18n/navigation";
 import { fieldErrors } from "@/lib/apiErrors";
 import { authService, type Session } from "@/modules/auth/services/authService";
+import { RecibirTurno } from "@/modules/gate/components/RecibirTurno";
 import { useAuthStore } from "@/store/authStore";
-import { HOME_BY_ROLE } from "@/types/permissions";
 import type { ApiError } from "@/types/api";
 import { pinDebil } from "../../administradora/porteria/datos";
 
 type Errores = { usuario?: string; pin?: string; nuevo?: string; repetir?: string };
 
-/** B0 Ingreso a portería con la API (E09 › CU-1.09.09): usuario y PIN; en el primer ingreso se cambia el PIN temporal. */
-export function IngresoApi() {
+/** B0 Ingreso a portería con la API (E09 › CU-1.09.09): usuario y PIN; en el primer ingreso se cambia el PIN temporal. Con la sesión de un vigilante, pasa a recibir el turno. */
+export function IngresoApi({ cerrado }: { cerrado: boolean }) {
   const t = useTranslations("ingresoPorteria");
-  const router = useRouter();
-  const setAuth = useAuthStore((s) => s.setAuth);
+  const { setAuth, user } = useAuthStore();
   /** El PIN temporal coincidió: falta crear el propio. */
   const [temporal, setTemporal] = useState<{ usuario: string; pin: string } | null>(null);
   const [err, setErr] = useState<Errores>({});
@@ -37,7 +36,6 @@ export function IngresoApi() {
 
   function entrar(sesion: Session) {
     setAuth(sesion.user, sesion.accessToken);
-    router.push(HOME_BY_ROLE[sesion.user.role]);
   }
 
   const motivo = (e: ApiError) => (e.status === 0 ? t("offline") : e.status >= 500 ? t("failed") : e.title);
@@ -81,6 +79,8 @@ export function IngresoApi() {
     }
   }
 
+  if (user?.role === "Guard") return <RecibirTurno />;
+
   if (temporal)
     return (
       <form key="crear" noValidate onSubmit={(e) => void crear(e)} className="flex flex-col gap-6">
@@ -103,6 +103,12 @@ export function IngresoApi() {
         <h1 className="type-title-1">{t("title")}</h1>
         <p className="type-body text-text-secondary">{t("description")}</p>
       </div>
+      {cerrado && !error && (
+        <p role="status" className="flex items-start gap-2 type-body">
+          <CheckCircle size={24} aria-hidden className="shrink-0 text-secondary" />
+          {t("shiftClosed")}
+        </p>
+      )}
       {error && <Banner tone="error">{error}</Banner>}
       <Panel>
         {/* Equipo compartido: el navegador no guarda ni autocompleta. */}

@@ -5,14 +5,13 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Check, Key, PencilSimple, SignOut } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { Toast, type ToastTono } from "@/components/ui/Toast";
-import { getPathname, usePathname, useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { USE_DEMO_DATA } from "@/lib/constants";
 import { useAuthStore } from "@/store/authStore";
-import { useComplexStore } from "@/store/complexStore";
 import { deTurno } from "@/app/[locale]/administradora/porteria/datos";
-import { rutaIngreso, type SuperficieProtegida } from "../superficies";
-import { authService } from "../services/authService";
+import type { SuperficieProtegida } from "../superficies";
+import { useCerrarSesion } from "../hooks/useCerrarSesion";
 import { DialogoContrasena, DialogoDatos, type DatosPerfil } from "./DialogosPerfil";
 
 /** Personas de ejemplo de la demo (sin API). Los correos son inventados. */
@@ -41,6 +40,7 @@ export function MenuPerfil({ superficie }: { superficie: SuperficieProtegida }) 
   const locale = useLocale() as Locale;
   const router = useRouter();
   const pathname = usePathname();
+  const cerrarSesion = useCerrarSesion(superficie === "porteria");
   const user = useAuthStore((s) => s.user);
   const [deDemo, setDeDemo] = useState(demo[superficie]);
   const [dialogo, setDialogo] = useState<"datos" | "contrasena" | null>(null);
@@ -54,18 +54,9 @@ export function MenuPerfil({ superficie }: { superficie: SuperficieProtegida }) 
     router.replace(`${pathname}${window.location.search}`, { locale: nuevo as Locale });
   }
 
-  async function salir() {
+  function salir() {
     if (USE_DEMO_DATA) return router.push("/");
-    try {
-      await authService.logout();
-    } catch {
-      // La cookie sigue viva: no se finge que la sesión se cerró.
-      return setAviso({ texto: t("errors.logout"), tono: "error" });
-    }
-    useComplexStore.getState().setActiveComplex(null);
-    // Recarga completa: borra de la memoria los datos de la sesión y la pantalla de ingreso, que Next conserva
-    // oculta con el correo y la contraseña escritos. Quien siga en este equipo no debe verlos.
-    window.location.assign(getPathname({ href: rutaIngreso(superficie === "porteria"), locale }));
+    cerrarSesion.mutate(undefined, { onError: () => setAviso({ texto: t("errors.logout"), tono: "error" }) });
   }
 
   return (
@@ -113,7 +104,7 @@ export function MenuPerfil({ superficie }: { superficie: SuperficieProtegida }) 
               ))}
             </Menu.RadioGroup>
             <Menu.Separator className="my-1 h-0.5 bg-divider" />
-            <Menu.Item className={opcion} onSelect={() => void salir()}>
+            <Menu.Item className={opcion} onSelect={salir}>
               <SignOut size={20} aria-hidden className="text-text-secondary" />
               {t("logout")}
             </Menu.Item>

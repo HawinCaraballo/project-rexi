@@ -266,10 +266,10 @@ public sealed class GetGateSummaryHandler(IGateRepository repo, Rexi.Application
     }
 }
 
-/// <summary>CU-1.05.11: la bitácora de hoy (hora de Bogotá), lo más reciente primero. El turno llega con E09.</summary>
-public sealed record GetGateLogQuery : IRequest<Result<IReadOnlyList<GateEventDto>>>;
+/// <summary>CU-1.05.11: la bitácora de hoy (hora de Bogotá) o, con <c>Shift</c>, desde que quien pregunta recibió su turno. Lo más reciente primero.</summary>
+public sealed record GetGateLogQuery(bool Shift = false) : IRequest<Result<IReadOnlyList<GateEventDto>>>;
 
-public sealed class GetGateLogHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock) : IRequestHandler<GetGateLogQuery, Result<IReadOnlyList<GateEventDto>>>
+public sealed class GetGateLogHandler(IGateRepository repo, IGateShiftRepository shifts, ICurrentUser user, TimeProvider clock) : IRequestHandler<GetGateLogQuery, Result<IReadOnlyList<GateEventDto>>>
 {
     public async Task<Result<IReadOnlyList<GateEventDto>>> Handle(GetGateLogQuery request, CancellationToken ct)
     {
@@ -277,7 +277,10 @@ public sealed class GetGateLogHandler(IGateRepository repo, ICurrentUser user, T
         if (ctx.Load() is { } error) return Result.Failure<IReadOnlyList<GateEventDto>>(error);
         var today = DateOnly.FromDateTime(Colombia.Local(ctx.Now).DateTime);
         var from = Colombia.At(today, TimeOnly.MinValue);
-        var events = await repo.EventsAsync(ctx.ComplexId, from, from.AddDays(1), ct);
+        var to = from.AddDays(1);
+        // Un turno de noche pasa la medianoche. Sin turno abierto, el día.
+        if (request.Shift && await shifts.UnclosedOfAsync(ctx.GuardId, ct) is { } shift && shift.IsOpenAt(ctx.Now)) (from, to) = (shift.OpenedAt, shift.Limit);
+        var events = await repo.EventsAsync(ctx.ComplexId, from, to, ct);
         return Result.Success<IReadOnlyList<GateEventDto>>(events.Select(e => e.ToDto()).ToList());
     }
 }

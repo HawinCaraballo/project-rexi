@@ -31,7 +31,7 @@ async function Contenido({ searchParams }: { searchParams: SearchParams }) {
         />
       }
     >
-      {USE_DEMO_DATA ? <Ingreso key={escenario} escenario={escenario} cerrado={param(p, "cerrado") === "1"} /> : <IngresoApi />}
+      {USE_DEMO_DATA ? <Ingreso key={escenario} escenario={escenario} cerrado={param(p, "cerrado") === "1"} /> : <IngresoApi cerrado={param(p, "cerrado") === "1"} />}
     </Shell>
   );
 }
