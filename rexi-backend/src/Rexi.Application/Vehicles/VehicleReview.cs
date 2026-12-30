@@ -1,6 +1,5 @@
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Finance;
@@ -153,7 +152,7 @@ public enum VehicleDecision
 
 /// <summary>
 /// CU-1.03.07 y .09: aprobar, rechazar con motivo, deshacer (un minuto) o dar de baja lo aprobado.
-/// Solo la administradora decide, a mano; las alertas no bloquean. El aviso al residente es *Dato pendiente* (log).
+/// Solo la administradora decide, a mano; las alertas no bloquean. El aviso que ya recibió el residente no se retira al deshacer (*Supuesto*).
 /// </summary>
 public sealed record ReviewVehicleCommand(Guid ComplexId, Guid VehicleId, VehicleDecision Decision, string? Reason = null)
     : IRequest<Result<AdminVehicleDetailDto>>;
@@ -169,7 +168,7 @@ public sealed class ReviewVehicleValidator : AbstractValidator<ReviewVehicleComm
 }
 
 public sealed class ReviewVehicleHandler(
-    IResidentialRepository repo, IVehicleRepository vehicles, ICurrentUser user, TimeProvider clock, ILogger<ReviewVehicleHandler> log)
+    IResidentialRepository repo, IVehicleRepository vehicles, ICurrentUser user, TimeProvider clock, IVehicleNotifier notifier)
     : IRequestHandler<ReviewVehicleCommand, Result<AdminVehicleDetailDto>>
 {
     public async Task<Result<AdminVehicleDetailDto>> Handle(ReviewVehicleCommand request, CancellationToken ct)
@@ -205,7 +204,7 @@ public sealed class ReviewVehicleHandler(
         v.UpdatedAt = now;
         v.UpdatedBy = user.UserId;
         await vehicles.SaveChangesAsync(ct);
-        log.LogInformation("Vehículo {Vehicle}: {Decision}; aviso al residente pendiente", v.Id, request.Decision);
+        if (request.Decision != VehicleDecision.Undo) await notifier.ReviewedAsync(v, ct);
         return Result.Success(await VehicleDetail.BuildAsync(repo, vehicles, v, now, ct));
     }
 }
@@ -226,7 +225,7 @@ public sealed class ApproveVehicleBatchValidator : AbstractValidator<ApproveVehi
 }
 
 public sealed class ApproveVehicleBatchHandler(
-    IResidentialRepository repo, IVehicleRepository vehicles, ICurrentUser user, TimeProvider clock, ILogger<ApproveVehicleBatchHandler> log)
+    IResidentialRepository repo, IVehicleRepository vehicles, ICurrentUser user, TimeProvider clock, IVehicleNotifier notifier)
     : IRequestHandler<ApproveVehicleBatchCommand, Result<BatchApproveResultDto>>
 {
     public async Task<Result<BatchApproveResultDto>> Handle(ApproveVehicleBatchCommand request, CancellationToken ct)
@@ -236,6 +235,7 @@ public sealed class ApproveVehicleBatchHandler(
         var found = (await vehicles.GetManyAsync(request.ComplexId, request.Ids.Distinct(), ct)).ToDictionary(v => v.Id);
         var now = clock.GetUtcNow();
         var approved = new List<Guid>();
+        var notify = new List<Vehicle>();
         var failed = new List<BatchFailureDto>();
         foreach (var id in request.Ids.Distinct())
         {
@@ -250,10 +250,11 @@ public sealed class ApproveVehicleBatchHandler(
                 v.UpdatedAt = now;
                 v.UpdatedBy = user.UserId;
                 approved.Add(id);
-                log.LogInformation("Vehículo {Vehicle} aprobado en lote; aviso al residente pendiente", id);
+                notify.Add(v);
             }
         }
         await vehicles.SaveChangesAsync(ct);
+        foreach (var v in notify) await notifier.ReviewedAsync(v, ct);
         return Result.Success(new BatchApproveResultDto(approved, failed));
     }
 }

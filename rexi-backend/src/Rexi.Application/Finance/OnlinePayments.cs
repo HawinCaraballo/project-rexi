@@ -113,7 +113,7 @@ public sealed class ReceiveGatewayNotificationHandler(ISender sender, ILogger<Re
 public sealed record SettleOnlinePaymentCommand(GatewayTransaction Transaction) : IRequest;
 
 public sealed class SettleOnlinePaymentHandler(
-    IPaymentIntentRepository intents, IFinanceRepository finance, TimeProvider clock, ILogger<SettleOnlinePaymentHandler> log)
+    IPaymentIntentRepository intents, IFinanceRepository finance, TimeProvider clock, IPaymentNotifier notifier, ILogger<SettleOnlinePaymentHandler> log)
     : IRequestHandler<SettleOnlinePaymentCommand>
 {
     private const int MaxAttempts = 5;
@@ -136,6 +136,7 @@ public sealed class SettleOnlinePaymentHandler(
             return true;
         }
         var now = clock.GetUtcNow();
+        Payment? applied = null;
         switch (t.Status)
         {
             case GatewayStatus.Approved when intent.Status != PaymentIntentStatus.Approved:
@@ -163,6 +164,7 @@ public sealed class SettleOnlinePaymentHandler(
                 };
                 await PaymentApplication.ApplyAsync(finance, payment, account, now, ct);
                 intent.Approve(payment.Id, t.TransactionId, now);
+                applied = payment;
                 break;
             case GatewayStatus.Rejected or GatewayStatus.Unknown when intent.Status == PaymentIntentStatus.Pending:
                 intent.Fail(t.TransactionId, now);
@@ -173,6 +175,7 @@ public sealed class SettleOnlinePaymentHandler(
         }
         if (!await intents.TrySaveAsync(ct)) return false;
         log.LogInformation("Pago en línea {Reference}: {Status}", intent.Reference, intent.Status);
+        if (applied is not null) await notifier.AppliedAsync(applied, ct);
         return true;
     }
 }

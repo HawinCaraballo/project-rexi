@@ -98,7 +98,7 @@ public sealed class SyncOfflineEventsValidator : AbstractValidator<SyncOfflineEv
     }
 }
 
-public sealed class SyncOfflineEventsHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<SyncOfflineEventsHandler> log)
+public sealed class SyncOfflineEventsHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, IGateNotifier notifier, ILogger<SyncOfflineEventsHandler> log)
     : IRequestHandler<SyncOfflineEventsCommand, Result<OfflineSyncDto>>
 {
     public async Task<Result<OfflineSyncDto>> Handle(SyncOfflineEventsCommand r, CancellationToken ct)
@@ -111,6 +111,8 @@ public sealed class SyncOfflineEventsHandler(IGateRepository repo, ICurrentUser 
 
         var guards = new Dictionary<Guid, bool> { [ctx.GuardId] = true };
         var review = 0;
+        // Se avisa al final, con todo guardado.
+        var added = new List<GateEvent>();
         foreach (var x in r.Events!.OrderBy(e => e.At))
         {
             var saved = await repo.EventByLocalIdAsync(ctx.ComplexId, x.LocalId, ct);
@@ -121,13 +123,23 @@ public sealed class SyncOfflineEventsHandler(IGateRepository repo, ICurrentUser 
                 var at = x.At + skew;
                 saved = await BuildAsync(ctx, x, known ? guard : ctx.GuardId, at < ctx.Now ? at : ctx.Now, ct);
                 repo.Add(saved);
-                if (!await repo.TrySaveNewAsync(ct)) saved = await repo.EventByLocalIdAsync(ctx.ComplexId, x.LocalId, ct);
+                if (await repo.TrySaveNewAsync(ct)) added.Add(saved);
+                else saved = await repo.EventByLocalIdAsync(ctx.ComplexId, x.LocalId, ct);
             }
             if (saved is { ReviewReason: not null, ReviewedAt: null }) review++;
         }
         log.LogInformation("Portería {ComplexId}: {Count} registros sin conexión recibidos, {Review} para revisión", ctx.ComplexId, r.Events!.Count, review);
         await alerts.ChangedAsync(ctx.ComplexId, ct);
+        foreach (var e in added) await NotifyAsync(e, ct);
         return Result.Success(new OfflineSyncDto(r.Events.Select(e => e.LocalId).ToList(), review));
+    }
+
+    private async Task NotifyAsync(GateEvent e, CancellationToken ct)
+    {
+        if (e.Kind == GateEventKind.Emergency) await notifier.EmergencyAsync(e, ct);
+        else if (e.Kind == GateEventKind.Entry && e.VisitId is { } visitId && await repo.GetVisitAsync(visitId, ct) is { } visit) await notifier.VisitArrivedAsync(e, visit, onFoot: false, ct);
+        else if (e.Kind == GateEventKind.Resident && e.VehicleId is { } vehicleId && await repo.GetVehicleAsync(vehicleId, ct) is { Status: VehicleStatus.PendingApproval })
+            await notifier.UnapprovedVehicleAsync(e, ct);
     }
 
     private async Task<GateEvent> BuildAsync(GateContext ctx, OfflineEventDto x, Guid guard, DateTimeOffset at, CancellationToken ct)

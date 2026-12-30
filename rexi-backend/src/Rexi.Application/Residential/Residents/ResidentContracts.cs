@@ -45,7 +45,7 @@ public interface IResidentRepository
 }
 
 /// <summary>
-/// Avisos de residentes (app y correo). *Dato pendiente:* el canal; en desarrollo quedan en el log.
+/// Avisos de residentes por el centro de notificaciones.
 /// </summary>
 public interface IResidentNotifier
 {
@@ -59,6 +59,10 @@ public interface IResidentNotifier
     Task ContractEndingAsync(Resident tenant, CancellationToken ct);
     /// <summary>A quien vendió: ya no figura como propietario de la unidad.</summary>
     Task OwnershipEndedAsync(Resident seller, DateOnly since, CancellationToken ct);
+    /// <summary>A la administración: a un residente se le venció el enlace y pidió otro.</summary>
+    Task InvitationRenewedAsync(Resident resident, CancellationToken ct);
+    /// <summary>A la administración: un residente dice que sus datos están mal.</summary>
+    Task DataReportedAsync(Resident resident, CancellationToken ct);
 }
 
 /// <summary>Correo de invitación. *Dato pendiente:* proveedor de correo; en desarrollo queda en el log.</summary>

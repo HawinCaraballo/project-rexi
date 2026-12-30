@@ -81,7 +81,7 @@ public sealed class CreateSurveyValidator : AbstractValidator<CreateSurveyComman
 }
 
 public sealed class CreateSurveyHandler(
-    ISurveyRepository repo, IResidentialRepository complexes, IResidentRepository residents, ISurveyNotifier notifier, ICurrentUser user, TimeProvider clock)
+    ISurveyRepository repo, IResidentialRepository complexes, ISurveyNotifier notifier, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<CreateSurveyCommand, Result<SurveyDetailDto>>
 {
     public async Task<Result<SurveyDetailDto>> Handle(CreateSurveyCommand r, CancellationToken ct)
@@ -114,9 +114,7 @@ public sealed class CreateSurveyHandler(
         repo.Add(survey);
         await repo.SaveChangesAsync(ct);
 
-        var recipients = (await residents.ListAsync(r.ComplexId, ct))
-            .Where(p => p.Account == ResidentAccount.Active && p.UserId is not null && units.ContainsKey(p.UnitId)).Select(p => p.UserId!.Value).Distinct().Count();
-        await notifier.PublishedAsync(survey, recipients, ct);
+        await notifier.PublishedAsync(survey, ct);
         return Result.Success(await SurveyView.DetailAsync(repo, complexes, survey, ct));
     }
 }

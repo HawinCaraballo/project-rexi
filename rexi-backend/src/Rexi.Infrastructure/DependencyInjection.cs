@@ -83,7 +83,7 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Fines.IFineRepository, Rexi.Infrastructure.Fines.FineRepository>();
         services.AddScoped<Rexi.Application.Expenses.IExpenseRepository, Rexi.Infrastructure.Expenses.ExpenseRepository>();
         services.AddScoped<Rexi.Application.Surveys.ISurveyRepository, Rexi.Infrastructure.Surveys.SurveyRepository>();
-        services.AddScoped<Rexi.Application.Surveys.ISurveyNotifier, Rexi.Infrastructure.Surveys.LogSurveyNotifier>();
+        services.AddScoped<Rexi.Application.Surveys.ISurveyNotifier, Rexi.Infrastructure.Notifications.SurveyNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Surveys.SurveyClosingWorker>();
         services.AddScoped<Rexi.Application.Knowledge.IKnowledgeRepository, Rexi.Infrastructure.Knowledge.KnowledgeRepository>();
         services.AddAssistant(config);
@@ -94,9 +94,9 @@ public static class DependencyInjection
         services.AddScoped<Rexi.Application.Notifications.INotificationService, Rexi.Application.Notifications.NotificationService>();
         Rexi.Infrastructure.Notifications.ExternalChannels.AddExternalNotificationChannels(services, config);
         services.AddScoped<Rexi.Application.Maintenance.IMaintenanceRepository, Rexi.Infrastructure.Maintenance.MaintenanceRepository>();
-        services.AddScoped<Rexi.Application.Maintenance.IMaintenanceNotifier, Rexi.Infrastructure.Maintenance.LogMaintenanceNotifier>();
+        services.AddScoped<Rexi.Application.Maintenance.IMaintenanceNotifier, Rexi.Infrastructure.Notifications.MaintenanceNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Maintenance.PreventiveMaintenanceWorker>();
-        services.AddScoped<Rexi.Application.Fines.IFineNotifier, Rexi.Infrastructure.Fines.LogFineNotifier>();
+        services.AddScoped<Rexi.Application.Fines.IFineNotifier, Rexi.Infrastructure.Notifications.FineNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Fines.FineDeadlinesWorker>();
         services.AddScoped<Rexi.Application.Pqrs.IPqrsRepository, Rexi.Infrastructure.Pqrs.PqrsRepository>();
         services.AddScoped<Rexi.Application.Reports.IAssemblyReportSource, Rexi.Infrastructure.Reports.AssemblyReportSource>();
@@ -107,6 +107,9 @@ public static class DependencyInjection
         services.AddHostedService<Rexi.Infrastructure.Pqrs.PqrsDeadlinesWorker>();
         services.AddScoped<Rexi.Application.Residential.Residents.IResidentNotifier, Rexi.Infrastructure.Notifications.ResidentNotificationAdapter>();
         services.AddHostedService<Rexi.Infrastructure.Residential.TenantContractsWorker>();
+        services.AddScoped<Rexi.Application.Vehicles.IVehicleNotifier, Rexi.Infrastructure.Notifications.VehicleNotificationAdapter>();
+        services.AddScoped<Rexi.Application.Gate.IGateNotifier, Rexi.Infrastructure.Notifications.GateNotificationAdapter>();
+        services.AddScoped<Rexi.Application.Finance.IPaymentNotifier, Rexi.Infrastructure.Notifications.PaymentNotificationAdapter>();
         services.AddScoped<Rexi.Application.Gate.IGateRepository, Rexi.Infrastructure.Gate.GateRepository>();
         services.AddScoped<Rexi.Application.Gate.IGateShiftRepository, Rexi.Infrastructure.Gate.GateShiftRepository>();
         // Envío de recibos (CU-1.02.05): cola en memoria y trabajador en segundo plano.

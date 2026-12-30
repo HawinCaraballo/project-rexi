@@ -76,40 +76,6 @@ public sealed class FineRepository(RexiDbContext db) : IFineRepository
     }
 }
 
-/// <summary>*Dato pendiente*: la notificación en la app y por correo. Por ahora queda en el log.</summary>
-public sealed class LogFineNotifier(ILogger<LogFineNotifier> logger) : IFineNotifier
-{
-    public Task ProposedAsync(Fine fine, CancellationToken ct)
-    {
-        logger.LogInformation("Multa {FineId}: llegó a la administración para aprobar", fine.Id);
-        return Task.CompletedTask;
-    }
-
-    public Task ApprovedAsync(Fine fine, CancellationToken ct)
-    {
-        logger.LogInformation("Multa {FineId}: aviso al residente de la unidad {UnitId}; puede apelar hasta el {Deadline}", fine.Id, fine.UnitId, fine.AppealDeadline);
-        return Task.CompletedTask;
-    }
-
-    public Task AppealedAsync(Fine fine, CancellationToken ct)
-    {
-        logger.LogInformation("Multa {FineId}: apelación pendiente para la administración", fine.Id);
-        return Task.CompletedTask;
-    }
-
-    public Task AppealResolvedAsync(Fine fine, bool accepted, CancellationToken ct)
-    {
-        logger.LogInformation("Multa {FineId}: apelación {Result}; aviso al residente", fine.Id, accepted ? "aceptada" : "rechazada");
-        return Task.CompletedTask;
-    }
-
-    public Task AnnulledAsync(Fine fine, CancellationToken ct)
-    {
-        logger.LogInformation("Multa {FineId}: anulada; aviso al residente", fine.Id);
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>Cada hora: las multas aprobadas con el plazo de apelación vencido pasan a «Firme».</summary>
 public sealed class FineDeadlinesWorker(IServiceScopeFactory scopes, ILogger<FineDeadlinesWorker> logger) : BackgroundService
 {

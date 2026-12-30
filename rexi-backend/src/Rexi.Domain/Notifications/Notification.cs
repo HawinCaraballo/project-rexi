@@ -24,6 +24,21 @@ public enum NotificationType
     FeeReceipt,
     FeeDueSoon,
     FeeOverdue,
+    /// <summary>A la administración: hay un vehículo por aprobar.</summary>
+    VehicleSubmitted,
+    /// <summary>Al residente: aprobaron, rechazaron o dieron de baja su vehículo.</summary>
+    VehicleReviewed,
+    VisitArrived,
+    /// <summary>A la administración: entró un vehículo sin aprobar o hubo una entrada por urgencia.</summary>
+    GateAlert,
+    PaymentUpdated,
+    /// <summary>A la administración: multa por aprobar o apelación por resolver.</summary>
+    FineReceived,
+    FineUpdated,
+    Survey,
+    /// <summary>A la administración: solicitud nueva o tarea preventiva próxima.</summary>
+    MaintenanceReceived,
+    MaintenanceResolved,
     /// <summary>Crítico: bloqueo por mora. Siempre llega dentro de la app.</summary>
     ArrearsBlock,
     /// <summary>Crítico: seguridad de la cuenta. Siempre llega dentro de la app.</summary>
@@ -60,7 +75,8 @@ public static class NotificationRules
         // Le llega a quien reportó la novedad: residente o portería.
         NotificationType.IncidentAttended => role is Roles.Owner or Roles.Tenant or Roles.Guard,
         NotificationType.TenantAccess => role is not Roles.Guard,
-        NotificationType.IncidentUrgent or NotificationType.PqrsReceived or NotificationType.PqrsDueSoon or NotificationType.BookingRequested =>
+        NotificationType.IncidentUrgent or NotificationType.PqrsReceived or NotificationType.PqrsDueSoon or NotificationType.BookingRequested
+            or NotificationType.VehicleSubmitted or NotificationType.GateAlert or NotificationType.FineReceived or NotificationType.MaintenanceReceived =>
             role is Roles.Admin or Roles.SuperAdmin,
         _ => role is Roles.Owner or Roles.Tenant,
     };

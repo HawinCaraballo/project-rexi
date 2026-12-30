@@ -44,7 +44,7 @@ public interface IMaintenanceRepository
 
 public sealed record AreaCount(string Area, int Tickets);
 
-/// <summary>Avisos de mantenimiento. *Dato pendiente*: app y correo (ver centro-notificaciones); hoy solo quedan en el log.</summary>
+/// <summary>Avisos de mantenimiento por el centro de notificaciones.</summary>
 public interface IMaintenanceNotifier
 {
     /// <summary>A la administración: llegó una solicitud nueva.</summary>

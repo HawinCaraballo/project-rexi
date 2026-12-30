@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Visitors;
@@ -16,7 +15,7 @@ namespace Rexi.Application.Gate;
 /// </summary>
 public sealed record RegisterGateMoveCommand(GateMatchType Type, Guid Id, bool Entry, Guid? LocalId = null) : IRequest<Result<GateEventDto>>;
 
-public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<RegisterGateMoveHandler> log)
+public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, IGateNotifier notifier)
     : IRequestHandler<RegisterGateMoveCommand, Result<GateEventDto>>
 {
     public async Task<Result<GateEventDto>> Handle(RegisterGateMoveCommand r, CancellationToken ct)
@@ -24,6 +23,7 @@ public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser u
         var ctx = new GateContext(repo, user, clock);
         if (ctx.Load() is { } error) return Result.Failure<GateEventDto>(error);
         GateEvent e;
+        Func<GateEvent, Task>? notify = null;
         if (r.Type == GateMatchType.Resident)
         {
             var p = (await repo.PeopleAsync(ctx.ComplexId, null, ct)).FirstOrDefault(x => x.Id == r.Id);
@@ -41,7 +41,7 @@ public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser u
             var pending = match.Note is not null;
             e = Event(ctx, r.Entry ? GateEventKind.Resident : GateEventKind.Exit, match.Name, v.UnitId, match.Unit,
                 r.Entry && pending ? "Vehículo sin aprobar. Se avisó a la administración" : null, vehicleId: v.Id, localId: r.LocalId);
-            if (r.Entry && pending) log.LogInformation("Aviso a la administración: vehículo sin aprobar {Plate} entró a {Unit}", match.Name, match.Unit);
+            if (r.Entry && pending) notify = x => notifier.UnapprovedVehicleAsync(x, ct);
         }
         else
         {
@@ -55,7 +55,7 @@ public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser u
                 v.ExitedAt = null;
                 // A pie (sin cupo) o con la placa de la unidad: no ocupa cupo de visitantes.
                 v.UsesVisitorParking = v.Plate is not null && match.Outcome == GateOutcome.Authorized && match.Note is null;
-                log.LogInformation("Aviso al residente: llegó {Visitor} a {Unit}", v.VisitorName, match.Unit);
+                notify = x => notifier.VisitArrivedAsync(x, v, match.Outcome == GateOutcome.OnFoot, ct);
             }
             else
             {
@@ -71,6 +71,7 @@ public sealed class RegisterGateMoveHandler(IGateRepository repo, ICurrentUser u
         await repo.SaveChangesAsync(ct);
         // La visita ya no está «por llegar» en las otras pantallas de portería.
         if (r.Type == GateMatchType.Visit) await alerts.ChangedAsync(ctx.ComplexId, ct);
+        if (notify is not null) await notify(e);
         return Result.Success(e.ToDto());
     }
 
@@ -115,7 +116,7 @@ public sealed class EmergencyGateEntryValidator : AbstractValidator<EmergencyGat
     }
 }
 
-public sealed class EmergencyGateEntryHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, ILogger<EmergencyGateEntryHandler> log)
+public sealed class EmergencyGateEntryHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateAlertSignal alerts, IGateNotifier notifier)
     : IRequestHandler<EmergencyGateEntryCommand, Result<GateEventDto>>
 {
     public async Task<Result<GateEventDto>> Handle(EmergencyGateEntryCommand r, CancellationToken ct)
@@ -128,9 +129,8 @@ public sealed class EmergencyGateEntryHandler(IGateRepository repo, ICurrentUser
         var e = RegisterGateMoveHandler.Event(ctx, GateEventKind.Emergency, $"{who} | {r.Reason}", unit.Id, unit.Label, "Se avisó a la administración", localId: r.LocalId);
         repo.Add(e);
         await repo.SaveChangesAsync(ct);
-        // Dato pendiente: aviso a la administración por la app y por correo.
-        log.LogInformation("Entrada por urgencia ({Reason}) a {Unit}: aviso a la administración", r.Reason, unit.Label);
         await alerts.ChangedAsync(ctx.ComplexId, ct);
+        await notifier.EmergencyAsync(e, ct);
         return Result.Success(e.ToDto());
     }
 }
@@ -152,7 +152,7 @@ public sealed class QuickGateVisitValidator : AbstractValidator<QuickGateVisitCo
     }
 }
 
-public sealed class QuickGateVisitHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock) : IRequestHandler<QuickGateVisitCommand, Result<GateEventDto>>
+public sealed class QuickGateVisitHandler(IGateRepository repo, ICurrentUser user, TimeProvider clock, IGateNotifier notifier) : IRequestHandler<QuickGateVisitCommand, Result<GateEventDto>>
 {
     public async Task<Result<GateEventDto>> Handle(QuickGateVisitCommand r, CancellationToken ct)
     {
@@ -174,6 +174,7 @@ public sealed class QuickGateVisitHandler(IGateRepository repo, ICurrentUser use
             onFoot ? "Autorizada por llamada. Entró a pie, sin cupo" : "Autorizada por llamada", visitId: visit.Id, localId: r.LocalId);
         repo.Add(e);
         await repo.SaveChangesAsync(ct);
+        await notifier.VisitArrivedAsync(e, visit, onFoot, ct);
         return Result.Success(e.ToDto());
     }
 }

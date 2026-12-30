@@ -25,10 +25,10 @@ public sealed record OptionCount(Guid SurveyId, Guid OptionId, int Votes);
 
 public sealed record UnitVote(Guid SurveyId, Guid UnitId, Guid OptionId);
 
-/// <summary>Avisos de encuestas (app y correo). *Dato pendiente:* el canal; hoy queda en el log (ver centro-notificaciones).</summary>
+/// <summary>Avisos de encuestas a los residentes de su audiencia, por el centro de notificaciones.</summary>
 public interface ISurveyNotifier
 {
-    Task PublishedAsync(Survey survey, int recipients, CancellationToken ct);
+    Task PublishedAsync(Survey survey, CancellationToken ct);
     Task ClosedAsync(Survey survey, CancellationToken ct);
 }
 

@@ -43,7 +43,7 @@ public interface IFineRepository
     Task SaveChangesAsync(CancellationToken ct);
 }
 
-/// <summary>Avisos de multas. *Dato pendiente*: app y correo; hoy solo quedan en el log.</summary>
+/// <summary>Avisos de multas por el centro de notificaciones.</summary>
 public interface IFineNotifier
 {
     /// <summary>A la administración: el vigilante propuso una multa.</summary>
