@@ -13,12 +13,12 @@ import { EmptyState } from "./DataTable";
 export const HORA_COPIA = "9:40";
 
 /** E4 y E5: sin conexión con datos guardados. Las acciones que escriben se deshabilitan o quedan en cola. */
-export function SinConexion({ pendientes, children }: { pendientes?: number; children?: ReactNode }) {
+export function SinConexion({ pendientes, hora = HORA_COPIA, children }: { pendientes?: number; /** Hora de la copia; null si no hay. */ hora?: string | null; children?: ReactNode }) {
   return (
     <div role="status" className="flex animate-[fade-in_var(--duration-base)_var(--ease-enter)] items-start gap-3 rounded-md bg-tertiary-tint px-4 py-3 type-body-sm text-on-tertiary-tint">
       <WifiSlash size={20} aria-hidden className="shrink-0" />
       <p className="flex-1">
-        <span className="font-semibold">Sin conexión.</span> Datos de las {HORA_COPIA}.
+        <span className="font-semibold">Sin conexión.</span>{hora && ` Datos de las ${hora}.`}
         {pendientes ? ` ${pendientes === 1 ? "1 registro espera" : `${pendientes} registros esperan`} conexión para enviarse.` : ""}
         {children ? <> {children}</> : null}
       </p>

@@ -155,13 +155,20 @@
   - Ingreso sin conexión: solo entra quien ya ingresó en ese equipo (*Supuesto*).
 - **Dependencias:** CU-1.09.09; búsqueda y registro de E05.
 - **Repos:** `@backend` `@web`.
-- **Endpoints (*Supuesto*):** `GET /porteria/lista-descargada?desde=`; `POST /porteria/eventos/lote` (idempotente por id local).
+- **Endpoints:** `GET /gate/offline-list`; `POST /gate/offline-events` (hasta 100, idempotente por id local).
+- **Cómo quedó (2026-12-29, aprobado por el CEO):** pedido del CEO: «podemos registrar cosas, solo decir que una vez coja conexión todo se sube a la nube».
+  - Buscar, En el conjunto, Bitácora y Más siguen sin internet: entradas y salidas de vehículos y visitas, registro por llamada, residente con documento a la vista, entrada negada y urgencia. «Deshacer» funciona mientras no ha subido.
+  - Al volver internet la cola sube sola, en el orden en que pasó, y la caseta sale del modo sin conexión cuando termina. Nada se rechaza: lo que choca queda para revisión (CU-1.09.12).
+  - *Supuesto:* la lista lleva placas aprobadas, visitas de las próximas 12 horas (nombre, placa, código corto y horario) y nombres de unidad. **No lleva residentes**, documentos, teléfonos ni mora: por eso el residente se verifica a la vista y no contra la lista (cambia la regla de F9c). Las visitas de unidades con visitantes bloqueados no van, para no revelar la mora en el equipo.
+  - *Supuesto:* se descarga al entrar, cada 15 minutos y tras cada registro; vence a las 12 horas y se borra al cerrar la sesión. La cola no se borra hasta que sube, aunque se cierre la sesión: la sube la sesión siguiente del mismo conjunto, a nombre de quien registró.
+  - Fuera de este corte: ingresar o recargar la página sin internet, encomiendas y novedades sin conexión, corregir un registro y cerrar el turno sin conexión.
 
 ## T-1.09.01 Almacenamiento local de portería
-**Tarea** `@web` `@backend` `@bloqueado`
+**Tarea** `@web` `@backend`
 
 - Guardar en el equipo la lista descargada y la cola de registros pendientes, y sincronizarla en orden con ids locales para que un reintento no duplique.
-- **Bloqueado:** tamaño máximo de la lista, cifrado en el equipo y frecuencia de descarga los define ingeniería (F9c › Pendiente de ingeniería).
+- **Cómo quedó (#97, 2026-12-29):** `localStorage` del navegador, sin cifrar, con la lista mínima de CU-1.09.11. El vencimiento solo borra la lista cuando la app está abierta. El CEO lo aprobó; ingeniería lo revisa después.
+- **Por revisar:** tamaño máximo de la lista, cifrado en el equipo y frecuencia de descarga los define ingeniería (F9c › Pendiente de ingeniería).
 
 ## CU-1.09.12 Revisar los conflictos al sincronizar
 **Como** administradora **quiero** ver los registros que chocaron al sincronizar **para** revisar lo que pasó mientras la caseta estaba sin internet.
@@ -171,7 +178,8 @@
 - **Reglas:** el registro no se borra: queda en la bitácora marcado como revisado. *Fuente:* F9c.
 - **Dependencias:** CU-1.09.11.
 - **Repos:** `@backend` `@web`.
-- **Endpoints (*Supuesto*):** `GET /porteria/conflictos`; `POST /porteria/conflictos/{id}/revisado`.
+- **Endpoints:** `GET /complexes/{id}/gate-reviews`; `POST /complexes/{id}/gate-reviews/{eventId}/reviewed`.
+- **Cómo quedó (2026-12-29):** un aviso por registro, con el motivo (por ejemplo, «El residente había cancelado la visita»), y «Marcar revisado». Se ven 3 a la vez.
 
 ---
 

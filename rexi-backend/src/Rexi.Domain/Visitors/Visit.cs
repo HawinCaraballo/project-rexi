@@ -75,7 +75,8 @@ public static class VisitRules
 {
     public static VisitStatus StatusAt(Visit v, DateTimeOffset now)
     {
-        if (v.CancelledAt is not null) return VisitStatus.Cancelled;
+        // A esa hora: lo registrado sin conexión se evalúa con la hora en que pasó.
+        if (v.CancelledAt is { } cancelled && cancelled <= now) return VisitStatus.Cancelled;
         if (now < v.StartsAt) return VisitStatus.NotYetValid;
         if (v.Kind == VisitKind.OneTime) return v.EndsAt is { } end && now > end ? VisitStatus.Expired : VisitStatus.Valid;
 
@@ -83,6 +84,32 @@ public static class VisitRules
         var today = DateOnly.FromDateTime(local.DateTime);
         if (v.EndDate is { } last && today > last) return VisitStatus.Expired;
         return InWindow(v, local) ? VisitStatus.Valid : VisitStatus.OutsideHours;
+    }
+
+    /// <summary>
+    /// Ratos entre `from` y `to` en que la visita vale, para la lista que portería guarda por si se cae internet.
+    /// Una frecuente puede tener varios; una cancelada, ninguno.
+    /// </summary>
+    public static IEnumerable<(DateTimeOffset From, DateTimeOffset Until)> Windows(Visit v, DateTimeOffset from, DateTimeOffset to)
+    {
+        if (v.CancelledAt is not null) yield break;
+        if (v.Kind == VisitKind.OneTime)
+        {
+            var end = v.EndsAt ?? to;
+            if (v.StartsAt < to && end > from) yield return (v.StartsAt, end);
+            yield break;
+        }
+        if (v.From is not { } start || v.To is not { } until) yield break;
+        // Desde ayer: su franja puede terminar hoy de madrugada.
+        for (var day = DateOnly.FromDateTime(Colombia.Local(from).DateTime).AddDays(-1); Colombia.At(day, TimeOnly.MinValue) < to; day = day.AddDays(1))
+        {
+            if (!v.Days.Contains((int)day.DayOfWeek)) continue;
+            var opens = Colombia.At(day, start);
+            var closes = Colombia.At(start < until ? day : day.AddDays(1), until);
+            if (opens < v.StartsAt) opens = v.StartsAt;
+            if (v.EndDate is { } last && closes > Colombia.At(last.AddDays(1), TimeOnly.MinValue)) closes = Colombia.At(last.AddDays(1), TimeOnly.MinValue);
+            if (opens < closes && opens < to && closes > from) yield return (opens, closes);
+        }
     }
 
     /// <summary>

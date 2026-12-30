@@ -73,6 +73,59 @@ export interface GateEvent {
   at: string;
   /** Una corrección lo anuló: sigue en la bitácora, ya no se corrige. */
   voided: boolean;
+  /** Se registró sin conexión y subió después. */
+  offline?: boolean;
+  /** Por qué chocó al sincronizar (CU-1.09.12). */
+  review?: string | null;
+  reviewed?: boolean;
+}
+
+/** Lista descargada (CU-1.09.11): lo mínimo para seguir sin internet. Sin documentos, teléfonos ni mora. */
+export interface OfflineList {
+  downloadedAt: string;
+  expiresAt: string;
+  units: GateUnitOption[];
+  vehicles: { id: string; unitId: string; plate: string; inside: boolean }[];
+  visits: OfflineVisit[];
+}
+
+export interface OfflineVisit {
+  id: string;
+  unitId: string;
+  name: string;
+  plate: string | null;
+  code: string;
+  /** Null si no está adentro. */
+  enteredAt: string | null;
+  /** Ratos en que puede entrar. */
+  windows: { from: string; until: string }[];
+}
+
+export type OfflineEventKind = "vehicleEntry" | "vehicleExit" | "visitEntry" | "visitExit" | "quick" | "resident" | "denied" | "emergency";
+
+/** Un registro hecho sin conexión. `localId` lo pone el equipo: enviarlo dos veces no lo duplica. */
+export interface OfflineEvent {
+  localId: string;
+  kind: OfflineEventKind;
+  at: string;
+  guardId: string;
+  /** Vehículo o visita; en la salida de una visita que tampoco ha subido, el `localId` de su entrada. */
+  refId?: string;
+  unitId?: string;
+  name?: string;
+  plate?: string;
+  durationHours?: number;
+  note?: string;
+}
+
+/** Lo que chocó al sincronizar y espera a la administración. */
+export interface GateReview {
+  id: string;
+  kind: GateEventKind;
+  who: string;
+  unit: string;
+  at: string;
+  review: string;
 }
 
 /** B2 «En el conjunto»: visita adentro. */

@@ -122,6 +122,52 @@ public sealed class GateRepository(RexiDbContext db) : IGateRepository
         Rexi.Application.Rules.ArrearsBlocks.ForUnitAsync(
             new Rexi.Infrastructure.Rules.RuleRepository(db), new Rexi.Infrastructure.Finance.FinanceRepository(db), complexId, unitId, today, ct, rules);
 
+    public async Task<IReadOnlyList<OfflineVehicleRow>> AuthorizedVehiclesAsync(Guid complexId, CancellationToken ct)
+    {
+        var rows = await db.Vehicles.AsNoTracking()
+            .Where(v => v.ComplexId == complexId && (v.Status == VehicleStatus.Approved || (v.Status == VehicleStatus.PendingApproval && v.AuthorizedPlate != null)))
+            .Select(v => new { v.Id, v.UnitId, Plate = v.AuthorizedPlate ?? v.Plate }).ToListAsync(ct);
+        var last = await db.GateEvents
+            .Where(e => e.ComplexId == complexId && e.VehicleId != null && e.UndoneAt == null && e.VoidedBy == null && (e.Kind == GateEventKind.Resident || e.Kind == GateEventKind.Exit))
+            .GroupBy(e => e.VehicleId!.Value)
+            .Select(g => new { Id = g.Key, g.OrderByDescending(e => e.At).First().Kind }).ToDictionaryAsync(x => x.Id, x => x.Kind, ct);
+        return rows.Select(v => new OfflineVehicleRow(v.Id, v.UnitId, v.Plate, last.GetValueOrDefault(v.Id, GateEventKind.Exit) == GateEventKind.Resident)).ToList();
+    }
+
+    public async Task<IReadOnlyList<Visit>> CurrentVisitsAsync(Guid complexId, DateTimeOffset now, DateTimeOffset until, CancellationToken ct)
+    {
+        var (from, to) = (now.ToUniversalTime(), until.ToUniversalTime());
+        var today = DateOnly.FromDateTime(Colombia.Local(now).DateTime);
+        return await db.Visits.AsNoTracking()
+            .Where(v => v.ComplexId == complexId && ((v.EnteredAt != null && v.ExitedAt == null)
+                || (v.CancelledAt == null && v.StartsAt < to && (v.Kind == VisitKind.OneTime ? v.EndsAt > from : v.EndDate == null || v.EndDate >= today))))
+            .OrderBy(v => v.StartsAt).ToListAsync(ct);
+    }
+
+    public Task<GateEvent?> EventByLocalIdAsync(Guid complexId, Guid localId, CancellationToken ct) =>
+        db.GateEvents.AsNoTracking().FirstOrDefaultAsync(e => e.ComplexId == complexId && e.LocalId == localId, ct);
+
+    public async Task<bool> BelongsToComplexAsync(Guid userId, Guid complexId, CancellationToken ct) =>
+        await db.Users.AnyAsync(u => u.Id == userId && u.ComplexId == complexId, ct)
+        || await db.ComplexManagers.IgnoreQueryFilters().AnyAsync(m => m.UserId == userId && m.ComplexId == complexId, ct);
+
+    public async Task<IReadOnlyList<GateEvent>> PendingReviewsAsync(Guid complexId, CancellationToken ct) =>
+        await db.GateEvents.AsNoTracking().Where(e => e.ComplexId == complexId && e.ReviewReason != null && e.ReviewedAt == null && e.UndoneAt == null).OrderBy(e => e.At).ToListAsync(ct);
+
+    public async Task<bool> TrySaveNewAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException e) when (e.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_events_complex_id_local_id" })
+        {
+            db.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
     public void Add(GateEvent e) => db.GateEvents.Add(e);
 
     public void Add(Visit v) => db.Visits.Add(v);

@@ -62,6 +62,7 @@ export function useGateRealtime(enabled: boolean, onChange: () => void): boolean
     return () => {
       activo = false;
       clearTimeout(espera);
+      setEnVivo(null);
       void hub?.stop();
     };
   }, [enabled]);

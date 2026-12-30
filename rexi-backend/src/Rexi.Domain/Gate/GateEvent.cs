@@ -39,4 +39,16 @@ public sealed class GateEvent
     public Guid? VoidedBy { get; set; }
     /// <summary>Corrección: el registro que corrige.</summary>
     public Guid? CorrectsId { get; init; }
+    /// <summary>
+    /// Id que le puso el equipo de la caseta. Si se envía dos veces (se cortó la conexión antes de la respuesta), queda uno solo.
+    /// </summary>
+    public Guid? LocalId { get; init; }
+    /// <summary>Se registró sin conexión (CU-1.09.11): `At` es la hora en que pasó y esta, cuando llegó.</summary>
+    public DateTimeOffset? SyncedAt { get; init; }
+    /// <summary>Con qué sesión se subió: puede ser la del vigilante siguiente en el mismo equipo.</summary>
+    public Guid? SyncedBy { get; init; }
+    /// <summary>Chocó al sincronizar (CU-1.09.12): por qué queda para revisión de la administración. El registro no se borra.</summary>
+    public string? ReviewReason { get; init; }
+    public DateTimeOffset? ReviewedAt { get; set; }
+    public Guid? ReviewedBy { get; set; }
 }

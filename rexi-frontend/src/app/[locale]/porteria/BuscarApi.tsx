@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { Car, MagnifyingGlass, Package, PencilSimple, Phone, UsersThree } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -16,8 +17,12 @@ import { useGateLog, useGateRefresh, useGateSummary, useGateUndo, useGateUnit, u
 import { horaCorta } from "@/lib/fechas";
 import { textoEvento } from "./bitacora/datos";
 import { aTipo } from "./bitacora/BitacoraApi";
+import { useCaseta } from "@/modules/gate/offline/caseta";
+import { buscarLocal, unidadLocal, visitaLocal } from "@/modules/gate/offline/local";
+import { registrar, type Registrado } from "@/modules/gate/offline/registrar";
+import { marcarSinConexion, vigilante } from "@/modules/gate/offline/sincronizar";
 import { gateService } from "@/modules/gate/services/gateService";
-import type { GateEvent, GateMatch, GateOutcome } from "@/modules/gate/types";
+import type { GateMatch, GateOutcome, GateSearch } from "@/modules/gate/types";
 import type { ApiError } from "@/types/api";
 
 const aFranja: Record<GateOutcome, GuardOutcome> = { authorized: "autorizado", onFoot: "a-pie", denied: "no-autorizado" };
@@ -37,25 +42,27 @@ type Vista =
   | { tipo: "verificar" };
 
 /**
- * B1 Buscar contra la API (CU-1.05.01, .02 y .04 a .08). El backend decide el resultado; aquí solo se muestra.
- * Dato pendiente: la mora y las urgencias (E09),
- * y la lista descargada sin conexión (E09).
+ * B1 Buscar contra la API (CU-1.05.01, .02, .04 a .08 y .12). El backend decide el resultado; aquí solo se muestra.
+ * Sin conexión (CU-1.09.11) busca en la lista descargada y registra en el equipo.
  */
 export function BuscarApi() {
   const listo = useRequireSession();
+  const t = useTranslations("caseta");
+  const { lista, cola, sinConexion, quitar } = useCaseta();
   const input = useRef<HTMLInputElement>(null);
   const [texto, setTexto] = useState("");
   const [vista, setVista] = useState<Vista>({ tipo: "inicio" });
   const [buscando, setBuscando] = useState(false);
   const [trabajando, setTrabajando] = useState(false);
   const [fallo, setFallo] = useState(false);
-  const [aviso, setAviso] = useState<{ msg: string; evento?: string } | null>(null);
+  const [aviso, setAviso] = useState<{ msg: string; evento?: string; localId?: string } | null>(null);
   const refrescar = useGateRefresh();
   const deshacer = useGateUndo();
 
-  function hecho(msg: string, ev?: GateEvent) {
+  function hecho(msg: string, r?: Registrado) {
     // Los avisos siempre cierran con punto.
-    setAviso({ msg: `${msg}.`, evento: ev?.id });
+    if (r?.local) setAviso({ msg: `${msg}. ${t("savedHere")}.`, localId: r.deshacer ? r.localId : undefined });
+    else setAviso({ msg: `${msg}.`, evento: r?.evento.id });
     setVista({ tipo: "inicio" });
     setTexto("");
     setFallo(false);
@@ -64,17 +71,30 @@ export function BuscarApi() {
     requestAnimationFrame(() => input.current?.focus());
   }
 
+  function mostrar(r: GateSearch) {
+    if (r.kind === "match") setVista({ tipo: "resultado", m: r.matches[0] });
+    else if (r.kind === "many") setVista({ tipo: "varios", lista: r.matches });
+    else if (r.kind === "unit") setVista({ tipo: "llamar", unidad: r.unitId! });
+    else setVista({ tipo: "nada", buscado: r.query, sugerencias: r.suggestions });
+  }
+
+  const enLista = (q: string) => buscarLocal(q, lista, cola);
+
+  function usarLista(q: string) {
+    marcarSinConexion();
+    mostrar(enLista(q));
+  }
+
   async function buscar(q: string) {
     if (!q.replace(/[\s.-]/g, "")) return setVista({ tipo: "inicio" });
+    if (sinConexion) return mostrar(enLista(q));
     setBuscando(true);
     try {
-      const r = await gateService.search(q);
-      if (r.kind === "match") setVista({ tipo: "resultado", m: r.matches[0] });
-      else if (r.kind === "many") setVista({ tipo: "varios", lista: r.matches });
-      else if (r.kind === "unit") setVista({ tipo: "llamar", unidad: r.unitId! });
-      else setVista({ tipo: "nada", buscado: r.query, sugerencias: r.suggestions });
-    } catch {
-      setVista({ tipo: "tiempo", buscado: q });
+      mostrar(await gateService.search(q));
+    } catch (e) {
+      // Sin red se sigue de una con la lista; si el servidor tarda, el vigilante decide (CU-1.05.12).
+      if ((e as ApiError).status === 0 && vigilante()) usarLista(q);
+      else setVista({ tipo: "tiempo", buscado: q });
     } finally {
       setBuscando(false);
     }
@@ -95,14 +115,18 @@ export function BuscarApi() {
 
   const alternar = (m: GateMatch) =>
     accion(
-      () => gateService.move(!m.inside, m.type, m.id),
-      (ev) => hecho(`${m.inside ? "Salida" : "Entrada"} de ${m.name} registrada`, ev),
+      () =>
+        registrar(
+          { kind: m.type === "visit" ? (m.inside ? "visitExit" : "visitEntry") : m.type === "vehicle" ? (m.inside ? "vehicleExit" : "vehicleEntry") : "resident", refId: m.id, unitId: m.unitId ?? undefined, name: m.name, plate: m.type === "vehicle" ? m.name : undefined },
+          (localId) => gateService.move(!m.inside, m.type, m.id, localId),
+        ),
+      (r) => hecho(`${m.inside ? "Salida" : "Entrada"} de ${m.name} registrada`, r),
     );
 
   const negar = (nombre: string | undefined, unidad: string | null, msg: string, nota?: string | null) =>
     accion(
-      () => gateService.deny({ name: nombre, unitId: unidad, note: nota }),
-      (ev) => hecho(msg, ev),
+      () => registrar({ kind: "denied", unitId: unidad ?? undefined, name: nombre, note: nota ?? undefined }, (localId) => gateService.deny({ name: nombre, unitId: unidad, note: nota, localId })),
+      (r) => hecho(msg, r),
     );
 
   function onSubmit(e: FormEvent) {
@@ -136,7 +160,8 @@ export function BuscarApi() {
           <Button type="submit" size="lg" icon={MagnifyingGlass} block disabled={buscando} loading={buscando}>
             Buscar
           </Button>
-          {vista.tipo === "inicio" && (
+          {/* Una corrección cambia un registro que ya está en la nube: espera a la conexión. */}
+          {vista.tipo === "inicio" && !sinConexion && (
             <Button variant="ghost" icon={PencilSimple} onClick={() => setVista({ tipo: "corregir" })} className="self-start">
               Corregir un registro
             </Button>
@@ -148,9 +173,16 @@ export function BuscarApi() {
         <Banner
           tone="error"
           action={
-            <Button size="sm" variant="ghost" onClick={() => void buscar(vista.buscado)}>
-              Reintentar
-            </Button>
+            <span className="flex flex-wrap gap-2">
+              {lista && vigilante() && (
+                <Button size="sm" variant="secondary" onClick={() => usarLista(vista.buscado)}>
+                  {t("useList")}
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={() => void buscar(vista.buscado)}>
+                Reintentar
+              </Button>
+            </span>
           }
         >
           La búsqueda tardó más de lo normal.
@@ -162,7 +194,7 @@ export function BuscarApi() {
           fullscreen
           outcome={aFranja[m.outcome]}
           detail={m.detail}
-          note={m.note ?? undefined}
+          note={[m.note, sinConexion && t("registersHere")].filter(Boolean).join(". ") || undefined}
           actions={
             m.canEnter ? (
               <>
@@ -225,6 +257,7 @@ export function BuscarApi() {
 
       {vista.tipo === "nada" && (
         <Panel title={`No se encontró ${vista.buscado}`}>
+          {sinConexion && <p className="type-body-sm text-text-secondary">{t("onlyApproved")}</p>}
           {vista.sugerencias.length > 0 && (
             <div className="flex flex-col gap-2">
               <p className="type-label">¿Quisiste decir…?</p>
@@ -255,7 +288,19 @@ export function BuscarApi() {
         </Panel>
       )}
 
-      {vista.tipo === "verificar" && (
+      {vista.tipo === "verificar" && sinConexion && (
+        <VerificarSinConexion
+          onCancelar={() => setVista({ tipo: "inicio" })}
+          onRegistrar={(unidad, nombre) =>
+            // Solo se ofrece sin conexión: si volvió mientras escribía, el registro sube con la cola.
+            void accion(
+              () => registrar({ kind: "resident", unitId: unidad, name: nombre }, () => Promise.reject({ status: 0 })),
+              (r) => hecho(t("residentIn", { name: nombre }), r),
+            )
+          }
+        />
+      )}
+      {vista.tipo === "verificar" && !sinConexion && (
         <Verificar
           listo={listo}
           onResidente={(x) => setVista({ tipo: "resultado", m: x })}
@@ -274,7 +319,11 @@ export function BuscarApi() {
         <Llamar
           listo={listo}
           unidad={vista.unidad}
-          onVisita={(id) => void gateService.match("visit", id).then((x) => setVista({ tipo: "resultado", m: x }), () => setFallo(true))}
+          onVisita={(id) => {
+            const x = sinConexion ? visitaLocal(id, lista, cola) : null;
+            if (x) return setVista({ tipo: "resultado", m: x });
+            void gateService.match("visit", id).then((x) => setVista({ tipo: "resultado", m: x }), () => setFallo(true));
+          }}
           onAutoriza={(etiqueta, bloqueada) =>
             setVista({ tipo: bloqueada ? "denegado" : "rapido", unidad: vista.unidad, etiqueta, visitante: vista.visitante })
           }
@@ -318,7 +367,7 @@ export function BuscarApi() {
           trabajando={trabajando}
           onRegistrar={(motivo) =>
             void accion(
-              () => gateService.emergency({ unitId: vista.unidad, name: vista.nombre, reason: motivo }),
+              () => registrar({ kind: "emergency", unitId: vista.unidad, name: vista.nombre, note: motivo }, (localId) => gateService.emergency({ unitId: vista.unidad, name: vista.nombre, reason: motivo, localId })),
               (ev) =>
                 hecho(
                   `Entrada por urgencia (${motivo.toLowerCase()})${vista.nombre ? ` de ${vista.nombre}` : ""} a ${vista.etiqueta}. Quedó en la bitácora y se avisó a la administración`,
@@ -338,7 +387,10 @@ export function BuscarApi() {
           trabajando={trabajando}
           onRegistrar={(nombre, placa, horas, apie) =>
             void accion(
-              () => gateService.quick({ unitId: vista.unidad, visitorName: nombre, plate: placa || undefined, durationHours: horas }),
+              () =>
+                registrar({ kind: "quick", unitId: vista.unidad, name: nombre, plate: placa || undefined, durationHours: horas }, (localId) =>
+                  gateService.quick({ unitId: vista.unidad, visitorName: nombre, plate: placa || undefined, durationHours: horas, localId }),
+                ),
               (ev) => hecho(`Entrada de ${nombre}${apie ? " a pie" : ""} registrada, autorizada por llamada`, ev),
             )
           }
@@ -352,9 +404,10 @@ export function BuscarApi() {
         message={aviso?.msg ?? ""}
         onClose={() => setAviso(null)}
         onUndo={
-          aviso?.evento
+          aviso?.evento || aviso?.localId
             ? () => {
-                deshacer.mutate(aviso.evento!);
+                if (aviso.localId) quitar([aviso.localId]);
+                else deshacer.mutate(aviso.evento!);
                 setAviso(null);
               }
             : undefined
@@ -424,6 +477,40 @@ function Verificar({
   );
 }
 
+/** Sin conexión no se compara con los documentos guardados: lo verifica el vigilante y queda el registro (el residente nunca queda afuera). */
+function VerificarSinConexion({ onRegistrar, onCancelar }: { onRegistrar: (unidad: string, nombre: string) => void; onCancelar: () => void }) {
+  const t = useTranslations("caseta");
+  const unidades = useGateUnits(true);
+  const [u, setU] = useState<string | null>(null);
+  const [nombre, setNombre] = useState("");
+  const [error, setError] = useState<{ unidad?: string; nombre?: string }>({});
+  const nombreRef = useRef<HTMLInputElement>(null);
+  return (
+    <Panel title="Verificar residente">
+      <p className="type-body-sm text-text-secondary">{t("verifyHint")}</p>
+      <Combobox label={t("unit")} options={(unidades.data ?? []).map((x) => ({ value: x.id, label: x.label }))} value={u} onChange={setU} error={error.unidad} required />
+      <Field ref={nombreRef} label={t("name")} value={nombre} onChange={(e) => setNombre(e.target.value)} error={error.nombre} maxLength={80} required />
+      <ButtonGroup>
+        <Button
+          size="lg"
+          block
+          onClick={() => {
+            const n = nombre.trim();
+            setError({ unidad: u ? undefined : t("unitError"), nombre: n ? undefined : t("nameError") });
+            if (u && n) onRegistrar(u, n);
+            else if (u) nombreRef.current?.focus();
+          }}
+        >
+          {t("verified")}
+        </Button>
+        <Button variant="ghost" onClick={onCancelar} block>
+          {t("cancel")}
+        </Button>
+      </ButtonGroup>
+    </Panel>
+  );
+}
+
 function ElegirUnidad({ listo, onElegir, onCancelar }: { listo: boolean; onElegir: (u: string) => void; onCancelar: () => void }) {
   const unidades = useGateUnits(listo);
   const [u, setU] = useState<string | null>(null);
@@ -459,14 +546,17 @@ function Llamar({
   onVolver: () => void;
   trabajando: boolean;
 }) {
-  const q = useGateUnit(listo, unidad);
-  if (q.isError)
+  const t = useTranslations("caseta");
+  const { lista, cola, sinConexion } = useCaseta();
+  const q = useGateUnit(listo && !sinConexion, unidad);
+  const u = sinConexion ? unidadLocal(unidad, lista, cola) : q.data;
+  if (q.isError && !u)
     return (
       <Banner tone="error" action={<Button size="sm" variant="secondary" onClick={() => void q.refetch()}>Reintentar</Button>}>
         No pudimos cargar la unidad. Revisa tu conexión e intenta de nuevo.
       </Banner>
     );
-  if (!q.data)
+  if (!u)
     return (
       <div aria-busy="true" className="flex flex-col gap-4 rounded-lg bg-surface shadow-card p-card">
         <span className="sr-only">Cargando la unidad</span>
@@ -474,7 +564,6 @@ function Llamar({
         <Skeleton className="h-12 w-full" />
       </div>
     );
-  const u = q.data;
   return (
     <>
       {u.expected.length > 0 && (
@@ -491,7 +580,8 @@ function Llamar({
         </Panel>
       )}
       <Panel title={`Llamar a ${u.label}`}>
-        <ul className="flex flex-col gap-2">
+        {sinConexion && <p className="type-body">{t("noPhones")}</p>}
+        {u.residents.length > 0 && <ul className="flex flex-col gap-2">
           {u.residents.map((r) => (
             <li key={`${r.name}-${r.role}`} className="flex items-center justify-between gap-4 border-b-2 border-divider pb-2 last:border-0">
               <span className="flex flex-col">
@@ -508,7 +598,7 @@ function Llamar({
               )}
             </li>
           ))}
-        </ul>
+        </ul>}
         <p className="type-label">¿El residente autoriza la entrada?</p>
         <ButtonGroup>
           <Button size="lg" onClick={() => onAutoriza(u.label, u.visitorsBlocked)} block>
@@ -542,7 +632,9 @@ function Rapido({
   onCancelar: () => void;
 }) {
   const resumen = useGateSummary(listo);
-  const sinCupo = resumen.data ? resumen.data.parkingUsed >= resumen.data.parkingTotal : false;
+  // Sin conexión no se sabe el cupo.
+  const sinConexion = useCaseta((s) => s.sinConexion);
+  const sinCupo = resumen.data && !sinConexion ? resumen.data.parkingUsed >= resumen.data.parkingTotal : false;
   const [error, setError] = useState<string>();
   return (
     <Panel title={`Registro rápido para ${etiqueta}`}>
@@ -666,7 +758,10 @@ function CorregirApi({ listo, onHecho, onCancelar }: { listo: boolean; onHecho: 
 /** Lectura rápida del turno con la API: visitantes, cupos y encomiendas por entregar (con y sin unidad). */
 export function ResumenTurnoApi() {
   const listo = useRequireSession();
+  const sinConexion = useCaseta((s) => s.sinConexion);
   const q = useGateSummary(listo);
+  // Son conteos de la nube: sin conexión quedan viejos con cada registro.
+  if (sinConexion) return null;
   const datos = [
     { label: "Visitantes adentro", valor: q.data ? String(q.data.visitorsInside) : "–", icon: UsersThree },
     { label: "Cupos de visitantes", valor: q.data ? `${q.data.parkingUsed} de ${q.data.parkingTotal}` : "–", icon: Car },

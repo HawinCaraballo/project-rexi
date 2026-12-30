@@ -53,32 +53,32 @@ public sealed class GateController(ISender sender) : ControllerBase
     [HttpGet("log")]
     public async Task<ActionResult<IReadOnlyList<GateEventDto>>> Log(CancellationToken ct, [FromQuery] bool shift = false) => Reply(await sender.Send(new GetGateLogQuery(shift), ct));
 
-    public sealed record MoveRequest(GateMatchType Type, Guid Id);
+    public sealed record MoveRequest(GateMatchType Type, Guid Id, Guid? LocalId = null);
 
     [HttpPost("entries")]
-    public async Task<ActionResult<GateEventDto>> Entry(MoveRequest body, CancellationToken ct) => Reply(await sender.Send(new RegisterGateMoveCommand(body.Type, body.Id, true), ct));
+    public async Task<ActionResult<GateEventDto>> Entry(MoveRequest body, CancellationToken ct) => Reply(await sender.Send(new RegisterGateMoveCommand(body.Type, body.Id, true, body.LocalId), ct));
 
     [HttpPost("exits")]
-    public async Task<ActionResult<GateEventDto>> Exit(MoveRequest body, CancellationToken ct) => Reply(await sender.Send(new RegisterGateMoveCommand(body.Type, body.Id, false), ct));
+    public async Task<ActionResult<GateEventDto>> Exit(MoveRequest body, CancellationToken ct) => Reply(await sender.Send(new RegisterGateMoveCommand(body.Type, body.Id, false, body.LocalId), ct));
 
-    public sealed record DenyRequest(string? Name, Guid? UnitId, string? Note);
+    public sealed record DenyRequest(string? Name, Guid? UnitId, string? Note, Guid? LocalId = null);
 
     [HttpPost("denials")]
-    public async Task<ActionResult<GateEventDto>> Deny(DenyRequest body, CancellationToken ct) => Reply(await sender.Send(new DenyGateEntryCommand(body.Name, body.UnitId, body.Note), ct));
+    public async Task<ActionResult<GateEventDto>> Deny(DenyRequest body, CancellationToken ct) => Reply(await sender.Send(new DenyGateEntryCommand(body.Name, body.UnitId, body.Note, body.LocalId), ct));
 
-    public sealed record QuickRequest(Guid? UnitId, string? VisitorName, string? Plate, int? DurationHours);
+    public sealed record QuickRequest(Guid? UnitId, string? VisitorName, string? Plate, int? DurationHours, Guid? LocalId = null);
 
     /// <summary>Registro rápido: el residente autorizó por teléfono.</summary>
-    public sealed record EmergencyRequest(Guid? UnitId, string? Name, string? Reason);
+    public sealed record EmergencyRequest(Guid? UnitId, string? Name, string? Reason, Guid? LocalId = null);
 
     /// <summary>F9a: entrada por urgencia a una unidad con los visitantes bloqueados por mora. Siempre entra, con motivo.</summary>
     [HttpPost("emergencies")]
     public async Task<ActionResult<GateEventDto>> Emergency(EmergencyRequest body, CancellationToken ct) =>
-        Reply(await sender.Send(new EmergencyGateEntryCommand(body.UnitId, body.Name, body.Reason), ct));
+        Reply(await sender.Send(new EmergencyGateEntryCommand(body.UnitId, body.Name, body.Reason, body.LocalId), ct));
 
     [HttpPost("quick-visits")]
     public async Task<ActionResult<GateEventDto>> Quick(QuickRequest body, CancellationToken ct) =>
-        Reply(await sender.Send(new QuickGateVisitCommand(body.UnitId, body.VisitorName, body.Plate, body.DurationHours), ct));
+        Reply(await sender.Send(new QuickGateVisitCommand(body.UnitId, body.VisitorName, body.Plate, body.DurationHours, body.LocalId), ct));
 
     /// <summary>B2 «En el conjunto»: visitas adentro.</summary>
     [HttpGet("inside")]

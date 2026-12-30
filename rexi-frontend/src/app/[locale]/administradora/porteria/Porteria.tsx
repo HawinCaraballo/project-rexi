@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { TiempoAgotado } from "@/components/ui/Estados";
 import { Tabs } from "@/components/ui/Tabs";
 import { USE_DEMO_DATA } from "@/lib/constants";
+import { PorRevisar } from "@/modules/gate/components/PorRevisar";
 import { ListaTurnos } from "@/modules/gate/components/ListaTurnos";
 import { ListaUsuarios } from "@/modules/staff/components/ListaUsuarios";
 
@@ -17,7 +18,6 @@ type Vista = "vigilantes" | "turnos";
 export function Porteria({ estado }: { estado: string }) {
   const [vista, setVista] = useState<Vista>("vigilantes");
   const [aviso, setAviso] = useState("");
-  // El aviso de la caseta sin conexión aún es de la demo (CU-1.09.12): con la API no se muestran datos inventados.
   const [conflicto, setConflicto] = useState(USE_DEMO_DATA && estado === "normal");
 
   if (estado === "error")
@@ -39,6 +39,7 @@ export function Porteria({ estado }: { estado: string }) {
           </>
         )}
       </p>
+      {!USE_DEMO_DATA && <PorRevisar />}
       {conflicto && (
         <Banner
           tone="warning"
