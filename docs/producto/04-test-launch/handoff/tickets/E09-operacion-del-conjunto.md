@@ -156,7 +156,7 @@
 - **Dependencias:** CU-1.09.09; búsqueda y registro de E05.
 - **Repos:** `@backend` `@web`.
 - **Endpoints:** `GET /gate/offline-list`; `POST /gate/offline-events` (hasta 100, idempotente por id local).
-- **Cómo quedó (2026-12-29, por aprobar con ingeniería):** pedido del CEO: «podemos registrar cosas, solo decir que una vez coja conexión todo se sube a la nube».
+- **Cómo quedó (2026-12-29, aprobado por el CEO):** pedido del CEO: «podemos registrar cosas, solo decir que una vez coja conexión todo se sube a la nube».
   - Buscar, En el conjunto, Bitácora y Más siguen sin internet: entradas y salidas de vehículos y visitas, registro por llamada, residente con documento a la vista, entrada negada y urgencia. «Deshacer» funciona mientras no ha subido.
   - Al volver internet la cola sube sola, en el orden en que pasó, y la caseta sale del modo sin conexión cuando termina. Nada se rechaza: lo que choca queda para revisión (CU-1.09.12).
   - *Supuesto:* la lista lleva placas aprobadas, visitas de las próximas 12 horas (nombre, placa, código corto y horario) y nombres de unidad. **No lleva residentes**, documentos, teléfonos ni mora: por eso el residente se verifica a la vista y no contra la lista (cambia la regla de F9c). Las visitas de unidades con visitantes bloqueados no van, para no revelar la mora en el equipo.
@@ -164,11 +164,11 @@
   - Fuera de este corte: ingresar o recargar la página sin internet, encomiendas y novedades sin conexión, corregir un registro y cerrar el turno sin conexión.
 
 ## T-1.09.01 Almacenamiento local de portería
-**Tarea** `@web` `@backend` `@bloqueado`
+**Tarea** `@web` `@backend`
 
 - Guardar en el equipo la lista descargada y la cola de registros pendientes, y sincronizarla en orden con ids locales para que un reintento no duplique.
-- **Propuesta en el PR (2026-12-29):** `localStorage` del navegador, sin cifrar, con la lista mínima de CU-1.09.11. El vencimiento solo borra la lista cuando la app está abierta. No se fusiona hasta que ingeniería la apruebe.
-- **Bloqueado:** tamaño máximo de la lista, cifrado en el equipo y frecuencia de descarga los define ingeniería (F9c › Pendiente de ingeniería).
+- **Cómo quedó (#97, 2026-12-29):** `localStorage` del navegador, sin cifrar, con la lista mínima de CU-1.09.11. El vencimiento solo borra la lista cuando la app está abierta. El CEO lo aprobó; ingeniería lo revisa después.
+- **Por revisar:** tamaño máximo de la lista, cifrado en el equipo y frecuencia de descarga los define ingeniería (F9c › Pendiente de ingeniería).
 
 ## CU-1.09.12 Revisar los conflictos al sincronizar
 **Como** administradora **quiero** ver los registros que chocaron al sincronizar **para** revisar lo que pasó mientras la caseta estaba sin internet.
