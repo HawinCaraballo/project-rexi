@@ -183,7 +183,7 @@ public sealed class AddInvitedUnitHandler(IResidentRepository residents, IIdenti
 /// <summary>Enlace vencido: pide uno nuevo desde la misma pantalla y se avisa a la administradora.</summary>
 public sealed record RenewInvitationCommand(string Token) : IRequest<Result<RenewedDto>>;
 
-public sealed class RenewInvitationHandler(IResidentRepository residents, IInvitationSender sender, TimeProvider clock, ILogger<RenewInvitationHandler> logger)
+public sealed class RenewInvitationHandler(IResidentRepository residents, IInvitationSender sender, TimeProvider clock, IResidentNotifier notifier)
     : IRequestHandler<RenewInvitationCommand, Result<RenewedDto>>
 {
     public async Task<Result<RenewedDto>> Handle(RenewInvitationCommand request, CancellationToken ct)
@@ -195,8 +195,7 @@ public sealed class RenewInvitationHandler(IResidentRepository residents, IInvit
         if (status != InvitationStatus.Expired) return Result.Failure<RenewedDto>(InvitationErrors.NotExpired);
         var r = (await residents.GetAsync(rows[0].Id, ct))!;
         await Invitations.ReissueAsync(r, r.Email!, residents, sender, null, clock.GetUtcNow(), ct);
-        // *Dato pendiente:* el aviso a la administradora por la app; por ahora queda en el log.
-        logger.LogInformation("Aviso a la administración: el residente {ResidentId} pidió un enlace nuevo", r.Id);
+        await notifier.InvitationRenewedAsync(r, ct);
         return Result.Success(new RenewedDto(InvitationLoader.Mask(r.Email!)));
     }
 }
@@ -204,15 +203,14 @@ public sealed class RenewInvitationHandler(IResidentRepository residents, IInvit
 /// <summary>«Mis datos están mal»: avisa a la administración y deja seguir.</summary>
 public sealed record ReportInvitationDataCommand(string Token) : IRequest<Result>;
 
-public sealed class ReportInvitationDataHandler(IResidentRepository residents, TimeProvider clock, ILogger<ReportInvitationDataHandler> logger)
+public sealed class ReportInvitationDataHandler(IResidentRepository residents, TimeProvider clock, IResidentNotifier notifier)
     : IRequestHandler<ReportInvitationDataCommand, Result>
 {
     public async Task<Result> Handle(ReportInvitationDataCommand request, CancellationToken ct)
     {
         var loaded = await InvitationLoader.LoadAsync(residents, request.Token, clock.GetUtcNow(), ct);
         if (loaded.IsFailure) return Result.Failure(loaded.Error!);
-        // *Dato pendiente:* el aviso a la administradora por la app; por ahora queda en el log.
-        logger.LogInformation("Aviso a la administración: el residente {ResidentId} dice que sus datos están mal", loaded.Value.Rows[0].Id);
+        await notifier.DataReportedAsync((await residents.GetAsync(loaded.Value.Rows[0].Id, ct))!, ct);
         return Result.Success();
     }
 }

@@ -581,7 +581,17 @@
       "tenantAccess": "Access changes in your unit or complex",
       "feeReceipt": "Your fee receipt is ready",
       "feeDueSoon": "Your fee is due soon",
-      "feeOverdue": "Your fee is overdue"
+      "feeOverdue": "Your fee is overdue",
+      "vehicleSubmitted": "A vehicle needs approval",
+      "vehicleReviewed": "Your vehicle is reviewed",
+      "visitArrived": "Your visitor arrives",
+      "gateAlert": "Unapproved or emergency entries",
+      "paymentUpdated": "Your payment status changes",
+      "fineReceived": "Fines and appeals to review",
+      "fineUpdated": "A fine for your unit changes",
+      "survey": "New surveys and their results",
+      "maintenanceReceived": "Maintenance requests and tasks",
+      "maintenanceResolved": "Your maintenance request is resolved"
     },
     "prefs": {
       "title": "What we tell you in the app",

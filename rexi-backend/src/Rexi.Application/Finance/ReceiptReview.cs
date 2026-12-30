@@ -1,6 +1,5 @@
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Residential;
@@ -92,7 +91,7 @@ public enum ReceiptDecision
 /// <summary>
 /// Validar (queda aplicado), rechazar con motivo, dejar en espera de verificar en el banco o deshacer.
 /// Deshacer devuelve el comprobante a «por validar» si se resolvió hace menos de un minuto (*Supuesto*: el aviso dura 8 s).
-/// El recibo y el aviso al residente son *Dato pendiente* (se registran en el log).
+/// El aviso que ya recibió el residente no se retira al deshacer (*Supuesto*).
 /// </summary>
 public sealed record ReviewReceiptCommand(Guid ComplexId, Guid PaymentId, ReceiptDecision Decision, string? Reason = null)
     : IRequest<Result<ValidatingReceiptDto?>>;
@@ -110,7 +109,7 @@ public sealed class ReviewReceiptValidator : AbstractValidator<ReviewReceiptComm
 }
 
 public sealed class ReviewReceiptHandler(
-    IResidentialRepository repo, IFinanceRepository finance, ICurrentUser user, TimeProvider clock, ISender sender, ILogger<ReviewReceiptHandler> log)
+    IResidentialRepository repo, IFinanceRepository finance, ICurrentUser user, TimeProvider clock, ISender sender, IPaymentNotifier notifier)
     : IRequestHandler<ReviewReceiptCommand, Result<ValidatingReceiptDto?>>
 {
     private static readonly TimeSpan UndoWindow = TimeSpan.FromMinutes(1);
@@ -146,14 +145,14 @@ public sealed class ReviewReceiptHandler(
                     p.RejectionReason = request.Decision == ReceiptDecision.Reject ? request.Reason!.Trim() : null;
                     p.OnHoldForBank = false;
                     p.ResolvedAt = now;
-                    // *Dato pendiente:* recibo en PDF y aviso al residente (app y correo).
-                    log.LogInformation("Comprobante {Payment} {Decision}: aviso al residente pendiente", p.Id, request.Decision);
                 }
                 break;
         }
         p.UpdatedAt = now;
         await finance.SaveChangesAsync(ct);
 
+        if (p.Status == PaymentStatus.Applied) await notifier.AppliedAsync(p, ct);
+        else if (p.Status == PaymentStatus.Rejected) await notifier.RejectedAsync(p, ct);
         if (p.Status != PaymentStatus.InValidation) return Result.Success<ValidatingReceiptDto?>(null);
         var list = await sender.Send(new ListValidatingReceiptsQuery(request.ComplexId), ct);
         return Result.Success(list.Value!.FirstOrDefault(r => r.Id == p.Id));

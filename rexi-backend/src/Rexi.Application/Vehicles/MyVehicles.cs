@@ -1,7 +1,6 @@
 using Rexi.Application.Residential.Residents;
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Residential;
@@ -75,7 +74,7 @@ public sealed class RegisterVehicleValidator : AbstractValidator<RegisterVehicle
 }
 
 public sealed class RegisterVehicleHandler(
-    IResidentialRepository repo, IVehicleRepository vehicles, IResidentRepository residents, IStorageService storage, IRuleRepository rules, ICurrentUser user, TimeProvider clock, ILogger<RegisterVehicleHandler> log)
+    IResidentialRepository repo, IVehicleRepository vehicles, IResidentRepository residents, IStorageService storage, IRuleRepository rules, ICurrentUser user, TimeProvider clock, IVehicleNotifier notifier)
     : IRequestHandler<RegisterVehicleCommand, Result<VehicleDto>>
 {
     public async Task<Result<VehicleDto>> Handle(RegisterVehicleCommand request, CancellationToken ct)
@@ -111,7 +110,7 @@ public sealed class RegisterVehicleHandler(
         vehicle.Alerts = VehicleAlerts.For(vehicle, unit?.AssignedParking ?? 0, active, (await RuleSet.LoadAsync(rules, home.ComplexId, ct)).VehicleAlert);
         vehicles.Add(vehicle);
         await vehicles.SaveChangesAsync(ct);
-        log.LogInformation("Vehículo {Vehicle} por aprobar: aviso a la administradora pendiente", vehicle.Id);
+        await notifier.SubmittedAsync(vehicle, ct);
         return Result.Success(vehicle.ToDto());
     }
 }
@@ -150,7 +149,7 @@ public static class VehicleRejection
 }
 
 public sealed class UpdateMyVehicleHandler(
-    IResidentialRepository repo, IVehicleRepository vehicles, IStorageService storage, IRuleRepository rules, ICurrentUser user, TimeProvider clock, ILogger<UpdateMyVehicleHandler> log)
+    IResidentialRepository repo, IVehicleRepository vehicles, IStorageService storage, IRuleRepository rules, ICurrentUser user, TimeProvider clock, IVehicleNotifier notifier)
     : IRequestHandler<UpdateMyVehicleCommand, Result<VehicleDto>>
 {
     public static readonly Error CannotEdit = new(ErrorKind.Conflict, "Un vehículo dado de baja ya no se edita.");
@@ -205,7 +204,8 @@ public sealed class UpdateMyVehicleHandler(
         v.UpdatedAt = now;
         v.UpdatedBy = user.UserId;
         await vehicles.SaveChangesAsync(ct);
-        if (toReview) log.LogInformation("Vehículo {Vehicle} de nuevo por aprobar: aviso a la administradora pendiente", v.Id);
+        // Si ya estaba por aprobar, la administración ya tiene el aviso.
+        if (rejected || (approved && toReview)) await notifier.SubmittedAsync(v, ct);
         return Result.Success(v.ToDto());
     }
 }

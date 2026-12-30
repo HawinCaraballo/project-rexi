@@ -3,6 +3,19 @@ using Rexi.Domain.Finance;
 
 namespace Rexi.Application.Finance;
 
+/// <summary>Avisos de pagos a la unidad (E02). Los textos no llevan montos.</summary>
+public interface IPaymentNotifier
+{
+    /// <summary>El pago quedó aplicado: comprobante validado, pago directo o en línea.</summary>
+    Task AppliedAsync(Payment payment, CancellationToken ct);
+    /// <summary>El comprobante no se aceptó, con el motivo.</summary>
+    Task RejectedAsync(Payment payment, CancellationToken ct);
+    /// <summary>El pago se anuló, con el motivo. <c>backToArrears</c>: la unidad volvió a quedar en mora.</summary>
+    Task VoidedAsync(Payment payment, bool backToArrears, CancellationToken ct);
+    /// <summary>La administración reenvió el recibo del pago.</summary>
+    Task ReceiptResentAsync(Payment payment, CancellationToken ct);
+}
+
 public interface IFinanceRepository
 {
     /// <summary>Cuotas del mes que cuentan (borrador o enviadas); con <paramref name="includeVoided"/>, también las anuladas.</summary>

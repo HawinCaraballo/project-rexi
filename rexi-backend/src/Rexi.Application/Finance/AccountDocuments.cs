@@ -1,6 +1,5 @@
 using System.Globalization;
 using MediatR;
-using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Residential;
@@ -192,10 +191,10 @@ public sealed class GetMyFeeReceiptPdfHandler(IResidentialRepository repo, IFina
     }.Where(x => x.Length > 0));
 }
 
-/// <summary>«Reenviar al residente». *Dato pendiente:* el envío real (correo o notificación); hoy se registra en el log.</summary>
+/// <summary>«Reenviar al residente»: le avisa a la unidad que el recibo está en Mi cuenta. *Dato pendiente:* adjuntarlo por correo.</summary>
 public sealed record ResendReceiptCommand(Guid ComplexId, Guid UnitId, Guid PaymentId) : IRequest<Result<bool>>;
 
-public sealed class ResendReceiptHandler(IFinanceRepository finance, ISender sender, ILogger<ResendReceiptHandler> log)
+public sealed class ResendReceiptHandler(IFinanceRepository finance, ISender sender, IPaymentNotifier notifier)
     : IRequestHandler<ResendReceiptCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(ResendReceiptCommand request, CancellationToken ct)
@@ -205,7 +204,7 @@ public sealed class ResendReceiptHandler(IFinanceRepository finance, ISender sen
         var p = await finance.GetPaymentAsync(request.ComplexId, request.PaymentId, ct);
         if (p is null || p.UnitId != request.UnitId || p.Status != PaymentStatus.Applied || p.ReceiptCode is null)
             return Result.Failure<bool>(AccountDocumentErrors.NoReceipt);
-        log.LogInformation("Recibo {Receipt} reenviado al residente: envío pendiente", p.ReceiptCode);
+        await notifier.ReceiptResentAsync(p, ct);
         return Result.Success(true);
     }
 }

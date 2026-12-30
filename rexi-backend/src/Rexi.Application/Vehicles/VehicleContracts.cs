@@ -3,6 +3,15 @@ using Rexi.Domain.Vehicles;
 
 namespace Rexi.Application.Vehicles;
 
+/// <summary>Avisos de vehículos (E03): a la administración cuando hay uno por aprobar y al residente cuando se decide.</summary>
+public interface IVehicleNotifier
+{
+    /// <summary>A la administración: registraron o corrigieron un vehículo.</summary>
+    Task SubmittedAsync(Vehicle vehicle, CancellationToken ct);
+    /// <summary>Al residente: aprobado, rechazado (con el motivo) o dado de baja por la administración, según su estado.</summary>
+    Task ReviewedAsync(Vehicle vehicle, CancellationToken ct);
+}
+
 public interface IVehicleRepository
 {
     /// <summary>Vehículos de una unidad, del más reciente al más antiguo (Mis vehículos).</summary>

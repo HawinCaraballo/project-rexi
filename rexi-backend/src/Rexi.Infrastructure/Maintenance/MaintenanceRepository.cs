@@ -82,28 +82,6 @@ public sealed class MaintenanceRepository(RexiDbContext db) : IMaintenanceReposi
     }
 }
 
-/// <summary>*Dato pendiente*: la notificación en la app y por correo (ver centro-notificaciones). Por ahora queda en el log.</summary>
-public sealed class LogMaintenanceNotifier(ILogger<LogMaintenanceNotifier> logger) : IMaintenanceNotifier
-{
-    public Task CreatedAsync(Ticket ticket, CancellationToken ct)
-    {
-        logger.LogInformation("Mantenimiento {Code} creado en el conjunto {Complex}: aviso a la administración", ticket.Code, ticket.ComplexId);
-        return Task.CompletedTask;
-    }
-
-    public Task ResolvedAsync(Ticket ticket, CancellationToken ct)
-    {
-        logger.LogInformation("Mantenimiento {Code} resuelto: aviso a quien lo pidió", ticket.Code);
-        return Task.CompletedTask;
-    }
-
-    public Task UpcomingAsync(PreventiveTask task, CancellationToken ct)
-    {
-        logger.LogInformation("Tarea preventiva {Id} ({Area}) para el {Date}: aviso a la administración del conjunto {Complex}", task.Id, task.Area, task.NextDate, task.ComplexId);
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>Cada día crea los tickets de las tareas preventivas que llegaron y avisa de las próximas (*Supuesto:* una sola instancia).</summary>
 public sealed class PreventiveMaintenanceWorker(IServiceScopeFactory scopes, ILogger<PreventiveMaintenanceWorker> logger) : BackgroundService
 {

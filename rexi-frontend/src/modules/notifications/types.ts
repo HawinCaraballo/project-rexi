@@ -16,7 +16,17 @@ export type NotificationType =
   | "feeDueSoon"
   | "feeOverdue"
   | "arrearsBlock"
-  | "accountSecurity";
+  | "accountSecurity"
+  | "vehicleSubmitted"
+  | "vehicleReviewed"
+  | "visitArrived"
+  | "gateAlert"
+  | "paymentUpdated"
+  | "fineReceived"
+  | "fineUpdated"
+  | "survey"
+  | "maintenanceReceived"
+  | "maintenanceResolved";
 
 export type Notificacion = {
   id: string;

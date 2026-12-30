@@ -26,7 +26,8 @@ public class NotificationTests
     public void Solo_mora_y_seguridad_son_criticos(NotificationType type, bool critical) => Assert.Equal(critical, NotificationRules.IsCritical(type));
 
     [Theory]
-    [InlineData(Roles.Admin, new[] { NotificationType.IncidentUrgent, NotificationType.PqrsReceived, NotificationType.PqrsDueSoon, NotificationType.BookingRequested, NotificationType.TenantAccess, NotificationType.AccountSecurity })]
+    [InlineData(Roles.Admin, new[] { NotificationType.IncidentUrgent, NotificationType.PqrsReceived, NotificationType.PqrsDueSoon, NotificationType.BookingRequested, NotificationType.TenantAccess,
+        NotificationType.VehicleSubmitted, NotificationType.GateAlert, NotificationType.FineReceived, NotificationType.MaintenanceReceived, NotificationType.AccountSecurity })]
     [InlineData(Roles.Guard, new[] { NotificationType.IncidentAttended, NotificationType.AccountSecurity })]
     public void Cada_rol_ve_solo_los_avisos_que_le_pueden_llegar(string role, NotificationType[] expected) =>
         Assert.Equal(expected, Enum.GetValues<NotificationType>().Where(t => NotificationRules.Reaches(t, role)));

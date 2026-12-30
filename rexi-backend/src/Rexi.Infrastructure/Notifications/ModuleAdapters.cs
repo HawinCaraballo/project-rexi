@@ -113,7 +113,7 @@ public sealed class VisitNotificationAdapter(INotificationService notifications,
     }
 }
 
-public sealed class ResidentNotificationAdapter(INotificationService notifications, RexiDbContext db, ILogger<ResidentNotificationAdapter> logger) : IResidentNotifier
+public sealed class ResidentNotificationAdapter(INotificationService notifications, RexiDbContext db, TimeProvider clock, ILogger<ResidentNotificationAdapter> logger) : IResidentNotifier
 {
     private const string AdminLink = "/administradora/residentes";
     private const string ResidentLink = "/residente/hogar";
@@ -141,6 +141,15 @@ public sealed class ResidentNotificationAdapter(INotificationService notificatio
     public Task OwnershipEndedAsync(Resident seller, DateOnly since, CancellationToken ct) =>
         PublishAsync($"ownership-ended:{seller.Id}", seller, seller.UserId is { } uid ? [uid] : [],
             "Cambió el propietario de tu unidad", $"Desde el {TenantContract.Short(since)} ya no figuras como propietario.", ResidentLink, ct);
+
+    // Uno por día y por persona: son enlaces públicos y no deben llenar la bandeja.
+    public async Task InvitationRenewedAsync(Resident resident, CancellationToken ct) =>
+        await PublishAsync($"invitation-renewed:{resident.Id}:{clock.GetUtcNow():yyyy-MM-dd}", resident, await ManagerRecipients.OfAsync(db, resident.ComplexId, ct),
+            "Un residente pidió otro enlace", "Se le venció la invitación y ya le enviamos una nueva.", AdminLink, ct);
+
+    public async Task DataReportedAsync(Resident resident, CancellationToken ct) =>
+        await PublishAsync($"resident-data:{resident.Id}:{clock.GetUtcNow():yyyy-MM-dd}", resident, await ManagerRecipients.OfAsync(db, resident.ComplexId, ct),
+            "Un residente dice que sus datos están mal", "Corrígelos en Residentes para que pueda activar su cuenta.", AdminLink, ct);
 
     private async Task<IReadOnlyCollection<Guid>> OwnersAsync(Guid unitId, CancellationToken ct) =>
         await db.Residents.AsNoTracking()

@@ -1,6 +1,5 @@
 using FluentValidation;
 using MediatR;
-using Microsoft.Extensions.Logging;
 using Rexi.Application.Common;
 using Rexi.Application.Common.Interfaces;
 using Rexi.Application.Residential;
@@ -108,7 +107,7 @@ public sealed class GetUnitAccountHandler(
 
 /// <summary>
 /// CU-1.02.09: la administradora registra un pago recibido directamente (consignación, transferencia o efectivo). Queda aplicado
-/// sin depender del residente (-08). El recibo al residente es *Dato pendiente* (se registra en el log).
+/// sin depender del residente (-08). Se le avisa a la unidad que su recibo está en Mi cuenta.
 /// </summary>
 public sealed record RegisterPaymentCommand(Guid ComplexId, Guid UnitId, decimal Amount, DateOnly? PaidOn, PaymentMethod? Method, string? Reference)
     : IRequest<Result<RegisterPaymentResultDto>>;
@@ -142,7 +141,7 @@ public static class PaymentApplication
 }
 
 public sealed class RegisterPaymentHandler(
-    IFinanceRepository finance, IIdentityService identity, ICurrentUser user, TimeProvider clock, ISender sender, ILogger<RegisterPaymentHandler> log)
+    IFinanceRepository finance, IIdentityService identity, ICurrentUser user, TimeProvider clock, ISender sender, IPaymentNotifier notifier)
     : IRequestHandler<RegisterPaymentCommand, Result<RegisterPaymentResultDto>>
 {
     public async Task<Result<RegisterPaymentResultDto>> Handle(RegisterPaymentCommand request, CancellationToken ct)
@@ -155,7 +154,7 @@ public sealed class RegisterPaymentHandler(
 
         var me = user.UserId is { } id ? await identity.FindByIdAsync(id, ct) : null;
         var now = clock.GetUtcNow();
-        await PaymentApplication.ApplyAsync(finance, new Payment
+        var payment = new Payment
         {
             ComplexId = request.ComplexId,
             UnitId = request.UnitId,
@@ -166,10 +165,11 @@ public sealed class RegisterPaymentHandler(
             Reference = string.IsNullOrWhiteSpace(request.Reference) ? null : request.Reference.Trim(),
             ReportedByUserId = me?.Id ?? Guid.Empty,
             ReportedByName = me?.FullName ?? "",
-        }, account, now, ct);
+        };
+        await PaymentApplication.ApplyAsync(finance, payment, account, now, ct);
         await finance.SaveChangesAsync(ct);
-        // *Dato pendiente:* recibo en PDF al residente (app y correo, aunque no haya activado su cuenta).
-        log.LogInformation("Pago directo de {Amount} en la unidad {Unit}: recibo al residente pendiente", amount, request.UnitId);
+        // *Dato pendiente:* el recibo a quien no ha activado su cuenta (necesita el correo).
+        await notifier.AppliedAsync(payment, ct);
 
         var after = await sender.Send(new GetUnitAccountQuery(request.ComplexId, request.UnitId), ct);
         var credit = after.Value!.Account.CreditBalance;
@@ -187,7 +187,7 @@ public static class VoidPaymentErrors
 
 /// <summary>
 /// CU-1.02.10: anula un pago aplicado con motivo. No se borra: queda «Anulado» en el historial y el saldo se recalcula.
-/// El aviso al residente es *Dato pendiente* (se registra en el log); Mi cuenta muestra la anulación.
+/// Se le avisa a la unidad con el motivo; Mi cuenta muestra la anulación.
 /// </summary>
 public sealed record VoidPaymentCommand(Guid ComplexId, Guid UnitId, Guid PaymentId, string? Reason) : IRequest<Result<VoidPaymentResultDto>>;
 
@@ -200,7 +200,7 @@ public sealed class VoidPaymentValidator : AbstractValidator<VoidPaymentCommand>
     }
 }
 
-public sealed class VoidPaymentHandler(IFinanceRepository finance, TimeProvider clock, ISender sender, ILogger<VoidPaymentHandler> log)
+public sealed class VoidPaymentHandler(IFinanceRepository finance, TimeProvider clock, ISender sender, IPaymentNotifier notifier)
     : IRequestHandler<VoidPaymentCommand, Result<VoidPaymentResultDto>>
 {
     public async Task<Result<VoidPaymentResultDto>> Handle(VoidPaymentCommand request, CancellationToken ct)
@@ -217,10 +217,10 @@ public sealed class VoidPaymentHandler(IFinanceRepository finance, TimeProvider 
         p.VoidedAt = now;
         p.UpdatedAt = now;
         await finance.SaveChangesAsync(ct);
-        log.LogInformation("Pago {Payment} anulado: aviso al residente pendiente", p.Id);
 
         var after = await sender.Send(new GetUnitAccountQuery(request.ComplexId, request.UnitId), ct);
         var returned = before.Value!.Account.OverdueCount == 0 && after.Value!.Account.OverdueCount > 0;
+        await notifier.VoidedAsync(p, returned, ct);
         return Result.Success(new VoidPaymentResultDto(returned, after.Value!));
     }
 }

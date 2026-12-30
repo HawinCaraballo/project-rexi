@@ -126,6 +126,17 @@ public sealed record GateEventDto(Guid Id, GateEventKind Kind, string Who, strin
 /// <summary>B2 «En el conjunto»: visita adentro. `Until`: fin de la visita (la frecuente, al final de su franja de hoy).</summary>
 public sealed record GateInsideDto(Guid Id, string Name, string Unit, string? Plate, DateTimeOffset EnteredAt, DateTimeOffset? Until, bool Expired, bool UsesParking);
 
+/// <summary>Avisos de lo que pasa en portería (E05). El registro ya quedó guardado cuando se avisa.</summary>
+public interface IGateNotifier
+{
+    /// <summary>Al residente: su visita entró. Si la autorizó por llamada, a toda la unidad.</summary>
+    Task VisitArrivedAsync(GateEvent entry, Visit visit, bool onFoot, CancellationToken ct);
+    /// <summary>A la administración: entró un vehículo que sigue por aprobar.</summary>
+    Task UnapprovedVehicleAsync(GateEvent entry, CancellationToken ct);
+    /// <summary>A la administración: entrada por urgencia.</summary>
+    Task EmergencyAsync(GateEvent entry, CancellationToken ct);
+}
+
 public static class GateErrors
 {
     public static readonly Error NoComplex = new(ErrorKind.Forbidden, "Tu cuenta no tiene un conjunto asignado");

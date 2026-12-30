@@ -58,22 +58,6 @@ public sealed class SurveyRepository(RexiDbContext db) : ISurveyRepository
     }
 }
 
-/// <summary>*Dato pendiente*: la notificación en la app y por correo (ver centro-notificaciones). Por ahora queda en el log.</summary>
-public sealed class LogSurveyNotifier(ILogger<LogSurveyNotifier> logger) : ISurveyNotifier
-{
-    public Task PublishedAsync(Survey survey, int recipients, CancellationToken ct)
-    {
-        logger.LogInformation("Encuesta {Id} publicada: aviso a {Recipients} residentes con cuenta activa", survey.Id, recipients);
-        return Task.CompletedTask;
-    }
-
-    public Task ClosedAsync(Survey survey, CancellationToken ct)
-    {
-        logger.LogInformation("Encuesta {Id} cerrada: resultados disponibles para los residentes", survey.Id);
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>Cierra cada minuto las encuestas cuya fecha de cierre llegó (*Supuesto:* una sola instancia).</summary>
 public sealed class SurveyClosingWorker(IServiceScopeFactory scopes, ILogger<SurveyClosingWorker> logger) : BackgroundService
 {
