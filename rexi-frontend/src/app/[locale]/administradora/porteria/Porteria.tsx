@@ -5,42 +5,20 @@ import { CheckCircle } from "@phosphor-icons/react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { DataTable, EmptyState, type Column } from "@/components/ui/DataTable";
 import { TiempoAgotado } from "@/components/ui/Estados";
-import { Pagination, pagina } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
-import { fechaCorta, horaCorta } from "@/lib/fechas";
 import { USE_DEMO_DATA } from "@/lib/constants";
+import { ListaTurnos } from "@/modules/gate/components/ListaTurnos";
 import { ListaUsuarios } from "@/modules/staff/components/ListaUsuarios";
-import { turnos, vigilantePorId, type Turno } from "./datos";
 
 type Vista = "vigilantes" | "turnos";
-
-const POR_PAGINA = 20;
-
-const cuando = (iso: string) => `${fechaCorta(iso)}, ${horaCorta(iso)}`;
-
-const columnasTurnos: Column<Turno>[] = [
-  { key: "vigilante", header: "Vigilante", mobile: "title", render: (t) => vigilantePorId(t.vigilanteId)?.nombre },
-  {
-    key: "cierre",
-    header: "Estado",
-    mobile: "status",
-    render: (t) => (!t.cerro ? "Abierto ahora" : t.cierre === "cambio_de_usuario" ? "Cerrado por cambio de usuario" : "Cerrado por el vigilante"),
-  },
-  { key: "abrio", header: "Abrió", render: (t) => cuando(t.abrio) },
-  { key: "cerro", header: "Cerró", render: (t) => (t.cerro ? cuando(t.cerro) : null) },
-];
 
 /** Los vigilantes son usuarios del conjunto: la misma lista de A8 Usuarios, con solo los de portería. */
 export function Porteria({ estado }: { estado: string }) {
   const [vista, setVista] = useState<Vista>("vigilantes");
   const [aviso, setAviso] = useState("");
-  const [conflicto, setConflicto] = useState(estado === "normal");
-  const [pagTurnos, setPagTurnos] = useState(1);
-
-  // Los turnos y el aviso de la caseta sin conexión aún son de la demo (CU-1.09.10): con la API no se muestran datos inventados.
-  if (!USE_DEMO_DATA) return <ListaUsuarios rol="guard" />;
+  // El aviso de la caseta sin conexión aún es de la demo (CU-1.09.12): con la API no se muestran datos inventados.
+  const [conflicto, setConflicto] = useState(USE_DEMO_DATA && estado === "normal");
 
   if (estado === "error")
     return (
@@ -88,17 +66,7 @@ export function Porteria({ estado }: { estado: string }) {
         {vista === "vigilantes" ? (
           <ListaUsuarios rol="guard" estado={estado} />
         ) : (
-          <div className="flex flex-col gap-4">
-            <DataTable
-              caption="Turnos de portería"
-              columns={columnasTurnos}
-              rows={pagina(estado === "vacio" ? [] : turnos, pagTurnos, POR_PAGINA)}
-              rowKey={(t) => t.id}
-              loading={estado === "cargando"}
-              empty={<EmptyState title="Aún no hay turnos" description="Cuando un vigilante ingrese en la caseta, su turno aparece aquí." />}
-            />
-            <Pagination page={pagTurnos} pageSize={POR_PAGINA} total={estado === "normal" ? turnos.length : 0} onChange={setPagTurnos} label="Páginas de turnos" />
-          </div>
+          <ListaTurnos estado={estado} />
         )}
       </Tabs>
     </>

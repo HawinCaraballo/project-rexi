@@ -24,8 +24,8 @@ export function useGateInside(enabled: boolean) {
   return useQuery({ queryKey: [...clave, "inside"], queryFn: gateService.inside, enabled });
 }
 
-export function useGateLog(enabled: boolean) {
-  return useQuery({ queryKey: [...clave, "log"], queryFn: gateService.log, enabled });
+export function useGateLog(enabled: boolean, turno = false) {
+  return useQuery({ queryKey: [...clave, "log", turno ? "turno" : "hoy"], queryFn: () => gateService.log(turno), enabled });
 }
 
 /** Tras registrar o deshacer, el resumen y la bitácora se vuelven a pedir. */

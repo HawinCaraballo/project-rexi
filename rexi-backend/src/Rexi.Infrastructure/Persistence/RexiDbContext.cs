@@ -96,6 +96,7 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
     public DbSet<Rexi.Domain.Vehicles.Vehicle> Vehicles => Set<Rexi.Domain.Vehicles.Vehicle>();
     public DbSet<Rexi.Domain.Visitors.Visit> Visits => Set<Rexi.Domain.Visitors.Visit>();
     public DbSet<Rexi.Domain.Gate.GateEvent> GateEvents => Set<Rexi.Domain.Gate.GateEvent>();
+    public DbSet<Rexi.Domain.Gate.GateShift> GateShifts => Set<Rexi.Domain.Gate.GateShift>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -316,6 +317,18 @@ public sealed class RexiDbContext(DbContextOptions<RexiDbContext> options)
             b.HasIndex(e => new { e.ComplexId, e.At });
             b.HasIndex(e => e.VisitId);
             b.HasIndex(e => e.VehicleId);
+        });
+        builder.Entity<Rexi.Domain.Gate.GateShift>(b =>
+        {
+            b.ToTable("shifts", GateSchema);
+            b.HasKey(s => s.Id);
+            b.Ignore(s => s.Limit);
+            b.Property(s => s.DeviceId).HasMaxLength(64).IsRequired();
+            b.Property(s => s.Closure).HasConversion<string>().HasMaxLength(20);
+            b.HasOne<Complex>().WithMany().HasForeignKey(s => s.ComplexId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(s => new { s.ComplexId, s.OpenedAt });
+            b.HasIndex(s => s.GuardUserId).IsUnique().HasFilter("closed_at IS NULL");
+            b.HasIndex(s => new { s.ComplexId, s.DeviceId }).IsUnique().HasFilter("closed_at IS NULL");
         });
 
         builder.Entity<Rexi.Domain.Visitors.Visit>(b =>

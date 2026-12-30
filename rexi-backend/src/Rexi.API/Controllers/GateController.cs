@@ -49,9 +49,9 @@ public sealed class GateController(ISender sender) : ControllerBase
     [ProducesResponseType<IReadOnlyList<GateAlertDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<GateAlertDto>>> Alerts(CancellationToken ct) => Reply(await sender.Send(new GetGateAlertsQuery(), ct));
 
-    /// <summary>Bitácora de hoy, lo más reciente primero.</summary>
+    /// <summary>Bitácora de hoy o, con <c>shift=true</c>, del turno abierto. Lo más reciente primero.</summary>
     [HttpGet("log")]
-    public async Task<ActionResult<IReadOnlyList<GateEventDto>>> Log(CancellationToken ct) => Reply(await sender.Send(new GetGateLogQuery(), ct));
+    public async Task<ActionResult<IReadOnlyList<GateEventDto>>> Log(CancellationToken ct, [FromQuery] bool shift = false) => Reply(await sender.Send(new GetGateLogQuery(shift), ct));
 
     public sealed record MoveRequest(GateMatchType Type, Guid Id);
 

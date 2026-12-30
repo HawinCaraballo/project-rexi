@@ -24,7 +24,7 @@ import { BitacoraApi } from "./BitacoraApi";
 const POR_PAGINA = 20;
 
 /** Franjas del turno para filtrar por hora (turno desde las 6:00). */
-export const franjas = [
+const franjas = [
   { value: "todas", label: "Todo el turno", desde: 0, hasta: 24 },
   { value: "6-8", label: "6:00 a 8:00", desde: 6, hasta: 8 },
   { value: "8-10", label: "8:00 a 10:00", desde: 8, hasta: 10 },

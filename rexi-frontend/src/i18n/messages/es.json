@@ -1198,7 +1198,8 @@
       "emailInvalid": "Revisa el correo. Le falta algo, como nombre@correo.com",
       "company": "Escribe la empresa de seguridad",
       "authorized": "Confirma que la persona autorizó"
-    }
+    },
+    "shiftCloses": "Tiene un turno abierto: se cierra ahora."
   },
   "ingresoPorteria": {
     "title": "Ingreso a portería",
@@ -1221,6 +1222,55 @@
     "pinWeak": "Es fácil de adivinar. Evita números iguales o seguidos",
     "pinMismatch": "No coincide con el PIN nuevo",
     "offline": "Sin conexión. Para ingresar necesitas internet.",
-    "failed": "No pudimos ingresar. Intenta de nuevo."
+    "failed": "No pudimos ingresar. Intenta de nuevo.",
+    "shiftClosed": "Turno cerrado. El que entra ve el resumen al ingresar."
+  },
+  "turnos": {
+    "hello": "Hola, {name}",
+    "receiveIn": "Recibes el turno en {complex}. Todo lo que registres queda a tu nombre.",
+    "receive": "Recibes el turno. Todo lo que registres queda a tu nombre.",
+    "previousOpen": "El turno de {name} sigue abierto. Al empezar el tuyo lo cerramos con la marca «cerrado por cambio de usuario».",
+    "handover": "Así queda la portería",
+    "inside": "Visitantes adentro",
+    "overdue": "Visitas vencidas",
+    "parcels": "Encomiendas por entregar",
+    "overdueNote": "Las vencidas no se sancionan: ya se avisó al residente.",
+    "start": "Empezar turno",
+    "notMe": "No soy yo, salir",
+    "startFailed": "No pudimos empezar el turno. Intenta de nuevo.",
+    "signOutFailed": "No pudimos cerrar la sesión. Intenta de nuevo.",
+    "handoverFailed": "No pudimos cargar cómo queda la portería.",
+    "retry": "Reintentar",
+    "loading": "Cargando…",
+    "close": "Cerrar turno",
+    "closeNote": "Al cerrar, el que entra ve el resumen.",
+    "closeTitle": "¿Cerrar tu turno?",
+    "closeDescription": "Este es el resumen que recibe el que entra.",
+    "stay": "Seguir en el turno",
+    "closeFailed": "No pudimos cerrar el turno. Sigue abierto a tu nombre.",
+    "closedNotOut": "El turno quedó cerrado, pero tu sesión sigue abierta en este equipo. Intenta de nuevo.",
+    "log": "No se puede editar ni borrar.",
+    "logSince": "Turno de {name} desde las {time}. No se puede editar ni borrar.",
+    "caption": "Turnos de portería",
+    "pages": "Páginas de turnos",
+    "listFailed": "No pudimos cargar los turnos.",
+    "cols": {
+      "guard": "Vigilante",
+      "state": "Estado",
+      "opened": "Abrió",
+      "closed": "Cerró"
+    },
+    "closure": {
+      "open": "Abierto ahora",
+      "guard": "Cerrado por el vigilante",
+      "userChange": "Cerrado por cambio de usuario",
+      "accessReset": "Cerrado por restablecer el acceso",
+      "deactivated": "Cerrado por baja del vigilante",
+      "expired": "Cerrado al pasar 24 horas"
+    },
+    "empty": {
+      "title": "Aún no hay turnos",
+      "description": "Cuando un vigilante reciba la caseta, su turno aparece aquí."
+    }
   }
 }

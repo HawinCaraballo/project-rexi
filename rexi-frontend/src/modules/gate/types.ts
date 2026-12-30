@@ -86,3 +86,34 @@ export interface GateInside {
   expired: boolean;
   usesParking: boolean;
 }
+
+/** Turno de portería (E09 › CU-1.09.10). */
+export interface GateShift {
+  id: string;
+  openedAt: string;
+}
+
+/** Cómo queda la portería: lo ven quien recibe y quien cierra. */
+export interface GateHandover {
+  visitorsInside: number;
+  visitsOverdue: number;
+  parcelsPending: number;
+}
+
+export interface GateShiftStatus {
+  /** Null si aún no recibe el turno. */
+  current: GateShift | null;
+  /** Quién dejó su turno abierto en este equipo. */
+  previousGuard: string | null;
+  handover: GateHandover;
+}
+
+export type GateShiftClosure = "guard" | "userChange" | "accessReset" | "deactivated" | "expired";
+
+export interface GateShiftRow {
+  id: string;
+  guard: string;
+  openedAt: string;
+  closedAt: string | null;
+  closure: GateShiftClosure | null;
+}

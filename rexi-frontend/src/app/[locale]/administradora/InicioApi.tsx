@@ -11,6 +11,7 @@ import { receiptService } from "@/modules/finance/services/feeService";
 import { complexVehicleService } from "@/modules/security/services/vehicleService";
 import { useAuthStore } from "@/store/authStore";
 import { useBookingCalendar, usePendingBookings } from "@/modules/bookings/hooks/useBookings";
+import { useShifts } from "@/modules/gate/hooks/useShift";
 import { useDashboard } from "@/modules/reports/hooks/useReports";
 import { PanelInicio, type DatosPanel } from "../direccion/[v]/administradora/Panel";
 import { textoHora } from "../residente/reservas/datos";
@@ -36,7 +37,7 @@ function mesSiguiente(mes: string): string {
 
 /**
  * Inicio de la administradora contra la API: el mismo panel del prototipo con las cifras del conjunto activo.
- * Dato pendiente: «De turno» espera los turnos de portería (CU-1.09.07 en adelante), así que no se muestra.
+ * «De turno» sale de los turnos abiertos en portería (CU-1.09.10); si esa consulta falla, solo falta esa línea.
  */
 export function InicioAdminApi() {
   const listo = useRequireSession();
@@ -53,6 +54,7 @@ export function InicioAdminApi() {
   const porAprobar = usePendingBookings(id);
   const esteMes = useBookingCalendar(id, mes, null);
   const siguiente = useBookingCalendar(id, mesSiguiente(mes), null);
+  const turnos = useShifts(id, 1, 20);
   const consultas = [panel, comprobantes, vehiculos, porAprobar, esteMes, siguiente];
 
   const hoy = conMayuscula(new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", ...BOGOTA }));
@@ -91,6 +93,8 @@ export function InicioAdminApi() {
   if (!p || consultas.some((q) => q.isPending)) return <PanelInicio variante="b" real estado="cargando" saludo={encabezado} />;
 
   const atrasados = (comprobantes.data ?? []).filter((c) => c.daysWaiting > DIAS_ALERTA).length;
+  // *Supuesto*: con dos vigilantes a la vez, se nombran los dos.
+  const deTurno = (turnos.data?.items ?? []).filter((x) => !x.closedAt).map((x) => x.guard.split(" ").slice(0, 2).join(" ")).join(" y ");
   const datos: DatosPanel = {
     mes: p.month,
     porMes: p.collection?.map((m) => ({ mes: m.month, facturado: m.billed, recaudado: m.collected })) ?? null,
@@ -106,7 +110,7 @@ export function InicioAdminApi() {
     ],
     adentro: p.visitorsInside,
     encomiendas: p.parcelsPending,
-    deTurno: null,
+    deTurno: deTurno || null,
     proximas: [...(esteMes.data ?? []), ...(siguiente.data ?? [])]
       .filter((r) => r.date >= hoyIso && (r.status === "confirmed" || r.status === "pending"))
       .toSorted((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour)

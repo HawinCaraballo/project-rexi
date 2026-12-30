@@ -192,7 +192,7 @@ function DialogoRestablecer({ complexId, usuario, que, onClose }: { complexId: s
       open
       onOpenChange={(o) => !o && onClose()}
       title={t(que === "pin" ? "reset.titlePin" : "reset.titlePassword", { name: usuario.fullName })}
-      description={t(que === "pin" ? "reset.descriptionPin" : "reset.descriptionPassword")}
+      description={`${t(que === "pin" ? "reset.descriptionPin" : "reset.descriptionPassword")}${usuario.onDuty ? ` ${t("shiftCloses")}` : ""}`}
       footer={
         <>
           <Button loading={restablecer.isPending} onClick={() => restablecer.mutate({ id: usuario.id, secret: que }, { onSuccess: setAcceso })}>{t("reset.confirm")}</Button>
@@ -213,7 +213,7 @@ function DialogoBaja({ complexId, usuario, onClose, onDone }: { complexId: strin
       open
       onOpenChange={(o) => !o && onClose()}
       title={t("deactivate.title", { name: usuario.fullName })}
-      description={t("deactivate.description")}
+      description={`${t("deactivate.description")}${usuario.onDuty ? ` ${t("shiftCloses")}` : ""}`}
       footer={
         <>
           <Button variant="danger" loading={cambiar.isPending} onClick={() => cambiar.mutate({ id: usuario.id, active: false }, { onSuccess: onDone })}>{t("deactivate.action")}</Button>

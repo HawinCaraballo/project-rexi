@@ -222,7 +222,7 @@ Ruta: `/administradora/porteria` | Archivos: `app/administradora/porteria/page.t
 | Al volver de Nuevo (`?creado=1`) | «Vigilante creado. Entrégale en persona el usuario y el PIN temporal.» | Aviso de éxito |
 Notas: *Supuesto* en `datos.ts`: el PIN es de 6 dígitos y el método de ingreso seguro lo confirma ingeniería. Tras 5 intentos fallidos el usuario se bloquea 16 minutos (`INTENTOS_PIN`, `MINUTOS_BLOQUEO`). En el prototipo, restablecer el PIN no cierra el turno en la tabla de turnos.
 
-Desde el 2026-12-29 «Vigilantes» es la lista de A8 Usuarios filtrada por portería: los diálogos de restablecer, dar de baja y crear son los de esa pantalla y reemplazan los de esta tabla. Con la API no salen la alerta de conflicto ni «Turnos» (CU-1.09.10, pendiente).
+Desde el 2026-12-29 «Vigilantes» es la lista de A8 Usuarios filtrada por portería: los diálogos de restablecer, dar de baja y crear son los de esa pantalla y reemplazan los de esta tabla. Con la API no sale la alerta de conflicto (CU-1.09.12). «Turnos» sí, con tres cierres más: «Cerrado por restablecer el acceso», «Cerrado por baja del vigilante» y «Cerrado al pasar 24 horas».
 
 ### A8 | Usuarios
 Ruta: `/administradora/usuarios` | Archivos: `administradora/usuarios/page.tsx`, `modules/staff/components/ListaUsuarios.tsx`. Textos en `i18n/messages` › `usuarios`
@@ -530,6 +530,8 @@ Ruta: `/porteria/ingreso` (escenarios con `escenario=`) | Archivos: `app/porteri
 | Bloqueado (5 fallos) | «Por seguridad, jdiaz queda bloqueado 16 minutos. Si no recuerdas el PIN, la administración lo restablece desde Portería.» | Bloquea 16 minutos. Un usuario dado de baja se trata como «Usuario o PIN incorrectos» |
 | Recibir el turno | «Hola, Jorge» \| «Recibes el turno en Mirador del Sinú. Todo lo que registres queda a tu nombre.» \| «Así queda la portería»: «Visitantes adentro» 3, «Visitas vencidas» 1, «Encomiendas por entregar» 5 \| «Las vencidas no se sancionan: ya se avisó al residente.» \| «Empezar turno». Sin conexión: «Lo que registres queda en este equipo hasta que vuelva internet.» | Abre el turno a nombre del vigilante y lleva a `/porteria` |
 | Turno cerrado (`cerrado=1`) | «Turno cerrado. El que entra ve el resumen al ingresar.» | Se ve al volver de «Cerrar turno» (B4) |
+
+Con la API (2026-12-29): «Recibir el turno» también sale tras ingresar con correo y suma «No soy yo, salir». El turno anterior se cierra al empezar el nuevo, por eso el aviso dice «El turno de Carlos Mendoza sigue abierto. Al empezar el tuyo lo cerramos con la marca «cerrado por cambio de usuario».». En la bitácora, el filtro Hora va por parte del día, porque hay turnos de noche.
 
 Notas: PIN de 6 dígitos (*Supuesto*: ingeniería confirma el método seguro). 5 intentos y 16 minutos de bloqueo.
 
