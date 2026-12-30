@@ -62,7 +62,16 @@
     "back": "Back",
     "search": "Search",
     "searchPlaceholder": "Search unit, resident or plate",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "changeComplex": "switch complex",
+    "searchComplex": "Search complex or city",
+    "myComplexes": "My complexes",
+    "allComplexes": "See all my complexes",
+    "noComplexes": "No complex matches. Try another name.",
+    "complexesFound": "{n, plural, one {# complex} other {# complexes}}",
+    "loadingComplexes": "Loading your complexes…",
+    "complexesError": "Your complexes could not be loaded. Check your connection.",
+    "retry": "Try again"
   },
   "language": {
     "label": "Language",

@@ -19,3 +19,8 @@ const pct = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 2, maximumFr
 export function formatPct(value: number): string {
   return `${pct.format(value)} %`;
 }
+
+/** Para buscar sin que importen tildes ni mayúsculas: «Monteria» encuentra «Montería». */
+export function sinTildes(texto: string): string {
+  return texto.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
