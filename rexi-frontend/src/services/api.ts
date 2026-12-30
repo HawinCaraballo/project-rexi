@@ -35,8 +35,10 @@ export function refreshSession(): Promise<RefreshedSession | null> {
       useAuthStore.getState().setAuth(data.user, data.accessToken);
       return data;
     })
-    .catch(() => {
-      useAuthStore.getState().clearAuth();
+    .catch((e: AxiosError) => {
+      // Solo se cierra si la API la rechazó. Sin internet o con el servidor caído la sesión sigue, y se renueva al volver.
+      const status = e.response?.status ?? 0;
+      if (status >= 400 && status < 500 && status !== 429) useAuthStore.getState().clearAuth();
       return null;
     })
     .finally(() => (refreshing = null));
@@ -67,6 +69,7 @@ apiClient.interceptors.response.use(
         original.headers.Authorization = `Bearer ${token}`;
         return apiClient(original);
       }
+      if (useAuthStore.getState().isAuthenticated) return Promise.reject(toApiError(error));
       // Fuera de React no hay router: la sesión venció y se vuelve a ingresar con recarga completa.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       if (typeof window !== "undefined") window.location.assign(/\/porteria(\/|$)/.test(window.location.pathname) && !window.location.pathname.includes("/administradora") ? "/porteria/ingreso" : "/residente/ingresar");
@@ -78,6 +81,8 @@ apiClient.interceptors.response.use(
 /** Convierte cualquier error de red o de la API en un `ApiError`. */
 export function toApiError(error: AxiosError<ApiError>): ApiError {
   if (error.response?.data?.title) return error.response.data;
+  // Con tiempo máximo (portería): el servidor no respondió, que es distinto de estar sin conexión.
+  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") return { status: 408, title: "Tardó más de lo normal", detail: error.message };
   return {
     status: error.response?.status ?? 0,
     title: error.response ? "Error del servidor" : "Sin conexión",

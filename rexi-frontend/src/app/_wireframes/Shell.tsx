@@ -6,6 +6,8 @@ import type { Icon as IconType } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { Guardia } from "@/modules/auth/components/Guardia";
 import { Campana } from "@/modules/notifications/components/Campana";
+import { AvisoCaseta } from "@/modules/gate/components/AvisoCaseta";
+import { SigueSinConexion } from "@/modules/gate/components/SigueSinConexion";
 import { ExigeTurno } from "@/modules/gate/components/ExigeTurno";
 import { ROLES_POR_SUPERFICIE, type SuperficieProtegida } from "@/modules/auth/superficies";
 import {
@@ -239,7 +241,7 @@ function Volver({ href }: { href: string }) {
 
 /** Marco de la superficie, protegido por rol cuando hay API (las superficies de acceso son públicas). */
 export function Shell(props: { surface: Surface; current: string; back?: string; states?: ReactNode; children: ReactNode }) {
-  const marco = <Marco {...props} />;
+  const marco = props.surface === "porteria" && !USE_DEMO_DATA ? <SigueSinConexion actual={props.current}><Marco {...props} /></SigueSinConexion> : <Marco {...props} />;
   return props.surface in ROLES_POR_SUPERFICIE ? <Guardia superficie={props.surface as SuperficieProtegida}>{props.surface === "porteria" && <ExigeTurno />}{marco}</Guardia> : marco;
 }
 
@@ -248,7 +250,7 @@ export function Shell(props: { surface: Surface; current: string; back?: string;
  * app con menú inferior en el residente y barra oscura con destinos grandes en portería.
  * `states` es el control del prototipo (escenarios y estados); no es parte del producto.
  */
-function Marco({
+export function Marco({
   surface,
   current,
   back = "/",
@@ -358,6 +360,7 @@ function Marco({
         {states}
         <main className={cx("mx-auto flex w-full flex-1 flex-col gap-6 px-page pt-8 pb-28 tablet:pb-12", listasPorteria.includes(current) ? "max-w-content" : "max-w-porteria")}>
           {volver}
+          {!USE_DEMO_DATA && <AvisoCaseta pantalla={current} />}
           {children}
         </main>
         <MenuInferior items={navPorteriaCelular} sel={enBarra} label={tn("surfaceGuard")} ancho="max-w-porteria" className="tablet:hidden" />

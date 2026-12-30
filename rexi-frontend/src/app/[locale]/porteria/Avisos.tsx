@@ -9,6 +9,7 @@ import { USE_DEMO_DATA } from "@/lib/constants";
 import { horaCorta } from "@/lib/fechas";
 import { useRequireSession } from "@/modules/auth/hooks/useRequireSession";
 import { useGateAlerts, useGateRefresh } from "@/modules/gate/hooks/useGate";
+import { useCaseta } from "@/modules/gate/offline/caseta";
 import { useGateRealtime } from "@/modules/gate/hooks/useGateRealtime";
 import type { GateAlert } from "@/modules/gate/types";
 
@@ -20,9 +21,12 @@ export function Avisos() {
 function AvisosApi() {
   const t = useTranslations("avisosPorteria");
   const listo = useRequireSession();
+  const sinConexion = useCaseta((s) => s.sinConexion);
   const refrescar = useGateRefresh();
-  const enVivo = useGateRealtime(listo, refrescar);
+  const enVivo = useGateRealtime(listo && !sinConexion, refrescar);
   const q = useGateAlerts(listo, enVivo === true);
+  // Lo que se registra sin conexión no cambia estos avisos: mostrarían «Por llegar» a quien ya entró.
+  if (sinConexion) return null;
   return (
     <Panel title={t("title")}>
       {enVivo === false && <Banner tone="warning" live>{t("offline")}</Banner>}

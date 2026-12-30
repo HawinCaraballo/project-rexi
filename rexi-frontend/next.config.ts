@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  // Si la red falla al cambiar de pantalla, Next espera y reintenta en vez de sacar a la persona de la app (portería sin conexión, CU-1.09.11).
+  experimental: { useOffline: true },
   turbopack: {
     rules: {
       "*.css": {
