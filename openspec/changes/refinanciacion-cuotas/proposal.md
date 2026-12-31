@@ -6,7 +6,7 @@ Hoy un propietario con varias cuotas vencidas solo puede ponerse al día pagando
 
 ## What Changes
 
-- **Solicitud de refinanciación.** El propietario de una unidad con **3 o más cuotas vencidas** puede solicitarla desde Mi cuenta y elegir en cuántos meses pagar. Ambos números se configuran por conjunto: el umbral (3 por defecto) y el máximo de meses.
+- **Solicitud de refinanciación.** El propietario de una unidad con **3 o más cuotas vencidas** puede solicitarla desde Mi cuenta y elegir en cuántos meses pagar. Ambos números se configuran por conjunto: el umbral (3 por defecto) y el máximo de meses (24 por defecto, hasta 36; el mínimo es 2). Tiene 5 días para firmar después de la aprobación.
 - **Deuda refinanciada.** Incluye todo lo vencido: cuota ordinaria, extraordinaria, multas, zonas comunes e interés de mora ya causado. La cuota adicional es igual a la deuda dividida entre los meses, redondeada al peso. Ejemplo: $1.000.000 en 10 meses da $100.000 adicionales a cada cuota. **No cobra interés de financiación.**
 - **Flujo.** El residente solicita, la administradora aprueba o rechaza con motivo, y el residente firma.
 - **Documento del acuerdo.** Se genera en PDF desde la plantilla del conjunto, con el plan de pagos y la **cláusula de incumplimiento**. El residente lo acepta electrónicamente en la app con un código de un solo uso enviado a su correo. Queda registro de fecha, hora, IP, versión de la plantilla y huella del PDF (*Supuesto:* Ley 527 de 1999). La copia firmada se guarda sin cambios y se envía por correo.
@@ -15,9 +15,10 @@ Hoy un propietario con varias cuotas vencidas solo puede ponerse al día pagando
   - el interés de mora queda **congelado** sobre lo refinanciado mientras el residente cumpla;
   - cada cuota de administración nueva suma la línea «Refinanciación (n de N)».
 - **Incumplimiento.** Si quedan **2 cuotas del acuerdo** vencidas sin pagar (configurable por conjunto), el acuerdo se declara incumplido: el saldo pendiente se vuelve exigible en la siguiente cuota y vuelve a correr el interés de mora.
+- **Abono anticipado.** El propietario puede pagar el saldo completo o hacer abonos parciales, sin penalidad. El abono cubre las últimas cuotas del acuerdo, así que el plazo se acorta y la cuota adicional no cambia.
 - **Plantilla del acuerdo:**
   - Rexi entrega una plantilla base versionada, marcada como *Supuesto* hasta la revisión de un abogado;
-  - cada conjunto puede editar sus textos, pero no puede quitar las cláusulas obligatorias (objeto, valor, plan de pagos, incumplimiento, tratamiento de datos y aceptación electrónica) ni los campos de datos;
+  - cada conjunto puede editar sus textos, pero no puede quitar las cláusulas obligatorias (objeto, valor, plan de pagos, pago anticipado, incumplimiento, tratamiento de datos y aceptación electrónica) ni los campos de datos;
   - cada versión queda guardada y cada acuerdo apunta a la versión con la que se firmó.
 - **Panel de reglas.** Se agregan la regla «Refinanciación de cartera» (apagada por defecto) y los parámetros de umbral, máximo de meses y cuotas para declarar incumplimiento.
 - **Revisión legal asistida.** Se instalan en el repositorio las skills `review-contract` y `legal-risk-assessment` de Anthropic, y se crea una skill propia, `revision-legal-colombia`, con el marco colombiano (Ley 675 de 2001, Ley 527 de 1999, Ley 1581 de 2012, Código Civil). Toda modificación de la plantilla base hecha con IA debe pasar por esa skill y por la firma de un abogado antes de publicarse.

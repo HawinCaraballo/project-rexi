@@ -28,7 +28,7 @@
 
 - [ ] 3.1 Crear en `Rexi.Domain/Finance` las clases `RefinancingAgreement` (con sus estados y transiciones válidas), `RefinancingDebtItem`, `RefinancingInstallment`, `RefinancingEvent`, `RefinancingAcceptance`, `RefinancingOtp` y `RefinancingTemplate`, más `RefinancingPlan.Split(debt, months)`, que reparte el redondeo en la última cuota. Verificar con pruebas de «Ejemplo exacto» y «Redondeo» y de las transiciones de estado inválidas.
 - [ ] 3.2 Agregar `Fee.RefinancingAmount`, la línea en `FeeAmounts.Total` y `PaymentOrigin.RefinancingSettlement`. Configurar EF Core con snake_case en `finance`, los índices únicos `(ComplexId, RequestId)` y `(AgreementId, Number)`, y el índice parcial de un solo acuerdo en curso por unidad. Generar la migración `Refinancing`. Verificar con `dotnet build` y con la migración aplicada en una base de prueba.
-- [ ] 3.3 Agregar a `RuleCatalog` las reglas `refinanciacion` (interruptor, riesgo alto), `cuotas-para-refinanciar` (3), `meses-refinanciacion` (12) y `cuotas-incumplimiento` (2), con sus opciones, y sus propiedades en `RuleSet`. Verificar «Valores de partida» y «Cambio de un parámetro» con pruebas del panel de reglas.
+- [ ] 3.3 Agregar a `RuleCatalog` las reglas `refinanciacion` (interruptor, riesgo alto), `cuotas-para-refinanciar` (3), `meses-refinanciacion` (24; opciones 3, 6, 10, 12, 18, 24 y 36) y `cuotas-incumplimiento` (2), con sus opciones, y sus propiedades en `RuleSet`. Verificar «Valores de partida» y «Cambio de un parámetro» con pruebas del panel de reglas.
 
 ## 4. Casos de uso del residente
 
@@ -57,6 +57,15 @@
 - [ ] 6.2 Excluir `RefinancingSettlement` del recaudo, los recibos, el reenvío de recibos, la conciliación y los informes de asamblea. Verificar «La compensación no es recaudo» con pruebas de cada consulta afectada.
 - [ ] 6.3 Crear `SyncRefinancingBreachesCommand`, una tarea diaria con el mismo programador que la de avisos de mora. Debe declarar `Breached` al llegar al parámetro, agrupar el saldo en la línea «saldo por incumplimiento» de la siguiente cuota, avisar por app y correo, pasar a `Expired` las firmas vencidas (anulando sus líneas de interés) y pasar a `Completed` los acuerdos ya pagados. Verificar «Dos cuotas sin pagar», «Se pone al día antes de la tarea», «Vence el plazo de firma» y que la tarea sea idempotente.
 - [ ] 6.4 Mostrar en el estado de cuenta y en el PDF de la cuota la línea «Refinanciación (n de N)» y la de saldo por incumplimiento. Verificar con las pruebas de `GetMyFeeReceiptPdf` y del estado de cuenta.
+- [ ] 6.5 Implementar el abono anticipado (design 7b):
+  - `Payment.RefinancingAgreementId`, excluido del reparto en `AccountBuilder`;
+  - aplicación a las cuotas del acuerdo sin facturar, empezando por la última (`PrepaidAmount` y `PrepaidByPaymentId`);
+  - `RegisterRefinancingPrepaymentCommand` con `RequestId` para la administradora;
+  - el destino «Abono al acuerdo de refinanciación» en los comprobantes del residente;
+  - reversión al anular el pago;
+  - `GenerateFeesHandler` salta las cuotas cubiertas.
+
+  Verificar «Abono parcial acorta el plazo», «Abono total», «Abono mayor al saldo» y «Registro del abono», y que el abono genere recibo y cuente en el recaudo.
 
 ## 7. Frontend
 
@@ -66,7 +75,7 @@
   - el simulador con el detalle de la deuda y la cuota adicional;
   - el envío y el estado;
   - el visor del documento y la firma con código (React Hook Form + Zod);
-  - el estado del acuerdo activo con sus cuotas pagadas y pendientes.
+  - el estado del acuerdo activo con sus cuotas pagadas y pendientes, y la opción de enviar un comprobante de abono anticipado.
 
   Los textos van en `es.json` y `en.json`, espacio de nombres `refinancing`. Verificar los escenarios del residente en 390, 768 y 1280.
 - [ ] 7.3 Para la administradora:
@@ -79,13 +88,13 @@
 
 ## 8. Producto, documentación e integración
 
-- [ ] 8.1 Registrar en `docs/producto/STATUS.md` la funcionalidad, los supuestos (umbral 3, 12 meses, 2 cuotas para incumplir, firma con código, solo el propietario, sin interés) y las preguntas para el abogado y el CEO del design. Agregar la historia y los criterios de aceptación a la épica E02 (`E02-cuotas-y-pagos.md` y `.feature`). Verificar que el CEO tenga las preguntas listadas.
+- [ ] 8.1 Registrar en `docs/producto/STATUS.md` la funcionalidad, los supuestos y decisiones (umbral 3, máximo de 24 meses y mínimo de 2, 2 cuotas para incumplir, firma con código, 5 días para firmar, solo el propietario, sin interés, abono anticipado que acorta el plazo, regla apagada por defecto) y las preguntas para el abogado y el CEO del design. Agregar la historia y los criterios de aceptación a la épica E02 (`E02-cuotas-y-pagos.md` y `.feature`). Verificar que el CEO tenga las preguntas listadas.
 - [ ] 8.2 Actualizar `docs/architecture/database.md` con las tablas nuevas de `finance`. Verificar que el diagrama y la lista coincidan con la migración.
-- [ ] 8.3 Prueba de punta a punta en el backend: solicitar, aprobar, firmar, generar 3 meses de cuotas, dejar 2 sin pagar y ejecutar la tarea de incumplimiento, comprobando el saldo, los bloqueos y el interés en cada paso. Verificar con `dotnet test` en verde y `dotnet build` sin NU1903.
+- [ ] 8.3 Prueba de punta a punta en el backend: solicitar, aprobar, firmar, generar 3 meses de cuotas, aplicar un abono anticipado parcial, dejar 2 sin pagar y ejecutar la tarea de incumplimiento, comprobando el saldo, los bloqueos y el interés en cada paso. Verificar con `dotnet test` en verde y `dotnet build` sin NU1903.
 
 ## Workflow follow-up
 
 - Revisión del texto de la plantilla v1 por un abogado colombiano y registro de su firma antes de que un conjunto active la regla en producción.
-- Responder las preguntas abiertas del design (incumplimiento retroactivo, tipo de firma, anatocismo, aprobación del consejo, pago anticipado).
+- Responder las preguntas abiertas del design (incumplimiento retroactivo, tipo de firma, anatocismo, aprobación del consejo, pago en línea del abono).
 - Si `interes-de-mora` se archiva antes, agregar un delta MODIFIED en `late-interest` con la regla de congelamiento.
 - Archivar con `openspec archive refinanciacion-cuotas` cuando esté implementado y verificado.

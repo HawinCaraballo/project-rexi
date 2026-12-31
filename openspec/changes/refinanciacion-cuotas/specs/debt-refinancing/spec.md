@@ -5,15 +5,15 @@ Permitir que el propietario de una unidad con cuotas vencidas refinancie su deud
 ## ADDED Requirements
 
 ### Requirement: El conjunto configura la refinanciación
-El panel de reglas MUST ofrecer «Refinanciación de cartera», apagada por defecto, y tres parámetros por conjunto: «Cuotas vencidas para refinanciar» (3 por defecto; opciones 2, 3, 4, 6), «Máximo de meses para refinanciar» (12 por defecto; opciones 3, 6, 10, 12, 18, 24) y «Cuotas del acuerdo sin pagar para incumplir» (2 por defecto; opciones 1, 2, 3). Cada cambio SHALL quedar en el historial de reglas.
+El panel de reglas MUST ofrecer «Refinanciación de cartera», apagada por defecto, y tres parámetros por conjunto: «Cuotas vencidas para refinanciar» (3 por defecto; opciones 2, 3, 4, 6), «Máximo de meses para refinanciar» (24 por defecto; opciones 3, 6, 10, 12, 18, 24, 36; mínimo 2) y «Cuotas del acuerdo sin pagar para incumplir» (2 por defecto; opciones 1, 2, 3). Cada cambio SHALL quedar en el historial de reglas.
 
 #### Scenario: Valores de partida
 - **WHEN** la administradora abre el panel de reglas de un conjunto que nunca configuró la refinanciación
-- **THEN** ve «Refinanciación de cartera» apagada, 3 cuotas vencidas, 12 meses máximo y 2 cuotas para incumplir
+- **THEN** ve «Refinanciación de cartera» apagada, 3 cuotas vencidas, 24 meses máximo y 2 cuotas para incumplir
 
 #### Scenario: Cambio de un parámetro
-- **WHEN** la administradora cambia el máximo de meses de 12 a 18
-- **THEN** el historial de reglas registra quién hizo el cambio, cuándo y el valor anterior y el nuevo, y las solicitudes nuevas permiten hasta 18 meses
+- **WHEN** la administradora cambia el máximo de meses de 24 a 36
+- **THEN** el historial de reglas registra quién hizo el cambio, cuándo y el valor anterior y el nuevo, y las solicitudes nuevas permiten hasta 36 meses
 
 #### Scenario: Activar sin plantilla revisada
 - **WHEN** la administradora activa la refinanciación y la plantilla vigente del conjunto no tiene revisión legal
@@ -106,6 +106,25 @@ Al activarse, las cuotas refinanciadas SHALL quedar saldadas por una compensaci�
 - **WHEN** se paga la cuota que incluye la última cuota del acuerdo
 - **THEN** el acuerdo pasa a «Cumplido» y no se agregan más líneas de refinanciación
 
+### Requirement: El propietario puede abonar por anticipado al acuerdo
+El propietario SHALL poder abonar por anticipado, sin penalidad, el saldo total o una parte del acuerdo activo. El abono MUST aplicarse a las cuotas del acuerdo aún no facturadas, empezando por la última: la cuota adicional no cambia y el plazo se acorta. El abono es un pago real que genera recibo y cuenta en el recaudo. Un abono mayor al saldo no facturado MUST rechazarse.
+
+#### Scenario: Abono parcial acorta el plazo
+- **WHEN** en un acuerdo de 10 cuotas de $100.000 con 3 ya facturadas, se aplica un abono anticipado de $250.000
+- **THEN** las cuotas 10 y 9 quedan pagadas, la cuota 8 baja a $50.000, el plan termina en la cuota 8 y la cuota adicional de los meses siguientes sigue en $100.000
+
+#### Scenario: Abono total
+- **WHEN** se aplica un abono igual a todo el saldo no facturado del acuerdo
+- **THEN** no se facturan más cuotas del acuerdo y este pasa a «Cumplido» cuando se paguen las cuotas de administración que ya incluían cuotas del acuerdo
+
+#### Scenario: Abono mayor al saldo
+- **WHEN** el abono supera el saldo no facturado del acuerdo
+- **THEN** el sistema no lo aplica y muestra «El abono supera el saldo pendiente del acuerdo.»
+
+#### Scenario: Registro del abono
+- **WHEN** la administradora registra un pago por fuera con destino «Abono al acuerdo de refinanciación», o valida un comprobante del residente con ese destino
+- **THEN** el abono se aplica al acuerdo, se genera su recibo y el residente ve el plan actualizado
+
 ### Requirement: El incumplimiento hace exigible el saldo
 Una tarea diaria SHALL declarar «Incumplido» el acuerdo cuando haya tantas cuotas del acuerdo vencidas sin pagar como el parámetro del conjunto. Desde ese momento, el saldo del acuerdo no facturado MUST cobrarse completo en la siguiente cuota, con el interés de mora normal desde su vencimiento. Se MUST avisar al residente y a la administradora.
 
@@ -118,7 +137,7 @@ Una tarea diaria SHALL declarar «Incumplido» el acuerdo cuando haya tantas cuo
 - **THEN** el acuerdo sigue «Activo»
 
 ### Requirement: La refinanciación deja historial y no se duplica por reintento
-Cada solicitud, aprobación, rechazo, envío de código, firma, vencimiento, cuota facturada, incumplimiento, cumplimiento y cancelación SHALL quedar en un historial del acuerdo que solo se agrega, con quién, cuándo y el detalle. La solicitud, la aprobación y la firma MUST aceptar un identificador de petición y devolver el mismo resultado si se repiten.
+Cada solicitud, aprobación, rechazo, envío de código, firma, vencimiento, cuota facturada, abono anticipado, incumplimiento, cumplimiento y cancelación SHALL quedar en un historial del acuerdo que solo se agrega, con quién, cuándo y el detalle. La solicitud, la aprobación, la firma y el abono MUST aceptar un identificador de petición y devolver el mismo resultado si se repiten.
 
 #### Scenario: Doble clic al solicitar
 - **WHEN** el residente envía dos veces la misma solicitud con el mismo identificador

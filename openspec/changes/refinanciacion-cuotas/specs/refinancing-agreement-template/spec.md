@@ -5,7 +5,7 @@ Definir la plantilla del acuerdo de refinanciación: la versión base de Rexi, l
 ## ADDED Requirements
 
 ### Requirement: Rexi entrega una plantilla base versionada
-El sistema SHALL incluir una plantilla base del acuerdo, versionada, con estas cláusulas: partes, antecedentes, objeto, valor de la deuda y detalle, plan de pagos, congelamiento del interés, incumplimiento, tratamiento de datos personales (Ley 1581), aceptación electrónica (Ley 527) y firma. Cada versión MUST registrar su estado de revisión legal: «Borrador sin revisión» o «Revisada por abogado», con nombre, tarjeta profesional y fecha.
+El sistema SHALL incluir una plantilla base del acuerdo, versionada, con estas cláusulas: partes, antecedentes, objeto, valor de la deuda y detalle, plan de pagos, pago anticipado sin penalidad, congelamiento del interés, incumplimiento, tratamiento de datos personales (Ley 1581), aceptación electrónica (Ley 527) y firma. Cada versión MUST registrar su estado de revisión legal: «Borrador sin revisión» o «Revisada por abogado», con nombre, tarjeta profesional y fecha.
 
 #### Scenario: Plantilla sin revisión
 - **WHEN** la versión base vigente está en «Borrador sin revisión»

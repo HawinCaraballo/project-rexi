@@ -27,7 +27,7 @@
 - Dejar en el repositorio una revisión legal asistida por skills, con firma humana, para la plantilla base.
 
 **Non-Goals:**
-- Interés de financiación, pagos anticipados del saldo del acuerdo y cuota inicial. Quedan como preguntas abiertas.
+- Interés de financiación y cuota inicial.
 - Firma con certificado digital de una entidad acreditada (firma digital, Ley 527 art. 28).
 - Un asistente de IA dentro de la app para redactar la plantilla. El usuario no lo eligió, y la IA se usa en el repositorio.
 - Acuerdos para arrendatarios. Refinanciar varias unidades en un solo acuerdo.
@@ -66,7 +66,7 @@ Los informes de recaudo, la lista de recibos y el reenvío de recibos MUST exclu
 ### 3. Corte de la deuda y causación de interés
 - La deuda se calcula en la simulación y se **recalcula al aprobar**. Ese día queda la `CutoffDate`.
 - El interés causado y no facturado hasta el corte se registra como `LateInterestLine` con un `FeeId` nulo y `RefinancingId`, para no cobrarlo dos veces.
-- Entre la aprobación y la firma (5 días como máximo) no se causa interés nuevo sobre lo refinanciado. *Supuesto* favorable al residente.
+- Entre la aprobación y la firma (5 días como máximo) no se causa interés nuevo sobre lo refinanciado. Decisión confirmada, favorable al residente.
 - Si la firma no llega, la solicitud vence y esas líneas se anulan.
 
 ### 4. Cuotas del acuerdo en `GenerateFees`
@@ -90,7 +90,20 @@ Cada cuota del acuerdo vale `Math.Round(Debt / Months, 0, AwayFromZero)` y la ú
 - El PDF se genera al aprobar. Al firmar, se le agrega una página de constancia con el nombre, la fecha y hora en la zona de Colombia, la IP, la huella del PDF sin la constancia y el identificador del acuerdo. Luego se guarda en `IStorageService` y se calcula la huella final.
 - Es una firma electrónica simple según la Ley 527 y el Decreto 2364 de 2012. *Supuesto* hasta el concepto del abogado.
 
-*Alternativa:* firma manuscrita en un PDF subido. Queda como un modo futuro.
+*Alternativa:* firma manuscrita en un PDF subido. Se descartó por decisión del usuario.
+
+### 7b. Abono anticipado que acorta el plazo
+- Un `Payment` real con `Origin` normal y un campo nuevo, `RefinancingAgreementId`. `AccountBuilder` lo excluye del reparto a las cuotas de administración, porque paga cuotas del acuerdo que todavía no se han facturado. Sí genera recibo y sí cuenta en el recaudo.
+- Se aplica a las `RefinancingInstallment` sin `FeeId`, empezando por la última: cada una queda con `PrepaidAmount` y, si se cubre del todo, con `PrepaidByPaymentId`. Si una cuota del acuerdo queda cubierta en parte, se factura solo lo que falta.
+- `GenerateFeesHandler` salta las cuotas del acuerdo ya cubiertas, así que el plazo se acorta y la cuota adicional no cambia.
+- **Cómo entra el abono:**
+  - la administradora lo registra como pago por fuera con destino «Abono al acuerdo de refinanciación»;
+  - o el residente sube un comprobante con ese destino, que pasa por la validación existente.
+- El pago en línea queda como pregunta para el CEO.
+- **Validaciones:** el acuerdo debe estar `Active` y el monto no puede superar el saldo no facturado. Usa `RequestId` para no duplicarse.
+- Si se anula el pago, se revierte la aplicación al acuerdo.
+
+*Alternativa:* recalcular una cuota adicional menor y conservar el plazo. Se descarta porque el usuario eligió acortar el plazo.
 
 ### 8. Plantilla en Markdown con campos y cláusulas marcadas
 - **Plantilla base.** Es un recurso embebido versionado: `rexi-backend/src/Rexi.Application/Finance/Refinancing/Templates/acuerdo-refinanciacion.v1.md`. Sus metadatos van en el encabezado: versión, estado de revisión, abogado, tarjeta profesional y fecha.
@@ -110,7 +123,7 @@ Se agrega `PdfAgreementSpec`, con título, subtítulo, secciones (encabezado y p
 |---|---|---|---|---|
 | `refinanciacion` | Interruptor | Apagado | — | Alto: pide confirmar que el reglamento o la asamblea lo autorizan |
 | `cuotas-para-refinanciar` | Parámetro | 3 | 2, 3, 4, 6 | — |
-| `meses-refinanciacion` | Parámetro | 12 | 3, 6, 10, 12, 18, 24 | — |
+| `meses-refinanciacion` | Parámetro | 24 | 3, 6, 10, 12, 18, 24, 36 (mínimo 2 al solicitar) | — |
 | `cuotas-incumplimiento` | Parámetro | 2 | 1, 2, 3 | — |
 
 Si la plantilla vigente no tiene revisión legal, al encender `refinanciacion` aparece una advertencia adicional.
@@ -166,6 +179,5 @@ Para el abogado, ninguna bloquea el diseño:
 - ¿Hace falta la aprobación del consejo o de la asamblea para cada acuerdo, o basta con autorizarla una vez en el reglamento?
 
 Para el CEO:
-- ¿Se permite pagar el saldo por anticipado y con qué textos?
-- ¿Cuál es el mínimo de meses? Se supone 2.
 - Textos de la interfaz y pantallas en Stitch.
+- ¿El residente podrá pagar el abono anticipado en línea (PSE) cuando exista la pasarela? Por ahora, pago por fuera o comprobante.
