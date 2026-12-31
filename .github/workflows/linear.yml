@@ -1,0 +1,37 @@
+name: Linear
+
+# Mantiene Linear al día con los PR hacia main (scripts/linear/sync.mjs):
+# - Al abrir o actualizar el PR: las tareas que marca [x] en openspec/changes/*/tasks.md y los
+#   CU-/T-/HAW- que menciona (título, descripción o rama) pasan a «In Review».
+# - Al fusionarlo: crea en Linear la planeación nueva (cambios de OpenSpec, docs/PRD.md y
+#   docs/TRASPASO.md) y pasa lo implementado a «Done».
+# Sin el secreto LINEAR_API_KEY (por ejemplo, en PR desde un fork) no hace nada.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize, edited, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linear-${{ github.event.pull_request.number }}
+
+jobs:
+  sync:
+    if: github.event.action != 'closed' || github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    steps:
+      # Se compara HEAD^1 con HEAD: en un PR abierto HEAD es su merge de prueba con main;
+      # al fusionar, el commit de merge (o el squash) que quedó en main.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || '' }}
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sincronizar con Linear
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: node scripts/linear/sync.mjs ${{ github.event.pull_request.merged && 'pr-merged' || 'pr-opened' }}
