@@ -37,3 +37,10 @@ Producto SaaS para administrar conjuntos residenciales (propiedad horizontal) en
 - Nunca trabajes directo en `main`: crea una rama (`feat/…`, `fix/…`, `docs/…`) y abre un **pull request**.
 - Commits pequeños y con mensaje en español.
 - Nunca subas `.env*` (salvo `.env.example`), `.vercel/`, credenciales, tokens ni datos personales de residentes. Los datos de ejemplo son inventados.
+
+## Linear
+El backlog vive en Linear (equipo `HAW`, proyectos **Rexi · MVP 1** y **Rexi · Evolutivos (OpenSpec)**). `.github/workflows/linear.yml` lo sincroniza solo con `scripts/linear/sync.mjs` (ver su `README.md`):
+- **Planeación nueva:** al fusionar un PR con un cambio de OpenSpec, o con algo nuevo en `docs/PRD.md` o `docs/TRASPASO.md`, se crea en Linear (cambio con una subissue por tarea, o `PRD · …`/`TRASPASO · …`).
+- **Implementación:** al abrir el PR hacia `main`, sus tareas pasan a In Review; al fusionarlo, a Done.
+- Para que se muevan, el PR marca `[x]` las tareas terminadas en `tasks.md` y nombra en el título, la descripción o la rama los `CU-1.xx.yy`, `T-1.xx.yy` o `HAW-n` que implementa.
+- Si el workflow no corrió (falla, PR desde un fork o sin el secreto `LINEAR_API_KEY`), ejecuta el script a mano después del PR o del merge. La key va en una variable de entorno, nunca en el repositorio.
