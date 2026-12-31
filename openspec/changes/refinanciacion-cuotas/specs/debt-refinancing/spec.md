@@ -19,6 +19,17 @@ El panel de reglas MUST ofrecer «Refinanciación de cartera», apagada por defe
 - **WHEN** la administradora activa la refinanciación y la plantilla vigente del conjunto no tiene revisión legal
 - **THEN** ve la advertencia de que el documento es un borrador sin revisión de abogado y debe confirmarla para activar
 
+### Requirement: La activación registra el acta que aprueba la política
+Para activar «Refinanciación de cartera», la administradora MUST registrar el número y la fecha del acta del consejo o de la asamblea que aprobó la política. El acta SHALL quedar en el historial de reglas y en la cláusula de antecedentes de cada acuerdo. Con la política aprobada, cada acuerdo MUST NOT requerir aprobación del consejo.
+
+#### Scenario: Activar sin acta
+- **WHEN** la administradora intenta activar la refinanciación sin el número o la fecha del acta
+- **THEN** la regla sigue apagada y ve un error de validación en español
+
+#### Scenario: El acta llega al documento
+- **WHEN** se aprueba una solicitud en un conjunto que registró el acta 12 del 2026-11-20
+- **THEN** la cláusula de antecedentes del acuerdo menciona esa acta y su fecha
+
 ### Requirement: Solo el propietario con suficientes cuotas vencidas puede solicitar
 El sistema SHALL ofrecer la refinanciación solo al propietario de la unidad, con la regla activa, cuando la unidad tenga tantas cuotas vencidas como el umbral del conjunto o más, y no tenga otra solicitud o acuerdo en curso. La opción MUST NOT mostrarse al arrendatario ni en unidades bajo el umbral. El backend MUST validar lo mismo.
 
@@ -56,6 +67,17 @@ La deuda a refinanciar SHALL ser la suma de lo pendiente de las cuotas vencidas 
 #### Scenario: Simulación antes de solicitar
 - **WHEN** el propietario cambia el número de meses en el simulador, entre 2 y el máximo del conjunto
 - **THEN** ve el detalle de la deuda, el valor de la cuota adicional y el mes de la primera y la última cuota, sin crear nada
+
+### Requirement: El interés de mora refinanciado no genera interés
+El acuerdo SHALL guardar aparte la parte de capital y la parte de interés de mora de la deuda, y cada cuota del acuerdo MUST repartirse en esas dos partes en proporción a la deuda. El interés de mora futuro MUST calcularse solo sobre la parte de capital, para no cobrar interés sobre interés (Código Civil, art. 2235).
+
+#### Scenario: Reparto proporcional
+- **WHEN** la deuda es $1.000.000, de los cuales $100.000 son interés de mora, y se refinancia a 10 meses
+- **THEN** cada cuota del acuerdo es de $100.000, con $90.000 de capital y $10.000 de interés
+
+#### Scenario: Cuota del acuerdo vencida
+- **WHEN** vence sin pagar una cuota de administración que incluye una cuota del acuerdo de $90.000 de capital y $10.000 de interés
+- **THEN** el interés de mora de esa cuota se calcula sobre los $90.000 y no sobre los $10.000
 
 ### Requirement: La administradora aprueba o rechaza la solicitud
 La administradora del conjunto SHALL ver las solicitudes en una bandeja con la unidad, el propietario, la deuda, los meses y la fecha. SHALL poder aprobarla, lo que genera el documento para firmar, o rechazarla con un motivo obligatorio que el residente ve. Al aprobar, el sistema MUST recalcular la deuda con la fecha de corte del día de aprobación.
@@ -126,11 +148,15 @@ El propietario SHALL poder abonar por anticipado, sin penalidad, el saldo total 
 - **THEN** el abono se aplica al acuerdo, se genera su recibo y el residente ve el plan actualizado
 
 ### Requirement: El incumplimiento hace exigible el saldo
-Una tarea diaria SHALL declarar «Incumplido» el acuerdo cuando haya tantas cuotas del acuerdo vencidas sin pagar como el parámetro del conjunto. Desde ese momento, el saldo del acuerdo no facturado MUST cobrarse completo en la siguiente cuota, con el interés de mora normal desde su vencimiento. Se MUST avisar al residente y a la administradora.
+Una tarea diaria SHALL declarar «Incumplido» el acuerdo cuando haya tantas cuotas del acuerdo vencidas sin pagar como el parámetro del conjunto. Desde ese momento, el saldo no facturado MUST cobrarse completo en la siguiente cuota, con el interés de mora normal desde su vencimiento solo sobre el capital. El interés congelado durante el acuerdo MUST NOT cobrarse. Se MUST avisar al residente y a la administradora.
 
 #### Scenario: Dos cuotas sin pagar
 - **WHEN** el parámetro es 2 y vencen sin pagar las cuotas que incluyen las cuotas 3 y 4 del acuerdo
-- **THEN** el acuerdo pasa a «Incumplido», la siguiente cuota suma «Refinanciación · saldo por incumplimiento» con el saldo de las cuotas 5 a 10, y se avisa al residente y a la administradora
+- **THEN** el acuerdo pasa a «Incumplido», la siguiente cuota suma «Refinanciación · saldo por incumplimiento» y «Refinanciación · interés de mora refinanciado» con el saldo de las cuotas 5 a 10, y se avisa al residente y a la administradora
+
+#### Scenario: Sin cobro de la mora congelada
+- **WHEN** un acuerdo de 10 meses se incumple en el mes 4
+- **THEN** no se factura el interés de mora de los meses 1 a 4 sobre la deuda refinanciada; la mora corre solo desde el vencimiento de la cuota con el saldo
 
 #### Scenario: Se pone al día antes de la tarea
 - **WHEN** la unidad paga una de las dos cuotas vencidas antes de que corra la tarea diaria

@@ -16,14 +16,14 @@ El sistema SHALL incluir una plantilla base del acuerdo, versionada, con estas c
 - **THEN** los conjuntos que no personalizaron la plantilla la usan en los acuerdos nuevos y el aviso desaparece
 
 ### Requirement: El documento incluye una cláusula de incumplimiento
-Toda versión de la plantilla MUST contener la cláusula de incumplimiento con el número de cuotas del acuerdo que lo declaran incumplido, la consecuencia (el saldo se vuelve exigible y vuelve a correr el interés de mora legal) y la forma de aviso. El sistema MUST rechazar guardar una plantilla sin esta cláusula.
+Toda versión de la plantilla MUST contener la cláusula de incumplimiento con el número de cuotas del acuerdo que lo declaran incumplido, la consecuencia (el saldo se vuelve exigible y la mora corre desde ese momento solo sobre el capital, sin cobrar la congelada) y la forma de aviso. El sistema MUST rechazar guardar una plantilla sin esta cláusula.
 
 #### Scenario: Cláusula con el parámetro del conjunto
 - **WHEN** se genera el documento de un conjunto que configuró 2 cuotas para incumplir
 - **THEN** la cláusula de incumplimiento dice «dos (2) cuotas» y el plan de pagos coincide con el acuerdo
 
 ### Requirement: Cada conjunto personaliza los textos de su plantilla
-La administradora SHALL poder editar el texto de cada cláusula, agregar cláusulas adicionales y completar los datos legales del conjunto (NIT y representante legal). No SHALL poder borrar las cláusulas obligatorias ni quitar sus campos de datos ({{deuda}}, {{meses}}, {{cuota_adicional}}, {{plan_de_pagos}}, {{cuotas_incumplimiento}}). Al guardar MUST confirmar que el texto fue revisado por el asesor legal del conjunto.
+La administradora SHALL poder editar el texto de cada cláusula, agregar cláusulas adicionales y completar los datos legales del conjunto (NIT y representante legal). No SHALL poder borrar las cláusulas obligatorias ni quitar sus campos de datos ({{deuda}}, {{meses}}, {{cuota_adicional}}, {{plan_de_pagos}}, {{cuotas_incumplimiento}}, {{acta_politica}}). Al guardar MUST confirmar que el texto fue revisado por el asesor legal del conjunto.
 
 #### Scenario: Editar una cláusula
 - **WHEN** la administradora cambia el texto de «Antecedentes», confirma la revisión de su asesor y guarda

@@ -14,7 +14,9 @@ Hoy un propietario con varias cuotas vencidas solo puede ponerse al día pagando
   - las cuotas refinanciadas dejan de contar como vencidas, así que se levantan los bloqueos por mora;
   - el interés de mora queda **congelado** sobre lo refinanciado mientras el residente cumpla;
   - cada cuota de administración nueva suma la línea «Refinanciación (n de N)».
-- **Incumplimiento.** Si quedan **2 cuotas del acuerdo** vencidas sin pagar (configurable por conjunto), el acuerdo se declara incumplido: el saldo pendiente se vuelve exigible en la siguiente cuota y vuelve a correr el interés de mora.
+- **Incumplimiento.** Si quedan **2 cuotas del acuerdo** vencidas sin pagar (configurable por conjunto), el acuerdo se declara incumplido: el saldo pendiente se vuelve exigible en la siguiente cuota y la mora vuelve a correr desde ese momento, solo sobre el capital. La mora congelada no se cobra.
+- **Interés refinanciado aparte.** El interés de mora que entra en el acuerdo se guarda separado del capital y nunca genera nuevo interés (Código Civil, art. 2235).
+- **Acta de la política.** Para activar la regla, el conjunto registra el acta del consejo o de la asamblea que la aprobó; con eso, la administradora aprueba cada acuerdo sin pasar por el consejo.
 - **Abono anticipado.** El propietario puede pagar el saldo completo o hacer abonos parciales, sin penalidad. El abono cubre las últimas cuotas del acuerdo, así que el plazo se acorta y la cuota adicional no cambia.
 - **Plantilla del acuerdo:**
   - Rexi entrega una plantilla base versionada, marcada como *Supuesto* hasta la revisión de un abogado;
@@ -36,8 +38,8 @@ Hoy un propietario con varias cuotas vencidas solo puede ponerse al día pagando
 ## Impact
 
 - **Backend (`finance`):**
-  - entidades nuevas: `RefinancingAgreement`, `RefinancingInstallment`, `RefinancingEvent`, `RefinancingTemplate` y `RefinancingAcceptance`;
-  - una línea nueva en `Fee` y en `FeeAmounts`;
+  - entidades nuevas: `RefinancingAgreement`, `RefinancingInstallment`, `RefinancingEvent`, `RefinancingTemplate`, `RefinancingAcceptance` y `RefinancingPolicy` (acta de la política);
+  - dos líneas nuevas en `Fee` y en `FeeAmounts`: capital e interés refinanciado, este último fuera de la base de la mora;
   - un origen de pago nuevo, la «compensación por refinanciación», sin recibo y fuera del recaudo;
   - cambios en `GenerateFeesHandler`, en `LateInterestBilling` (congelamiento) y en `AccountBuilder` (de forma indirecta);
   - una tarea diaria de incumplimiento;
@@ -49,6 +51,7 @@ Hoy un propietario con varias cuotas vencidas solo puede ponerse al día pagando
 - **Frontend:**
   - Mi cuenta: tarjeta para solicitar, simulador, documento y firma;
   - administradora: bandeja de solicitudes y acuerdos (`/administradora/cuotas/refinanciaciones`), editor de la plantilla y nuevos parámetros en `/administradora/reglas`;
-  - textos en `es.json` y `en.json`, y acciones en el almacén de demostración.
+  - textos en `es.json` y `en.json`, y acciones en el almacén de demostración;
+  - sin prototipo previo: las pantallas y los textos se proponen y el CEO los aprueba antes de fusionar el PR del frontend.
 - **Repositorio:** `.claude/skills/` (tres skills nuevas y `skills-lock.json`) y `docs/legal/` con las revisiones de la plantilla.
-- **Producto:** se registra en `docs/producto/STATUS.md`. Cartera y mora figuraban como MVP 2. Las preguntas para el abogado quedan abiertas.
+- **Producto:** se registra en `docs/producto/STATUS.md`. Cartera y mora figuraban como MVP 2. Las cuatro decisiones legales quedan como *Supuesto* hasta que el abogado las confirme.

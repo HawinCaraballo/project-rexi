@@ -69,6 +69,15 @@ Los informes de recaudo, la lista de recibos y el reenvío de recibos MUST exclu
 - Entre la aprobación y la firma (5 días como máximo) no se causa interés nuevo sobre lo refinanciado. Decisión confirmada, favorable al residente.
 - Si la firma no llega, la solicitud vence y esas líneas se anulan.
 
+### 3b. El interés refinanciado va aparte y no genera interés (anatocismo)
+- El interés de mora causado, facturado o no, entra en la deuda, pero `RefinancingAgreement` guarda aparte `PrincipalDebt` e `InterestDebt`.
+- Cada `RefinancingInstallment` reparte su valor en `PrincipalAmount` e `InterestAmount`, proporcional a la deuda; la última cuota absorbe el redondeo de ambas partes.
+- `Fee` lleva `RefinancingAmount` (capital) y `RefinancingInterestAmount` (interés). `LateInterestCalculator.Principal` suma la primera y excluye la segunda, igual que hoy excluye las líneas de interés. Si una cuota del acuerdo se vence sin pagar, la mora solo corre sobre su capital.
+- Al incumplir, el saldo se cobra en dos líneas: «Refinanciación · saldo por incumplimiento» y «Refinanciación · interés de mora refinanciado»; solo la primera genera mora.
+- Así se respeta el Código Civil, art. 2235. Decisión del usuario; *Supuesto* hasta que el abogado lo confirme.
+
+*Alternativa:* dejar el interés fuera del acuerdo y cobrarlo aparte. Es más seguro en lo legal, pero no resuelve toda la deuda; se descartó por decisión del usuario.
+
 ### 4. Cuotas del acuerdo en `GenerateFees`
 - `Fee` y `FeeAmounts` suman `RefinancingAmount` al total, y la cuota muestra la línea «Refinanciación (n de N)».
 - `GenerateFeesHandler` toma la siguiente `RefinancingInstallment` sin `FeeId` de cada acuerdo `Active` de la unidad y la liga a la cuota.
@@ -81,16 +90,18 @@ Cada cuota del acuerdo vale `Math.Round(Debt / Months, 0, AwayFromZero)` y la ú
 ### 6. Incumplimiento en una tarea diaria
 - `SyncRefinancingBreachesCommand` corre con el mismo programador que `SyncArrearsNoticesCommand`.
 - Cuenta como vencidas sin pagar las cuotas del acuerdo cuya cuota de administración (`FeeId`) está vencida con saldo pendiente.
-- Al llegar al parámetro del conjunto, el acuerdo pasa a `Breached`, las cuotas del acuerdo sin facturar se agrupan en una sola línea, «saldo por incumplimiento», que se cobra en la siguiente cuota, y se avisa por app y correo.
-- El interés de mora vuelve a correr desde el vencimiento de esa cuota. No es retroactivo: es *Supuesto* y queda como pregunta para el abogado.
+- Al llegar al parámetro del conjunto, el acuerdo pasa a `Breached`, las cuotas del acuerdo sin facturar se agrupan en las líneas de saldo por incumplimiento (capital e interés refinanciado, decisión 3b), que se cobran en la siguiente cuota, y se avisa por app y correo.
+- El interés de mora vuelve a correr desde el vencimiento de esa cuota, solo sobre la parte de capital (decisión 3b). **No es retroactivo:** el interés congelado durante el acuerdo nunca se cobra. Decisión del usuario; *Supuesto* hasta que el abogado lo confirme.
+
+*Alternativa:* recalcular como si no hubiera habido acuerdo y cobrar toda la mora congelada. Se descartó por decisión del usuario: es más compleja y más discutible frente al tope de la Ley 675, art. 30.
 
 ### 7. Aceptación electrónica con código de un solo uso
 - El código tiene 6 dígitos y se guarda solo su hash. Vence a los 15 minutos y admite 5 intentos.
 - Se envía al correo de la cuenta del propietario.
 - El PDF se genera al aprobar. Al firmar, se le agrega una página de constancia con el nombre, la fecha y hora en la zona de Colombia, la IP, la huella del PDF sin la constancia y el identificador del acuerdo. Luego se guarda en `IStorageService` y se calcula la huella final.
-- Es una firma electrónica simple según la Ley 527 y el Decreto 2364 de 2012. *Supuesto* hasta el concepto del abogado.
+- Es una firma electrónica simple según la Ley 527 y el Decreto 2364 de 2012. **No se exige pagaré:** el certificado de deuda que expide la administradora ya es título ejecutivo (Ley 675, art. 48), y el acuerdo firmado prueba el plan y la aceptación. Decisión del usuario; *Supuesto* hasta que el abogado lo confirme.
 
-*Alternativa:* firma manuscrita en un PDF subido. Se descartó por decisión del usuario.
+*Alternativas:* firma manuscrita en un PDF subido, y firma digital certificada o pagaré. Ambas se descartaron por decisión del usuario: añaden fricción y, en el segundo caso, costo y un proveedor externo.
 
 ### 7b. Abono anticipado que acorta el plazo
 - Un `Payment` real con `Origin` normal y un campo nuevo, `RefinancingAgreementId`. `AccountBuilder` lo excluye del reparto a las cuotas de administración, porque paga cuotas del acuerdo que todavía no se han facturado. Sí genera recibo y sí cuenta en el recaudo.
@@ -99,7 +110,7 @@ Cada cuota del acuerdo vale `Math.Round(Debt / Months, 0, AwayFromZero)` y la ú
 - **Cómo entra el abono:**
   - la administradora lo registra como pago por fuera con destino «Abono al acuerdo de refinanciación»;
   - o el residente sube un comprobante con ese destino, que pasa por la validación existente.
-- El pago en línea queda como pregunta para el CEO.
+- No hay pago en línea: el 2026-12-10 se decidió que los pagos se hacen por fuera y que la pasarela viene después (`STATUS.md`). El abono la usará cuando exista.
 - **Validaciones:** el acuerdo debe estar `Active` y el monto no puede superar el saldo no facturado. Usa `RequestId` para no duplicarse.
 - Si se anula el pago, se revierte la aplicación al acuerdo.
 
@@ -128,6 +139,10 @@ Se agrega `PdfAgreementSpec`, con título, subtítulo, secciones (encabezado y p
 
 Si la plantilla vigente no tiene revisión legal, al encender `refinanciacion` aparece una advertencia adicional.
 
+**Acta de la política.** Para encender `refinanciacion`, la administradora MUST registrar el número y la fecha del acta del consejo o de la asamblea que aprobó la política. Se guardan en `RefinancingPolicy` (una fila por conjunto, con historial en `RuleChange`) y salen en la cláusula de antecedentes del acuerdo (`{{acta_politica}}`). Con eso, la administradora aprueba cada acuerdo sin pasar por el consejo. Decisión del usuario; *Supuesto* hasta que el abogado lo confirme.
+
+*Alternativa:* que el consejo apruebe cada acuerdo. Da más control, pero añade un rol y hace el flujo más lento; se descartó.
+
 ### 11. Revisión legal asistida en el repositorio
 - **Skills que se instalan** con `npx skills add` y quedan registradas en `skills-lock.json`:
   - `anthropics/knowledge-work-plugins@review-contract`, 4.5K instalaciones, para revisar el texto cláusula por cláusula;
@@ -152,13 +167,16 @@ Si la plantilla vigente no tiene revisión legal, al encender `refinanciacion` a
   - detalle del acuerdo con su historial y el PDF;
   - editor de la plantilla en `/administradora/reglas/refinanciacion` con vista previa;
   - los cuatro parámetros nuevos en `/administradora/reglas`.
-- Los textos de la interfaz no están en el prototipo y quedan como *Supuesto* hasta que el CEO los apruebe. Se crean los espacios de nombres `refinancing` y `refinancingTemplate` en `es.json` y `en.json`.
+- **Pantallas y textos.** No hay prototipo. Por decisión del usuario, se implementan backend y frontend completos. Las pantallas siguen `specs.md` y los componentes de `src/components/ui/`, y los textos se proponen en `es.json` y `en.json`, espacios de nombres `refinancing` y `refinancingTemplate`, marcados como *Supuesto*.
+- **Aprobación del CEO.** El CEO MUST aprobar la visualización (capturas en 390, 768 y 1280) antes de fusionar el PR del frontend. Sus cambios de texto o de diseño se aplican en el mismo PR. Hasta entonces la funcionalidad no se activa en producción.
 
 ## Risks / Trade-offs
 
 - [Riesgo] El texto legal no tiene la revisión de un abogado. → Mitigación: la regla viene apagada, el documento lleva el aviso de borrador, la revisión con la skill es obligatoria y la firma del abogado se registra en la versión.
 - [Riesgo] Un conjunto puede redactar cláusulas abusivas. → Mitigación: las cláusulas obligatorias son fijas, la administradora confirma la revisión de su asesor y la versión queda en el historial.
-- [Riesgo] Validez probatoria de un código enviado por correo. → Mitigación: constancia con IP, navegador, hora y huella, y PDF guardado sin cambios. Se propone evaluar con el abogado la firma con certificado.
+- [Riesgo] Validez probatoria de un código enviado por correo. → Mitigación: constancia con IP, navegador, hora y huella, y PDF guardado sin cambios. Para el cobro se usa el certificado de deuda (Ley 675, art. 48), no el acuerdo.
+- [Riesgo] Las decisiones legales de este diseño son del usuario y no de un abogado. → Mitigación: quedan como *Supuesto*, la regla viene apagada y no se activa en producción sin la revisión del abogado.
+- [Riesgo] Las pantallas no salen de un prototipo aprobado. → Mitigación: el PR del frontend no se fusiona sin la aprobación del CEO.
 - [Riesgo] La compensación puede confundirse con un recaudo. → Mitigación: tiene un origen propio y se excluye de los informes, los recibos y la conciliación, con pruebas.
 - [Riesgo] Generar dos veces las cuotas de un mes puede cobrar dos veces la parte del acuerdo. → Mitigación: `FeeId` en `RefinancingInstallment` y un índice único `(AgreementId, Number)`.
 - [Riesgo] Interacción con `interes-de-mora`, que aún no está archivado. → Mitigación: este cambio depende de él. Si se archiva antes, se agrega un delta MODIFIED en `late-interest` para la regla de congelamiento.
@@ -172,12 +190,15 @@ Si la plantilla vigente no tiene revisión legal, al encender `refinanciacion` a
 
 ## Open Questions
 
-Para el abogado, ninguna bloquea el diseño:
-- ¿El incumplimiento debe restituir el interés de mora congelado, de forma retroactiva, o solo correr desde el nuevo vencimiento?
-- ¿Basta la firma electrónica simple con un código por correo, o conviene exigir firma digital o un pagaré?
-- ¿Se permite refinanciar el interés de mora causado (anatocismo, Código Civil art. 2235) o debe quedar aparte?
-- ¿Hace falta la aprobación del consejo o de la asamblea para cada acuerdo, o basta con autorizarla una vez en el reglamento?
+No quedan preguntas que bloqueen la implementación. Resueltas por el usuario el 2026-12-31:
 
-Para el CEO:
-- Textos de la interfaz y pantallas en Stitch.
-- ¿El residente podrá pagar el abono anticipado en línea (PSE) cuando exista la pasarela? Por ahora, pago por fuera o comprobante.
+| Pregunta | Decisión | Dónde |
+|---|---|---|
+| ¿Se cobra la mora congelada al incumplir? | No; la mora corre desde el incumplimiento | Decisión 6 |
+| ¿Basta la firma con código? | Sí, sin pagaré | Decisión 7 |
+| ¿Se refinancia el interés de mora? | Sí, aparte y sin generar interés | Decisión 3b |
+| ¿El consejo aprueba cada acuerdo? | No; se registra el acta de la política | Decisión 10 |
+| Textos y pantallas | Se implementan; el CEO aprueba antes de fusionar | Decisión 13 |
+| Pago del abono en línea | No por ahora; pasarela después (decidido el 2026-12-10) | Decisión 7b |
+
+Pendiente de validación externa, sin bloquear el código: el abogado confirma las cuatro decisiones legales y firma la plantilla v1; el CEO aprueba las pantallas.
